@@ -1,0 +1,66 @@
+middle quit none
+middle quit no quitting | plan
+middle quit no quitting | debit
+middle quit no quitting | debit_ask
+middle quit perm k0 | plan
+middle quit perm k0 | debit
+middle quit perm k0 | debit_ask
+middle quit perm k1 | plan
+middle quit perm k1 | debit
+middle quit perm k1 | debit_ask
+middle quit perm k3 | plan
+middle quit perm k3 | debit
+middle quit perm k3 | debit_ask
+middle quit perm x2 k1 | plan
+middle quit perm x2 k1 | debit
+middle quit perm x2 k1 | debit_ask
+middle quit return5 k1 | plan
+middle quit return5 k1 | debit
+middle quit return5 k1 | debit_ask
+middle quit return15 k1 | plan
+middle quit return15 k1 | debit
+middle quit return15 k1 | debit_ask
+middle quit perm k3 over0.25 | plan
+middle quit perm k3 over0.25 | debit
+middle quit perm k3 over0.5 | plan
+middle quit perm k3 over0.5 | debit
+middle fair pre_share=0.25 | no app
+middle fair pre_share=0.25 | plan
+middle fair pre_share=0.25 | debit
+middle fair pre_share=0.25 | debit_ask
+middle fair pre_share=0.5 | no app
+middle fair pre_share=0.5 | plan
+middle fair pre_share=0.5 | debit
+middle fair pre_share=0.5 | debit_ask
+middle fair pre_share=0.75 | no app
+middle fair pre_share=0.75 | plan
+middle fair pre_share=0.75 | debit
+middle fair pre_share=0.75 | debit_ask
+middle fair bill_fee=15.0 | no app
+middle fair bill_fee=15.0 | plan
+middle fair bill_fee=15.0 | debit
+middle fair bill_fee=15.0 | debit_ask
+middle fair bill_fee=35.0 | no app
+middle fair bill_fee=35.0 | plan
+middle fair bill_fee=35.0 | debit
+middle fair bill_fee=35.0 | debit_ask
+middle fair bill_fee=75.0 | no app
+middle fair bill_fee=75.0 | plan
+middle fair bill_fee=75.0 | debit
+middle fair bill_fee=75.0 | debit_ask
+middle fair p_cut=0.0025 | no app
+middle fair p_cut=0.0025 | plan
+middle fair p_cut=0.0025 | debit
+middle fair p_cut=0.0025 | debit_ask
+middle fair p_cut=0.005 | no app
+middle fair p_cut=0.005 | plan
+middle fair p_cut=0.005 | debit
+middle fair p_cut=0.005 | debit_ask
+middle fair p_cut=0.01 | no app
+middle fair p_cut=0.01 | plan
+middle fair p_cut=0.01 | debit
+middle fair p_cut=0.01 | debit_ask
+middle fair harshest | no app
+middle fair harshest | plan
+middle fair harshest | debit
+middle fair harshest | debit_ask

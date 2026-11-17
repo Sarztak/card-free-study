@@ -1,0 +1,4 @@
+middle 20 best err 0.0998 {'minonly': 0.129, 'revolving': 0.4169, 'age12': 0.6015, 'age60': 0.2252, 'lack_both': 0.6235, 'dpd_acct': 0.0152} 143 s
+middle 40 best err 0.0467 {'minonly': 0.1141, 'revolving': 0.4119, 'age12': 0.6092, 'age60': 0.2152, 'lack_both': 0.5905, 'dpd_acct': 0.018} 284 s
+middle 60 best err 0.0304 {'minonly': 0.1092, 'revolving': 0.4178, 'age12': 0.601, 'age60': 0.2032, 'lack_both': 0.5927, 'dpd_acct': 0.0176} 424 s
+middle 80 best err 0.0211 {'minonly': 0.1112, 'revolving': 0.437, 'age12': 0.6076, 'age60': 0.2119, 'lack_both': 0.6015, 'dpd_acct': 0.0172} 567 s

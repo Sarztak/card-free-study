@@ -1,0 +1,2 @@
+prior pooled {'m0': 1.839, 'tau2': 1.161, 'sig2': 6.994}
+rough prior-without-rough

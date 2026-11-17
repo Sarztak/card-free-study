@@ -1,0 +1,11 @@
+rough 20 best err 0.5349 {'minonly': 0.0708, 'revolving': 0.5258, 'age12': 0.5418, 'age60': 0.1913, 'lack_both': 0.5577, 'dpd_acct': 0.0269} 145 s
+rough 40 best err 0.2711 {'minonly': 0.0625, 'revolving': 0.4192, 'age12': 0.5564, 'age60': 0.2047, 'lack_both': 0.4728, 'dpd_acct': 0.0194} 293 s
+rough 60 best err 0.1378 {'minonly': 0.076, 'revolving': 0.521, 'age12': 0.5918, 'age60': 0.2471, 'lack_both': 0.5423, 'dpd_acct': 0.0176} 439 s
+rough 80 best err 0.0727 {'minonly': 0.0859, 'revolving': 0.5056, 'age12': 0.5861, 'age60': 0.2478, 'lack_both': 0.6082, 'dpd_acct': 0.0154} 586 s
+rough 100 best err 0.0344 {'minonly': 0.0905, 'revolving': 0.4961, 'age12': 0.5781, 'age60': 0.2343, 'lack_both': 0.6875, 'dpd_acct': 0.0167} 735 s
+rough 120 best err 0.0314 {'minonly': 0.0891, 'revolving': 0.4652, 'age12': 0.5708, 'age60': 0.2269, 'lack_both': 0.6865, 'dpd_acct': 0.0158} 883 s
+rough 140 best err 0.0289 {'minonly': 0.0891, 'revolving': 0.4698, 'age12': 0.5696, 'age60': 0.225, 'lack_both': 0.6917, 'dpd_acct': 0.0163} 1028 s
+rough 160 best err 0.0289 {'minonly': 0.0891, 'revolving': 0.4698, 'age12': 0.5696, 'age60': 0.225, 'lack_both': 0.6917, 'dpd_acct': 0.0163} 1173 s
+rough 180 best err 0.0287 {'minonly': 0.0891, 'revolving': 0.4702, 'age12': 0.5699, 'age60': 0.2249, 'lack_both': 0.692, 'dpd_acct': 0.0163} 1319 s
+rough 200 best err 0.0287 {'minonly': 0.0891, 'revolving': 0.4702, 'age12': 0.5699, 'age60': 0.2249, 'lack_both': 0.692, 'dpd_acct': 0.0163} 1463 s
+FINAL rough err 0.0287 {'b_med_wk': 1.8714, 'e_in': 0.0138, 'x_f': 1.3771, 'x_s': 0.0001, 'fr_mu': 0.5824, 'cover_q': 0.8301} {'minonly': 0.0891, 'revolving': 0.4702, 'age12': 0.5699, 'age60': 0.2249, 'lack_both': 0.692, 'dpd_acct': 0.0163}

@@ -1,0 +1,201 @@
+===== calm
+quit none                             totmed   6163 mean  12568 marks  6.76 co 0.133 free 0.525 unpaid 0.038 fol 1.00/1.00/1.00
+quit no quitting | plan               totmed   3498 mean   7266 marks  5.48 co 0.112 free 0.861 unpaid 0.032 fol 1.00/1.00/1.00
+quit no quitting | debit              totmed   2545 mean   5849 marks  4.85 co 0.106 free 0.877 unpaid 0.032 fol 1.00/1.00/1.00
+quit no quitting | debit_ask          totmed   2438 mean   5367 marks  4.82 co 0.105 free 0.887 unpaid 0.032 fol 1.00/1.00/1.00
+quit perm k0 | plan                   totmed   4673 mean  10299 marks  6.18 co 0.124 free 0.646 unpaid 0.035 fol 0.62/0.49/0.38
+quit perm k0 | debit                  totmed   4054 mean   9647 marks  5.88 co 0.121 free 0.652 unpaid 0.035 fol 0.62/0.49/0.38
+quit perm k0 | debit_ask              totmed   3930 mean   9371 marks  5.86 co 0.121 free 0.655 unpaid 0.035 fol 0.62/0.49/0.38
+quit perm k1 | plan                   totmed   4747 mean  10339 marks  6.17 co 0.125 free 0.638 unpaid 0.035 fol 0.59/0.46/0.36
+quit perm k1 | debit                  totmed   4113 mean   9713 marks  5.88 co 0.122 free 0.644 unpaid 0.035 fol 0.59/0.46/0.36
+quit perm k1 | debit_ask              totmed   4041 mean   9473 marks  5.86 co 0.122 free 0.646 unpaid 0.035 fol 0.59/0.46/0.35
+quit perm k3 | plan                   totmed   4842 mean  10526 marks  6.20 co 0.126 free 0.626 unpaid 0.035 fol 0.55/0.42/0.31
+quit perm k3 | debit                  totmed   4239 mean   9970 marks  5.94 co 0.124 free 0.630 unpaid 0.035 fol 0.55/0.42/0.31
+quit perm k3 | debit_ask              totmed   4176 mean   9825 marks  5.94 co 0.123 free 0.631 unpaid 0.035 fol 0.55/0.41/0.31
+quit perm x2 k1 | plan                totmed   5425 mean  11526 marks  6.45 co 0.129 free 0.565 unpaid 0.037 fol 0.35/0.21/0.12
+quit perm x2 k1 | debit               totmed   5122 mean  11217 marks  6.31 co 0.127 free 0.566 unpaid 0.036 fol 0.35/0.21/0.12
+quit perm x2 k1 | debit_ask           totmed   5071 mean  11083 marks  6.31 co 0.126 free 0.567 unpaid 0.036 fol 0.35/0.21/0.12
+quit return5 k1 | plan                totmed   4041 mean   8708 marks  5.74 co 0.118 free 0.811 unpaid 0.033 fol 0.69/0.68/0.77
+quit return5 k1 | debit               totmed   3193 mean   7509 marks  5.22 co 0.114 free 0.828 unpaid 0.033 fol 0.69/0.68/0.77
+quit return5 k1 | debit_ask           totmed   3079 mean   6948 marks  5.18 co 0.112 free 0.841 unpaid 0.033 fol 0.69/0.67/0.77
+quit return15 k1 | plan               totmed   3764 mean   8011 marks  5.60 co 0.116 free 0.846 unpaid 0.033 fol 0.81/0.85/0.92
+quit return15 k1 | debit              totmed   2843 mean   6592 marks  4.99 co 0.110 free 0.863 unpaid 0.032 fol 0.81/0.85/0.92
+quit return15 k1 | debit_ask          totmed   2710 mean   5961 marks  4.94 co 0.107 free 0.874 unpaid 0.032 fol 0.81/0.85/0.91
+quit perm k3 over0.25 | plan          totmed   4821 mean  10485 marks  6.20 co 0.126 free 0.625 unpaid 0.035 fol 0.55/0.41/0.31
+quit perm k3 over0.25 | debit         totmed   4236 mean   9965 marks  5.95 co 0.123 free 0.630 unpaid 0.035 fol 0.55/0.41/0.31
+quit perm k3 over0.5 | plan           totmed   4797 mean  10472 marks  6.21 co 0.126 free 0.626 unpaid 0.036 fol 0.54/0.41/0.31
+quit perm k3 over0.5 | debit          totmed   4250 mean  10037 marks  5.96 co 0.124 free 0.629 unpaid 0.035 fol 0.54/0.40/0.30
+fair pre_share=0.25 | no app          totmed   5407 mean  10783 marks  9.06 co 0.297 free 0.632 unpaid 0.067 fol 1.00/1.00/1.00
+fair pre_share=0.25 | plan            totmed   3181 mean   6290 marks  6.85 co 0.237 free 0.888 unpaid 0.059 fol 1.00/1.00/1.00
+fair pre_share=0.25 | debit           totmed   2501 mean   5218 marks  6.24 co 0.224 free 0.898 unpaid 0.058 fol 1.00/1.00/1.00
+fair pre_share=0.25 | debit_ask       totmed   2398 mean   4828 marks  6.19 co 0.223 free 0.907 unpaid 0.058 fol 1.00/1.00/1.00
+fair pre_share=0.5 | no app           totmed   5508 mean  10933 marks 10.23 co 0.325 free 0.633 unpaid 0.075 fol 1.00/1.00/1.00
+fair pre_share=0.5 | plan             totmed   3284 mean   6658 marks  7.76 co 0.260 free 0.874 unpaid 0.065 fol 1.00/1.00/1.00
+fair pre_share=0.5 | debit            totmed   2598 mean   5540 marks  7.10 co 0.246 free 0.883 unpaid 0.063 fol 1.00/1.00/1.00
+fair pre_share=0.5 | debit_ask        totmed   2514 mean   5162 marks  7.00 co 0.243 free 0.893 unpaid 0.063 fol 1.00/1.00/1.00
+fair pre_share=0.75 | no app          totmed   5645 mean  11133 marks 11.74 co 0.360 free 0.636 unpaid 0.084 fol 1.00/1.00/1.00
+fair pre_share=0.75 | plan            totmed   3454 mean   7086 marks  9.00 co 0.289 free 0.858 unpaid 0.072 fol 1.00/1.00/1.00
+fair pre_share=0.75 | debit           totmed   2782 mean   6058 marks  8.30 co 0.273 free 0.866 unpaid 0.071 fol 1.00/1.00/1.00
+fair pre_share=0.75 | debit_ask       totmed   2674 mean   5661 marks  8.19 co 0.270 free 0.878 unpaid 0.070 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | no app           totmed   5350 mean  10768 marks 10.18 co 0.319 free 0.630 unpaid 0.074 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | plan             totmed   3132 mean   6506 marks  7.74 co 0.255 free 0.873 unpaid 0.064 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | debit            totmed   2455 mean   5405 marks  7.07 co 0.241 free 0.882 unpaid 0.063 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | debit_ask        totmed   2351 mean   5038 marks  6.97 co 0.238 free 0.893 unpaid 0.062 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | no app           totmed   5508 mean  10933 marks 10.23 co 0.325 free 0.633 unpaid 0.075 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | plan             totmed   3284 mean   6658 marks  7.76 co 0.260 free 0.874 unpaid 0.065 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | debit            totmed   2598 mean   5540 marks  7.10 co 0.246 free 0.883 unpaid 0.063 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | debit_ask        totmed   2514 mean   5162 marks  7.00 co 0.243 free 0.893 unpaid 0.063 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | no app           totmed   5893 mean  11242 marks 10.35 co 0.338 free 0.640 unpaid 0.077 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | plan             totmed   3673 mean   6963 marks  7.87 co 0.271 free 0.874 unpaid 0.067 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | debit            totmed   3016 mean   5848 marks  7.20 co 0.257 free 0.883 unpaid 0.065 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | debit_ask        totmed   2921 mean   5475 marks  7.10 co 0.254 free 0.894 unpaid 0.065 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | no app            totmed   5914 mean  11365 marks 10.44 co 0.325 free 0.608 unpaid 0.073 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | plan              totmed   3573 mean   7003 marks  8.17 co 0.263 free 0.854 unpaid 0.062 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | debit             totmed   2832 mean   5793 marks  7.47 co 0.249 free 0.866 unpaid 0.060 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | debit_ask         totmed   2725 mean   5396 marks  7.41 co 0.246 free 0.877 unpaid 0.060 fol 1.00/1.00/1.00
+fair p_cut=0.005 | no app             totmed   5508 mean  10933 marks 10.23 co 0.325 free 0.633 unpaid 0.075 fol 1.00/1.00/1.00
+fair p_cut=0.005 | plan               totmed   3284 mean   6658 marks  7.76 co 0.260 free 0.874 unpaid 0.065 fol 1.00/1.00/1.00
+fair p_cut=0.005 | debit              totmed   2598 mean   5540 marks  7.10 co 0.246 free 0.883 unpaid 0.063 fol 1.00/1.00/1.00
+fair p_cut=0.005 | debit_ask          totmed   2514 mean   5162 marks  7.00 co 0.243 free 0.893 unpaid 0.063 fol 1.00/1.00/1.00
+fair p_cut=0.01 | no app              totmed   4899 mean  10128 marks  9.81 co 0.321 free 0.686 unpaid 0.078 fol 1.00/1.00/1.00
+fair p_cut=0.01 | plan                totmed   2812 mean   6071 marks  6.98 co 0.246 free 0.913 unpaid 0.071 fol 1.00/1.00/1.00
+fair p_cut=0.01 | debit               totmed   2253 mean   5144 marks  6.38 co 0.233 free 0.918 unpaid 0.069 fol 1.00/1.00/1.00
+fair p_cut=0.01 | debit_ask           totmed   2164 mean   4781 marks  6.26 co 0.229 free 0.925 unpaid 0.069 fol 1.00/1.00/1.00
+fair harshest | no app                totmed   5505 mean  10687 marks 11.42 co 0.373 free 0.692 unpaid 0.090 fol 1.00/1.00/1.00
+fair harshest | plan                  totmed   3411 mean   6819 marks  8.21 co 0.289 free 0.905 unpaid 0.080 fol 1.00/1.00/1.00
+fair harshest | debit                 totmed   2864 mean   5946 marks  7.58 co 0.272 free 0.908 unpaid 0.078 fol 1.00/1.00/1.00
+fair harshest | debit_ask             totmed   2766 mean   5551 marks  7.44 co 0.269 free 0.918 unpaid 0.078 fol 1.00/1.00/1.00
+===== middle
+quit none                             totmed   6411 mean  13353 marks  6.65 co 0.117 free 0.489 unpaid 0.041 fol 1.00/1.00/1.00
+quit no quitting | plan               totmed   3574 mean   8012 marks  5.52 co 0.094 free 0.854 unpaid 0.036 fol 1.00/1.00/1.00
+quit no quitting | debit              totmed   2635 mean   6385 marks  4.83 co 0.088 free 0.875 unpaid 0.035 fol 1.00/1.00/1.00
+quit no quitting | debit_ask          totmed   2536 mean   5935 marks  4.87 co 0.088 free 0.887 unpaid 0.035 fol 1.00/1.00/1.00
+quit perm k0 | plan                   totmed   4842 mean  10970 marks  6.05 co 0.107 free 0.631 unpaid 0.038 fol 0.62/0.49/0.38
+quit perm k0 | debit                  totmed   4160 mean  10193 marks  5.73 co 0.105 free 0.637 unpaid 0.038 fol 0.62/0.49/0.38
+quit perm k0 | debit_ask              totmed   4050 mean   9952 marks  5.75 co 0.105 free 0.640 unpaid 0.038 fol 0.62/0.49/0.38
+quit perm k1 | plan                   totmed   4907 mean  11031 marks  6.04 co 0.108 free 0.621 unpaid 0.038 fol 0.59/0.46/0.36
+quit perm k1 | debit                  totmed   4242 mean  10281 marks  5.74 co 0.106 free 0.626 unpaid 0.038 fol 0.59/0.46/0.36
+quit perm k1 | debit_ask              totmed   4167 mean  10135 marks  5.77 co 0.106 free 0.627 unpaid 0.038 fol 0.59/0.45/0.35
+quit perm k3 | plan                   totmed   5033 mean  11190 marks  6.07 co 0.109 free 0.604 unpaid 0.039 fol 0.55/0.41/0.31
+quit perm k3 | debit                  totmed   4407 mean  10533 marks  5.80 co 0.108 free 0.610 unpaid 0.038 fol 0.55/0.41/0.31
+quit perm k3 | debit_ask              totmed   4343 mean  10416 marks  5.81 co 0.108 free 0.609 unpaid 0.038 fol 0.54/0.41/0.31
+quit perm x2 k1 | plan                totmed   5718 mean  12329 marks  6.35 co 0.113 free 0.533 unpaid 0.040 fol 0.34/0.21/0.12
+quit perm x2 k1 | debit               totmed   5396 mean  11961 marks  6.21 co 0.112 free 0.536 unpaid 0.040 fol 0.34/0.20/0.12
+quit perm x2 k1 | debit_ask           totmed   5331 mean  11827 marks  6.21 co 0.112 free 0.535 unpaid 0.040 fol 0.34/0.20/0.12
+quit return5 k1 | plan                totmed   4216 mean   9427 marks  5.67 co 0.101 free 0.801 unpaid 0.036 fol 0.69/0.67/0.77
+quit return5 k1 | debit               totmed   3363 mean   8048 marks  5.12 co 0.096 free 0.823 unpaid 0.036 fol 0.69/0.67/0.77
+quit return5 k1 | debit_ask           totmed   3220 mean   7579 marks  5.16 co 0.094 free 0.835 unpaid 0.036 fol 0.69/0.67/0.77
+quit return15 k1 | plan               totmed   3896 mean   8766 marks  5.56 co 0.098 free 0.836 unpaid 0.036 fol 0.81/0.85/0.91
+quit return15 k1 | debit              totmed   2960 mean   7138 marks  4.91 co 0.092 free 0.859 unpaid 0.035 fol 0.81/0.85/0.91
+quit return15 k1 | debit_ask          totmed   2838 mean   6571 marks  4.94 co 0.091 free 0.873 unpaid 0.036 fol 0.81/0.84/0.91
+quit perm k3 over0.25 | plan          totmed   5000 mean  11102 marks  6.07 co 0.109 free 0.604 unpaid 0.038 fol 0.54/0.41/0.30
+quit perm k3 over0.25 | debit         totmed   4401 mean  10550 marks  5.81 co 0.108 free 0.609 unpaid 0.038 fol 0.54/0.41/0.30
+quit perm k3 over0.5 | plan           totmed   4979 mean  11055 marks  6.07 co 0.109 free 0.604 unpaid 0.038 fol 0.54/0.40/0.30
+quit perm k3 over0.5 | debit          totmed   4412 mean  10556 marks  5.81 co 0.108 free 0.608 unpaid 0.038 fol 0.54/0.40/0.30
+fair pre_share=0.25 | no app          totmed   5627 mean  11112 marks  9.34 co 0.311 free 0.598 unpaid 0.074 fol 1.00/1.00/1.00
+fair pre_share=0.25 | plan            totmed   3275 mean   6528 marks  7.17 co 0.233 free 0.884 unpaid 0.065 fol 1.00/1.00/1.00
+fair pre_share=0.25 | debit           totmed   2570 mean   5358 marks  6.46 co 0.218 free 0.897 unpaid 0.063 fol 1.00/1.00/1.00
+fair pre_share=0.25 | debit_ask       totmed   2462 mean   4937 marks  6.43 co 0.218 free 0.905 unpaid 0.064 fol 1.00/1.00/1.00
+fair pre_share=0.5 | no app           totmed   5741 mean  11250 marks 10.45 co 0.340 free 0.598 unpaid 0.082 fol 1.00/1.00/1.00
+fair pre_share=0.5 | plan             totmed   3405 mean   6834 marks  8.05 co 0.256 free 0.871 unpaid 0.071 fol 1.00/1.00/1.00
+fair pre_share=0.5 | debit            totmed   2706 mean   5696 marks  7.32 co 0.240 free 0.885 unpaid 0.069 fol 1.00/1.00/1.00
+fair pre_share=0.5 | debit_ask        totmed   2596 mean   5264 marks  7.27 co 0.239 free 0.894 unpaid 0.069 fol 1.00/1.00/1.00
+fair pre_share=0.75 | no app          totmed   5819 mean  11422 marks 11.83 co 0.380 free 0.602 unpaid 0.092 fol 1.00/1.00/1.00
+fair pre_share=0.75 | plan            totmed   3552 mean   7281 marks  9.25 co 0.286 free 0.855 unpaid 0.079 fol 1.00/1.00/1.00
+fair pre_share=0.75 | debit           totmed   2850 mean   6133 marks  8.49 co 0.268 free 0.868 unpaid 0.077 fol 1.00/1.00/1.00
+fair pre_share=0.75 | debit_ask       totmed   2741 mean   5677 marks  8.35 co 0.264 free 0.880 unpaid 0.076 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | no app           totmed   5568 mean  11040 marks 10.37 co 0.334 free 0.597 unpaid 0.081 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | plan             totmed   3241 mean   6662 marks  8.02 co 0.250 free 0.872 unpaid 0.070 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | debit            totmed   2524 mean   5535 marks  7.29 co 0.235 free 0.885 unpaid 0.068 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | debit_ask        totmed   2410 mean   5092 marks  7.21 co 0.234 free 0.894 unpaid 0.068 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | no app           totmed   5741 mean  11250 marks 10.45 co 0.340 free 0.598 unpaid 0.082 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | plan             totmed   3405 mean   6834 marks  8.05 co 0.256 free 0.871 unpaid 0.071 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | debit            totmed   2706 mean   5696 marks  7.32 co 0.240 free 0.885 unpaid 0.069 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | debit_ask        totmed   2596 mean   5264 marks  7.27 co 0.239 free 0.894 unpaid 0.069 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | no app           totmed   6148 mean  11617 marks 10.63 co 0.356 free 0.604 unpaid 0.085 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | plan             totmed   3805 mean   7175 marks  8.16 co 0.268 free 0.873 unpaid 0.073 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | debit            totmed   3118 mean   6056 marks  7.44 co 0.251 free 0.885 unpaid 0.071 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | debit_ask        totmed   3021 mean   5659 marks  7.39 co 0.248 free 0.893 unpaid 0.071 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | no app            totmed   6098 mean  11742 marks 10.60 co 0.338 free 0.573 unpaid 0.080 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | plan              totmed   3699 mean   7207 marks  8.40 co 0.256 free 0.848 unpaid 0.067 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | debit             totmed   2920 mean   5964 marks  7.62 co 0.240 free 0.865 unpaid 0.065 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | debit_ask         totmed   2811 mean   5531 marks  7.59 co 0.238 free 0.875 unpaid 0.065 fol 1.00/1.00/1.00
+fair p_cut=0.005 | no app             totmed   5741 mean  11250 marks 10.45 co 0.340 free 0.598 unpaid 0.082 fol 1.00/1.00/1.00
+fair p_cut=0.005 | plan               totmed   3405 mean   6834 marks  8.05 co 0.256 free 0.871 unpaid 0.071 fol 1.00/1.00/1.00
+fair p_cut=0.005 | debit              totmed   2706 mean   5696 marks  7.32 co 0.240 free 0.885 unpaid 0.069 fol 1.00/1.00/1.00
+fair p_cut=0.005 | debit_ask          totmed   2596 mean   5264 marks  7.27 co 0.239 free 0.894 unpaid 0.069 fol 1.00/1.00/1.00
+fair p_cut=0.01 | no app              totmed   5140 mean  10389 marks 10.11 co 0.339 free 0.652 unpaid 0.085 fol 1.00/1.00/1.00
+fair p_cut=0.01 | plan                totmed   2892 mean   6240 marks  7.29 co 0.246 free 0.912 unpaid 0.077 fol 1.00/1.00/1.00
+fair p_cut=0.01 | debit               totmed   2333 mean   5246 marks  6.64 co 0.229 free 0.921 unpaid 0.075 fol 1.00/1.00/1.00
+fair p_cut=0.01 | debit_ask           totmed   2231 mean   4826 marks  6.53 co 0.227 free 0.928 unpaid 0.075 fol 1.00/1.00/1.00
+fair harshest | no app                totmed   5703 mean  10997 marks 11.55 co 0.392 free 0.661 unpaid 0.097 fol 1.00/1.00/1.00
+fair harshest | plan                  totmed   3509 mean   7036 marks  8.46 co 0.291 free 0.901 unpaid 0.087 fol 1.00/1.00/1.00
+fair harshest | debit                 totmed   2946 mean   6074 marks  7.78 co 0.271 free 0.910 unpaid 0.084 fol 1.00/1.00/1.00
+fair harshest | debit_ask             totmed   2856 mean   5648 marks  7.62 co 0.266 free 0.916 unpaid 0.084 fol 1.00/1.00/1.00
+===== rough
+quit none                             totmed   7089 mean  15426 marks  9.13 co 0.042 free 0.477 unpaid 0.070 fol 1.00/1.00/1.00
+quit no quitting | plan               totmed   4240 mean   9297 marks  7.74 co 0.033 free 0.785 unpaid 0.060 fol 1.00/1.00/1.00
+quit no quitting | debit              totmed   3006 mean   6922 marks  6.81 co 0.031 free 0.823 unpaid 0.060 fol 1.00/1.00/1.00
+quit no quitting | debit_ask          totmed   2803 mean   6160 marks  6.91 co 0.031 free 0.852 unpaid 0.061 fol 1.00/1.00/1.00
+quit perm k0 | plan                   totmed   5508 mean  12843 marks  8.46 co 0.037 free 0.594 unpaid 0.065 fol 0.62/0.49/0.38
+quit perm k0 | debit                  totmed   4684 mean  11698 marks  8.05 co 0.036 free 0.609 unpaid 0.065 fol 0.62/0.49/0.38
+quit perm k0 | debit_ask              totmed   4465 mean  11222 marks  8.10 co 0.036 free 0.620 unpaid 0.065 fol 0.62/0.49/0.38
+quit perm k1 | plan                   totmed   5625 mean  13011 marks  8.50 co 0.038 free 0.581 unpaid 0.065 fol 0.58/0.44/0.34
+quit perm k1 | debit                  totmed   4804 mean  11952 marks  8.11 co 0.037 free 0.595 unpaid 0.065 fol 0.58/0.45/0.35
+quit perm k1 | debit_ask              totmed   4666 mean  11609 marks  8.17 co 0.037 free 0.604 unpaid 0.066 fol 0.58/0.44/0.34
+quit perm k3 | plan                   totmed   5855 mean  13296 marks  8.58 co 0.039 free 0.559 unpaid 0.066 fol 0.51/0.37/0.27
+quit perm k3 | debit                  totmed   5104 mean  12376 marks  8.23 co 0.038 free 0.573 unpaid 0.066 fol 0.52/0.38/0.28
+quit perm k3 | debit_ask              totmed   4999 mean  12163 marks  8.31 co 0.039 free 0.578 unpaid 0.066 fol 0.51/0.37/0.27
+quit perm x2 k1 | plan                totmed   6405 mean  14298 marks  8.83 co 0.040 free 0.509 unpaid 0.068 fol 0.33/0.19/0.11
+quit perm x2 k1 | debit               totmed   6028 mean  13777 marks  8.65 co 0.040 free 0.514 unpaid 0.068 fol 0.33/0.19/0.11
+quit perm x2 k1 | debit_ask           totmed   5924 mean  13508 marks  8.68 co 0.040 free 0.516 unpaid 0.068 fol 0.33/0.19/0.11
+quit return5 k1 | plan                totmed   4924 mean  11323 marks  8.09 co 0.035 free 0.738 unpaid 0.062 fol 0.68/0.67/0.76
+quit return5 k1 | debit               totmed   3830 mean   9276 marks  7.33 co 0.034 free 0.773 unpaid 0.062 fol 0.69/0.67/0.76
+quit return5 k1 | debit_ask           totmed   3608 mean   8413 marks  7.44 co 0.033 free 0.804 unpaid 0.064 fol 0.68/0.67/0.76
+quit return15 k1 | plan               totmed   4590 mean  10577 marks  7.91 co 0.034 free 0.766 unpaid 0.061 fol 0.80/0.84/0.91
+quit return15 k1 | debit              totmed   3376 mean   8186 marks  7.04 co 0.032 free 0.807 unpaid 0.061 fol 0.81/0.84/0.91
+quit return15 k1 | debit_ask          totmed   3149 mean   7142 marks  7.14 co 0.032 free 0.838 unpaid 0.062 fol 0.80/0.84/0.91
+quit perm k3 over0.25 | plan          totmed   5820 mean  13217 marks  8.59 co 0.039 free 0.561 unpaid 0.066 fol 0.51/0.37/0.27
+quit perm k3 over0.25 | debit         totmed   5103 mean  12402 marks  8.25 co 0.039 free 0.574 unpaid 0.066 fol 0.52/0.38/0.28
+quit perm k3 over0.5 | plan           totmed   5780 mean  13176 marks  8.60 co 0.039 free 0.562 unpaid 0.066 fol 0.50/0.37/0.27
+quit perm k3 over0.5 | debit          totmed   5097 mean  12401 marks  8.27 co 0.039 free 0.575 unpaid 0.066 fol 0.51/0.37/0.27
+fair pre_share=0.25 | no app          totmed   6602 mean  17245 marks 14.13 co 0.199 free 0.573 unpaid 0.131 fol 1.00/1.00/1.00
+fair pre_share=0.25 | plan            totmed   4053 mean  12650 marks 11.84 co 0.160 free 0.809 unpaid 0.116 fol 1.00/1.00/1.00
+fair pre_share=0.25 | debit           totmed   3124 mean  10560 marks 10.72 co 0.153 free 0.836 unpaid 0.114 fol 1.00/1.00/1.00
+fair pre_share=0.25 | debit_ask       totmed   2939 mean   9791 marks 10.71 co 0.153 free 0.857 unpaid 0.115 fol 1.00/1.00/1.00
+fair pre_share=0.5 | no app           totmed   6748 mean  17705 marks 15.31 co 0.212 free 0.570 unpaid 0.140 fol 1.00/1.00/1.00
+fair pre_share=0.5 | plan             totmed   4207 mean  13275 marks 13.02 co 0.173 free 0.792 unpaid 0.126 fol 1.00/1.00/1.00
+fair pre_share=0.5 | debit            totmed   3255 mean  11157 marks 11.81 co 0.164 free 0.822 unpaid 0.123 fol 1.00/1.00/1.00
+fair pre_share=0.5 | debit_ask        totmed   3081 mean  10296 marks 11.73 co 0.163 free 0.847 unpaid 0.123 fol 1.00/1.00/1.00
+fair pre_share=0.75 | no app          totmed   6846 mean  18186 marks 16.63 co 0.225 free 0.569 unpaid 0.152 fol 1.00/1.00/1.00
+fair pre_share=0.75 | plan            totmed   4372 mean  13903 marks 14.38 co 0.189 free 0.779 unpaid 0.137 fol 1.00/1.00/1.00
+fair pre_share=0.75 | debit           totmed   3414 mean  11763 marks 13.07 co 0.178 free 0.810 unpaid 0.132 fol 1.00/1.00/1.00
+fair pre_share=0.75 | debit_ask       totmed   3223 mean  10857 marks 12.87 co 0.177 free 0.835 unpaid 0.131 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | no app           totmed   6468 mean  17281 marks 15.16 co 0.209 free 0.570 unpaid 0.139 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | plan             totmed   3935 mean  12882 marks 12.91 co 0.170 free 0.792 unpaid 0.124 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | debit            totmed   2996 mean  10760 marks 11.69 co 0.162 free 0.822 unpaid 0.121 fol 1.00/1.00/1.00
+fair bill_fee=15.0 | debit_ask        totmed   2786 mean   9899 marks 11.61 co 0.161 free 0.847 unpaid 0.121 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | no app           totmed   6748 mean  17705 marks 15.31 co 0.212 free 0.570 unpaid 0.140 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | plan             totmed   4207 mean  13275 marks 13.02 co 0.173 free 0.792 unpaid 0.126 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | debit            totmed   3255 mean  11157 marks 11.81 co 0.164 free 0.822 unpaid 0.123 fol 1.00/1.00/1.00
+fair bill_fee=35.0 | debit_ask        totmed   3081 mean  10296 marks 11.73 co 0.163 free 0.847 unpaid 0.123 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | no app           totmed   7345 mean  18571 marks 15.58 co 0.219 free 0.573 unpaid 0.144 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | plan             totmed   4769 mean  14115 marks 13.30 co 0.180 free 0.791 unpaid 0.129 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | debit            totmed   3861 mean  11975 marks 12.06 co 0.170 free 0.822 unpaid 0.126 fol 1.00/1.00/1.00
+fair bill_fee=75.0 | debit_ask        totmed   3689 mean  11122 marks 11.98 co 0.170 free 0.846 unpaid 0.126 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | no app            totmed   7139 mean  18323 marks 15.35 co 0.204 free 0.546 unpaid 0.137 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | plan              totmed   4600 mean  13894 marks 13.31 co 0.156 free 0.761 unpaid 0.120 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | debit             totmed   3528 mean  11615 marks 12.08 co 0.149 free 0.796 unpaid 0.117 fol 1.00/1.00/1.00
+fair p_cut=0.0025 | debit_ask         totmed   3325 mean  10739 marks 12.03 co 0.148 free 0.825 unpaid 0.117 fol 1.00/1.00/1.00
+fair p_cut=0.005 | no app             totmed   6748 mean  17705 marks 15.31 co 0.212 free 0.570 unpaid 0.140 fol 1.00/1.00/1.00
+fair p_cut=0.005 | plan               totmed   4207 mean  13275 marks 13.02 co 0.173 free 0.792 unpaid 0.126 fol 1.00/1.00/1.00
+fair p_cut=0.005 | debit              totmed   3255 mean  11157 marks 11.81 co 0.164 free 0.822 unpaid 0.123 fol 1.00/1.00/1.00
+fair p_cut=0.005 | debit_ask          totmed   3081 mean  10296 marks 11.73 co 0.163 free 0.847 unpaid 0.123 fol 1.00/1.00/1.00
+fair p_cut=0.01 | no app              totmed   6086 mean  16362 marks 15.02 co 0.231 free 0.621 unpaid 0.146 fol 1.00/1.00/1.00
+fair p_cut=0.01 | plan                totmed   3573 mean  12225 marks 12.23 co 0.187 free 0.847 unpaid 0.135 fol 1.00/1.00/1.00
+fair p_cut=0.01 | debit               totmed   2839 mean  10366 marks 11.09 co 0.177 free 0.870 unpaid 0.132 fol 1.00/1.00/1.00
+fair p_cut=0.01 | debit_ask           totmed   2666 mean   9548 marks 10.92 co 0.178 free 0.890 unpaid 0.132 fol 1.00/1.00/1.00
+fair harshest | no app                totmed   6904 mean  17721 marks 16.60 co 0.252 free 0.623 unpaid 0.160 fol 1.00/1.00/1.00
+fair harshest | plan                  totmed   4433 mean  13739 marks 13.77 co 0.211 free 0.834 unpaid 0.148 fol 1.00/1.00/1.00
+fair harshest | debit                 totmed   3672 mean  11840 marks 12.52 co 0.201 free 0.860 unpaid 0.144 fol 1.00/1.00/1.00
+fair harshest | debit_ask             totmed   3496 mean  10969 marks 12.23 co 0.199 free 0.880 unpaid 0.143 fol 1.00/1.00/1.00
