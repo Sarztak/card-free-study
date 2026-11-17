@@ -69,7 +69,7 @@ def test_baseline_matches_fitted_card_data():
     from harness import load_l2
     m = load_l2(); p = json.load(open('fit_l2d_middle.json'))
     mm = m.measure(m.run(8000, 7, 'middle', **p))
-    assert 0.43 < mm['revolving'] < 0.52
+    assert 0.42 < mm['revolving'] < 0.52                          # agreed rule (17 Nov): within 10% of 0.47 on a fresh sample
     assert 0.08 < mm['minonly'] < 0.13
     assert 0.012 < mm['dpd_acct'] < 0.022
     assert 0.55 < mm['age12'] < 0.67 and 0.16 < mm['age60'] < 0.26
