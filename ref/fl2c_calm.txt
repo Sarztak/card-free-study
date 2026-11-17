@@ -1,0 +1,5 @@
+0 {'b_med_wk': 1.515, 'b_sg': 1.0, 'e_in': 0.0329, 'x_f': 0.0692, 'x_s': 0.0177, 'fr_mu': 0.202} | {'minonly': 0.103, 'revolving': 0.496, 'age12': 0.618, 'age60': 0.211, 'lack_both': 0.65, 'dpd_acct': 0.021, 'dpd_bal': 0.053} 50 s
+1 {'b_med_wk': 1.4707, 'b_sg': 1.0, 'e_in': 0.0293, 'x_f': 0.0625, 'x_s': 0.0169, 'fr_mu': 0.214} | {'minonly': 0.1, 'revolving': 0.484, 'age12': 0.612, 'age60': 0.21, 'lack_both': 0.649, 'dpd_acct': 0.021, 'dpd_bal': 0.053} 99 s
+2 {'b_med_wk': 1.449, 'b_sg': 1.0, 'e_in': 0.0273, 'x_f': 0.0651, 'x_s': 0.0173, 'fr_mu': 0.214} | {'minonly': 0.097, 'revolving': 0.464, 'age12': 0.609, 'age60': 0.208, 'lack_both': 0.651, 'dpd_acct': 0.02, 'dpd_bal': 0.053} 148 s
+3 {'b_med_wk': 1.4707, 'b_sg': 1.0, 'e_in': 0.0276, 'x_f': 0.0797, 'x_s': 0.0182, 'fr_mu': 0.202} | {'minonly': 0.093, 'revolving': 0.448, 'age12': 0.605, 'age60': 0.211, 'lack_both': 0.65, 'dpd_acct': 0.02, 'dpd_bal': 0.055} 197 s
+done

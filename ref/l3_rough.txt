@@ -1,0 +1,22 @@
+rough {'app': 0} {'b_interest': 6864.512, 'b_interest_mean': 15131.33, 'b_fees': 295.073, 'b_marks': 9.132, 'b_chargedoff': 0.042, 'b_clear_med': 16.0, 'b_debtfree_end': 0.477}
+rough {'app': 1} {'b_interest': 6636.839, 'b_interest_mean': 13759.755, 'b_fees': 297.812, 'b_marks': 8.795, 'b_chargedoff': 0.113, 'b_clear_med': 16.5, 'b_debtfree_end': 0.487}
+rough {'app': 2, 'over': 0.0, 'adhere': 1.0} {'b_interest': 4683.197, 'b_interest_mean': 16906.858, 'b_fees': 234.353, 'b_marks': 6.865, 'b_chargedoff': 0.115, 'b_clear_med': 6.0, 'b_debtfree_end': 0.698}
+rough {'app': 3, 'over': 0.0, 'adhere': 1.0} {'b_interest': 4801.593, 'b_interest_mean': 17649.535, 'b_fees': 236.811, 'b_marks': 6.932, 'b_chargedoff': 0.117, 'b_clear_med': 6.0, 'b_debtfree_end': 0.684}
+rough {'app': 5, 'over': 0.0, 'adhere': 1.0} {'b_interest': 2907.653, 'b_interest_mean': 8370.588, 'b_fees': 295.272, 'b_marks': 8.673, 'b_chargedoff': 0.114, 'b_clear_med': 6.0, 'b_debtfree_end': 0.749}
+rough {'app': 2, 'over': 0.0, 'adhere': 0.75} {'b_interest': 5453.078, 'b_interest_mean': 13044.068, 'b_fees': 244.692, 'b_marks': 7.296, 'b_chargedoff': 0.081, 'b_clear_med': 8.0, 'b_debtfree_end': 0.589}
+rough {'app': 3, 'over': 0.0, 'adhere': 0.75} {'b_interest': 5517.338, 'b_interest_mean': 13361.579, 'b_fees': 247.026, 'b_marks': 7.365, 'b_chargedoff': 0.082, 'b_clear_med': 8.0, 'b_debtfree_end': 0.586}
+rough {'app': 5, 'over': 0.0, 'adhere': 0.75} {'b_interest': 3462.402, 'b_interest_mean': 7302.964, 'b_fees': 297.71, 'b_marks': 8.863, 'b_chargedoff': 0.086, 'b_clear_med': 7.0, 'b_debtfree_end': 0.67}
+rough {'app': 2, 'over': 0.25, 'adhere': 1.0} {'b_interest': 4393.202, 'b_interest_mean': 14666.745, 'b_fees': 235.126, 'b_marks': 6.902, 'b_chargedoff': 0.113, 'b_clear_med': 5.0, 'b_debtfree_end': 0.736}
+rough {'app': 3, 'over': 0.25, 'adhere': 1.0} {'b_interest': 4492.744, 'b_interest_mean': 15407.934, 'b_fees': 237.398, 'b_marks': 6.964, 'b_chargedoff': 0.115, 'b_clear_med': 5.0, 'b_debtfree_end': 0.726}
+rough {'app': 5, 'over': 0.25, 'adhere': 1.0} {'b_interest': 2793.404, 'b_interest_mean': 7709.75, 'b_fees': 297.633, 'b_marks': 8.747, 'b_chargedoff': 0.114, 'b_clear_med': 5.0, 'b_debtfree_end': 0.778}
+rough {'app': 2, 'over': 0.25, 'adhere': 0.75} {'b_interest': 5212.092, 'b_interest_mean': 12215.656, 'b_fees': 244.414, 'b_marks': 7.292, 'b_chargedoff': 0.08, 'b_clear_med': 7.0, 'b_debtfree_end': 0.616}
+rough {'app': 3, 'over': 0.25, 'adhere': 0.75} {'b_interest': 5275.594, 'b_interest_mean': 12564.127, 'b_fees': 246.612, 'b_marks': 7.357, 'b_chargedoff': 0.082, 'b_clear_med': 7.0, 'b_debtfree_end': 0.613}
+rough {'app': 5, 'over': 0.25, 'adhere': 0.75} {'b_interest': 3342.724, 'b_interest_mean': 6986.839, 'b_fees': 297.932, 'b_marks': 8.869, 'b_chargedoff': 0.086, 'b_clear_med': 6.0, 'b_debtfree_end': 0.695}
+rough {'app': 2, 'over': 0.5, 'adhere': 1.0} {'b_interest': 4223.518, 'b_interest_mean': 13094.408, 'b_fees': 235.525, 'b_marks': 6.926, 'b_chargedoff': 0.111, 'b_clear_med': 4.0, 'b_debtfree_end': 0.759}
+rough {'app': 3, 'over': 0.5, 'adhere': 1.0} {'b_interest': 4291.599, 'b_interest_mean': 13821.824, 'b_fees': 237.288, 'b_marks': 6.972, 'b_chargedoff': 0.113, 'b_clear_med': 4.0, 'b_debtfree_end': 0.748}
+rough {'app': 5, 'over': 0.5, 'adhere': 1.0} {'b_interest': 2702.448, 'b_interest_mean': 7172.216, 'b_fees': 298.462, 'b_marks': 8.77, 'b_chargedoff': 0.115, 'b_clear_med': 5.0, 'b_debtfree_end': 0.795}
+rough {'app': 2, 'over': 0.5, 'adhere': 0.75} {'b_interest': 4983.959, 'b_interest_mean': 11499.191, 'b_fees': 244.582, 'b_marks': 7.3, 'b_chargedoff': 0.079, 'b_clear_med': 6.0, 'b_debtfree_end': 0.636}
+rough {'app': 3, 'over': 0.5, 'adhere': 0.75} {'b_interest': 5051.106, 'b_interest_mean': 11892.437, 'b_fees': 246.584, 'b_marks': 7.36, 'b_chargedoff': 0.08, 'b_clear_med': 6.0, 'b_debtfree_end': 0.632}
+rough {'app': 5, 'over': 0.5, 'adhere': 0.75} {'b_interest': 3265.226, 'b_interest_mean': 6737.036, 'b_fees': 297.447, 'b_marks': 8.856, 'b_chargedoff': 0.086, 'b_clear_med': 5.0, 'b_debtfree_end': 0.716}
+rough {'app': 3, 'over': 0.0, 'adhere': 1.0, 'buf_k': 0.5} {'b_interest': 4737.342, 'b_interest_mean': 17271.541, 'b_fees': 235.764, 'b_marks': 6.904, 'b_chargedoff': 0.116, 'b_clear_med': 6.0, 'b_debtfree_end': 0.691}
+rough {'app': 3, 'over': 0.0, 'adhere': 1.0, 'buf_k': 2.0} {'b_interest': 4912.587, 'b_interest_mean': 18443.596, 'b_fees': 239.154, 'b_marks': 6.996, 'b_chargedoff': 0.118, 'b_clear_med': 6.0, 'b_debtfree_end': 0.671}

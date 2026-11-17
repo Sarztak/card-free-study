@@ -1,0 +1,66 @@
+rough quit none
+rough quit no quitting | plan
+rough quit no quitting | debit
+rough quit no quitting | debit_ask
+rough quit perm k0 | plan
+rough quit perm k0 | debit
+rough quit perm k0 | debit_ask
+rough quit perm k1 | plan
+rough quit perm k1 | debit
+rough quit perm k1 | debit_ask
+rough quit perm k3 | plan
+rough quit perm k3 | debit
+rough quit perm k3 | debit_ask
+rough quit perm x2 k1 | plan
+rough quit perm x2 k1 | debit
+rough quit perm x2 k1 | debit_ask
+rough quit return5 k1 | plan
+rough quit return5 k1 | debit
+rough quit return5 k1 | debit_ask
+rough quit return15 k1 | plan
+rough quit return15 k1 | debit
+rough quit return15 k1 | debit_ask
+rough quit perm k3 over0.25 | plan
+rough quit perm k3 over0.25 | debit
+rough quit perm k3 over0.5 | plan
+rough quit perm k3 over0.5 | debit
+rough fair pre_share=0.25 | no app
+rough fair pre_share=0.25 | plan
+rough fair pre_share=0.25 | debit
+rough fair pre_share=0.25 | debit_ask
+rough fair pre_share=0.5 | no app
+rough fair pre_share=0.5 | plan
+rough fair pre_share=0.5 | debit
+rough fair pre_share=0.5 | debit_ask
+rough fair pre_share=0.75 | no app
+rough fair pre_share=0.75 | plan
+rough fair pre_share=0.75 | debit
+rough fair pre_share=0.75 | debit_ask
+rough fair bill_fee=15.0 | no app
+rough fair bill_fee=15.0 | plan
+rough fair bill_fee=15.0 | debit
+rough fair bill_fee=15.0 | debit_ask
+rough fair bill_fee=35.0 | no app
+rough fair bill_fee=35.0 | plan
+rough fair bill_fee=35.0 | debit
+rough fair bill_fee=35.0 | debit_ask
+rough fair bill_fee=75.0 | no app
+rough fair bill_fee=75.0 | plan
+rough fair bill_fee=75.0 | debit
+rough fair bill_fee=75.0 | debit_ask
+rough fair p_cut=0.0025 | no app
+rough fair p_cut=0.0025 | plan
+rough fair p_cut=0.0025 | debit
+rough fair p_cut=0.0025 | debit_ask
+rough fair p_cut=0.005 | no app
+rough fair p_cut=0.005 | plan
+rough fair p_cut=0.005 | debit
+rough fair p_cut=0.005 | debit_ask
+rough fair p_cut=0.01 | no app
+rough fair p_cut=0.01 | plan
+rough fair p_cut=0.01 | debit
+rough fair p_cut=0.01 | debit_ask
+rough fair harshest | no app
+rough fair harshest | plan
+rough fair harshest | debit
+rough fair harshest | debit_ask

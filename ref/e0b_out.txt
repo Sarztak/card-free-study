@@ -1,0 +1,25 @@
+  case 0: n=2 months=16 best-order $361.94 free-split $361.94 (0s)
+  case 25: n=4 months=17 best-order $2664.62 free-split $2662.26 (47s)
+  case 50: n=4 months=17 best-order $1550.39 free-split $1550.64 (113s)
+  case 75: n=4 months=23 best-order $5095.76 free-split $5095.36 (195s)
+  case 100: n=5 months=20 best-order $2626.54 free-split $2625.68 (278s)
+  case 125: n=4 months=17 best-order $2047.32 free-split $2046.10 (335s)
+  case 150: n=3 months=33 best-order $5247.38 free-split $5245.98 (406s)
+  case 175: n=5 months=22 best-order $3990.75 free-split $3989.72 (490s)
+  case 200: n=5 months=25 best-order $3097.04 free-split $3095.70 (555s)
+  case 225: n=4 months=23 best-order $4795.87 free-split $4794.49 (635s)
+  case 250: n=4 months=22 best-order $2404.27 free-split $2404.28 (685s)
+  case 275: n=4 months=17 best-order $4314.94 free-split $4314.79 (747s)
+  case 300: n=5 months=41 best-order $17039.10 free-split $17037.62 (810s)
+  case 325: n=3 months=18 best-order $1743.75 free-split $1743.75 (879s)
+  case 350: n=2 months=32 best-order $799.25 free-split $799.25 (966s)
+  case 375: n=3 months=17 best-order $1626.91 free-split $1627.24 (1041s)
+  case 400: n=2 months=18 best-order $1638.76 free-split $1638.76 (1130s)
+  case 425: n=5 months=18 best-order $6095.18 free-split $6094.80 (1218s)
+  case 450: n=2 months=39 best-order $1121.71 free-split $1121.68 (1291s)
+  case 475: n=5 months=28 best-order $4444.21 free-split $4444.20 (1374s)
+cases solved: 497 / 500 (solver failures 3) in 1419s
+best order minus best free split, interest $: median 0.08, max 4.21, min -51.64
+cases where a free split beats the best order by more than $1: 88
+as a share of total interest: median 0.003%, max 0.134%
+cases where a free split is better by more than $5: 0

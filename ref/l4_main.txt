@@ -1,0 +1,10 @@
+prior pooled {'m0': 1.839, 'tau2': 1.161, 'sig2': 6.994}
+calm over0.0
+calm over0.25
+calm over0.5
+middle over0.0
+middle over0.25
+middle over0.5
+rough over0.0
+rough over0.25
+rough over0.5

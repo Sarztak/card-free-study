@@ -1,0 +1,66 @@
+calm quit none
+calm quit no quitting | plan
+calm quit no quitting | debit
+calm quit no quitting | debit_ask
+calm quit perm k0 | plan
+calm quit perm k0 | debit
+calm quit perm k0 | debit_ask
+calm quit perm k1 | plan
+calm quit perm k1 | debit
+calm quit perm k1 | debit_ask
+calm quit perm k3 | plan
+calm quit perm k3 | debit
+calm quit perm k3 | debit_ask
+calm quit perm x2 k1 | plan
+calm quit perm x2 k1 | debit
+calm quit perm x2 k1 | debit_ask
+calm quit return5 k1 | plan
+calm quit return5 k1 | debit
+calm quit return5 k1 | debit_ask
+calm quit return15 k1 | plan
+calm quit return15 k1 | debit
+calm quit return15 k1 | debit_ask
+calm quit perm k3 over0.25 | plan
+calm quit perm k3 over0.25 | debit
+calm quit perm k3 over0.5 | plan
+calm quit perm k3 over0.5 | debit
+calm fair pre_share=0.25 | no app
+calm fair pre_share=0.25 | plan
+calm fair pre_share=0.25 | debit
+calm fair pre_share=0.25 | debit_ask
+calm fair pre_share=0.5 | no app
+calm fair pre_share=0.5 | plan
+calm fair pre_share=0.5 | debit
+calm fair pre_share=0.5 | debit_ask
+calm fair pre_share=0.75 | no app
+calm fair pre_share=0.75 | plan
+calm fair pre_share=0.75 | debit
+calm fair pre_share=0.75 | debit_ask
+calm fair bill_fee=15.0 | no app
+calm fair bill_fee=15.0 | plan
+calm fair bill_fee=15.0 | debit
+calm fair bill_fee=15.0 | debit_ask
+calm fair bill_fee=35.0 | no app
+calm fair bill_fee=35.0 | plan
+calm fair bill_fee=35.0 | debit
+calm fair bill_fee=35.0 | debit_ask
+calm fair bill_fee=75.0 | no app
+calm fair bill_fee=75.0 | plan
+calm fair bill_fee=75.0 | debit
+calm fair bill_fee=75.0 | debit_ask
+calm fair p_cut=0.0025 | no app
+calm fair p_cut=0.0025 | plan
+calm fair p_cut=0.0025 | debit
+calm fair p_cut=0.0025 | debit_ask
+calm fair p_cut=0.005 | no app
+calm fair p_cut=0.005 | plan
+calm fair p_cut=0.005 | debit
+calm fair p_cut=0.005 | debit_ask
+calm fair p_cut=0.01 | no app
+calm fair p_cut=0.01 | plan
+calm fair p_cut=0.01 | debit
+calm fair p_cut=0.01 | debit_ask
+calm fair harshest | no app
+calm fair harshest | plan
+calm fair harshest | debit
+calm fair harshest | debit_ask
