@@ -18,10 +18,14 @@ PREF_W = np.array([0.5, 0.3, 0.2, 0.1, 0.05, 0.05])   # 32 PYMNTS 2025: $2,000 /
 KAPPA_ROOM = 0.011             # 33 Gross & Souleles: ~13% of new room becomes debt within a year (~1.1%/month of unused room)
 P_APPLY, P_APPROVE, P_APPROVE_LATE = 0.022, 0.80, 0.40   # 34 SHED 2025: 23%/yr apply; SCE rejection 13-22%; after lates assumed
 P_CLOSE = 0.012               # 39 closing an idle card (zero balance, not the only card), per month; set so open cards stay level (assumed; tested 0-0.03)
+CARRY_FOUND = 0.70             # 41 share of money found for a card minimum that is owed next month (SHED 2025 $400: family 10, bank loan 3, payday 2 owed vs sell 7); tested 0.5-1
+REC_SHARE, COLL_MONTHS = 0.30, 24   # 42 share of a charged-off balance later paid to collectors (Capital One Q2 2022: recoveries 33% of gross card charge-offs), spread over 24 months (assumed); tested 0.15-0.5
+P_APPROVE_CO, CO_YEARS = 0.15, 7    # 43 approval odds for a new card for 7 years after a charge-off (stays on the report 7 years; odds assumed)
+P_LIM_UP, LIM_UP = 0.012, 0.25      # 44 credit line increases: 3.2-4.0% of accounts a quarter (FRED RCCCBPCTCLINC, large banks); size +25% assumed, tested 0.1-0.5
 FR_KM = 20.0                   # 35 month-to-month variation of the share paid around the person's own (assumed; 10 = stress)
 
 def run(N, seed, world, b_med_wk, b_sg, s=0.10, p_l=0.10, rho=0.3, phi=0.30, to_card=0.40, card_share=CARD_SHARE,
-        debt_scaled=False, util_med=0.5, e_in=0.02, x_f=0.2, x_s=0.02, pi_f=0.5, fr_mu=0.09, fr_k=4.0, min_priority=0.0, block_late=True, p_forget=0.0, app=0, over=0.0, adhere=1.0, buf_k=1.0, v2=False, ask=False, quit_a=0.0, quit_tau=20.8, quit_k=0.0, ret=0.0, pre_share=0.0, arrears=False, bill_fee=35.0, p_cut=0.0, cs_scale=1.0, room_spend=True, new_cards=True, fr_month=True, streak=0.0, partial=0.0, reward=0.0, consolidate_at=None, cover_q=None, fr_km=FR_KM, p_close=P_CLOSE, room_warn=0.0, **lifekw):
+        debt_scaled=False, util_med=0.5, e_in=0.02, x_f=0.2, x_s=0.02, pi_f=0.5, fr_mu=0.09, fr_k=4.0, min_priority=0.0, block_late=True, p_forget=0.0, app=0, over=0.0, adhere=1.0, buf_k=1.0, v2=False, ask=False, quit_a=0.0, quit_tau=20.8, quit_k=0.0, ret=0.0, pre_share=0.0, arrears=True, bill_fee=35.0, p_cut=0.0, cs_scale=1.0, room_spend=True, new_cards=True, fr_month=True, streak=0.0, partial=0.0, reward=0.0, consolidate_at=None, cover_q=None, fr_km=FR_KM, p_close=P_CLOSE, room_warn=0.0, carry_found=CARRY_FOUND, rec_share=REC_SHARE, lim_up=LIM_UP, **lifekw):
     L = life(N, seed, world, world_sw(world), p_l, b_med_wk, b_sg, s=s, **lifekw)
     rng = np.random.default_rng([seed, 777]); ar = np.arange(N)
     Y, inc, fixed, want, z, R, Bstar, refund = (L[k] for k in ('Y', 'inc', 'fixed', 'want', 'z', 'R', 'Bstar', 'refund'))
@@ -46,6 +50,8 @@ def run(N, seed, world, b_med_wk, b_sg, s=0.10, p_l=0.10, rho=0.3, phi=0.30, to_
     rng5 = np.random.default_rng([seed, 333])                     # own stream: app streaks / partial following
     rng6 = np.random.default_rng([seed, 222])                     # own stream: finding the money for a card minimum (37)
     rng7 = np.random.default_rng([seed, 111])                     # own stream: closing idle cards (39)
+    rng8 = np.random.default_rng([seed, 888])                     # own stream: credit line increases (44)
+    coll_left = np.zeros(N); coll_pay = np.zeros(N); collected = np.zeros(N); last_co = np.full(N, -1000)
     followed_last = np.ones(N, bool)
     past = np.zeros((N, K)); lr = np.zeros((N, K)); pen = np.zeros((N, K), bool); ontime = np.zeros((N, K))
     B = Bstar.copy(); pend = np.zeros(N); Rp = np.maximum(R, 0); chargedoff = np.zeros(N); prev_new = np.zeros(N)
@@ -103,6 +109,8 @@ def run(N, seed, world, b_med_wk, b_sg, s=0.10, p_l=0.10, rho=0.3, phi=0.30, to_
         c = reg + fixed[:, t]
         bfee = np.where(A > 0.005, bill_fee, 0.0) if arrears else np.zeros(N)
         if arrears: c = c + A + bfee
+        cpay = np.minimum(coll_pay, coll_left); coll_left -= cpay; collected += cpay; coll_pay = np.where(coll_left > 0.005, coll_pay, 0.0)
+        c = c + cpay                                                       # 42 collection payments on charged-off debt, paid like a bill
         if app and quit_a > 0:   # giving up: hazard falls with time in plan; higher after a month the plan couldn't be paid
             h = quit_a * np.exp(-m_in / quit_tau) * np.where(failed, 1 + quit_k, 1.0)
             q = follow & (rng2.random(N) < h); follow = follow & ~q
@@ -143,7 +151,7 @@ def run(N, seed, world, b_med_wk, b_sg, s=0.10, p_l=0.10, rho=0.3, phi=0.30, to_
         gap_min = np.maximum(tot_due - B, 0); u6 = rng6.random(N)          # drawn every month: keeps the stream aligned
         if cover_q is None: gapm = gap_min * min_priority                  # old form: a fraction of the shortfall
         else: gapm = np.where(u6 < cover_q, gap_min, 0.0)                  # 37: finds the WHOLE gap with chance q (bills slide, family, selling, small loan; SHED 2025)
-        B = B + gapm; unpaid = unpaid + gapm
+        B = B + gapm; unpaid = unpaid + gapm; found = gapm
         rev = rev | (~rev & (rng.random(N) < e_in))                        # start revolving
         try_ret = rev & (rng.random(N) < xr)                                # decides to pay it off
         rev = rev & ~try_ret
@@ -206,7 +214,8 @@ def run(N, seed, world, b_med_wk, b_sg, s=0.10, p_l=0.10, rho=0.3, phi=0.30, to_
         bal = np.where(cleared, 0.0, np.where(act, stmt - pay + intr + fees, stmt)); past = np.where(cleared, 0.0, past)
         co = has & (lr >= 6)
         rec['co_n'][:, t] = co.sum(1)
-        chargedoff += (bal * co).sum(1); bal = np.where(co, 0.0, bal); past = np.where(co, 0.0, past)
+        co_amt = (bal * co).sum(1); chargedoff += co_amt; bal = np.where(co, 0.0, bal); past = np.where(co, 0.0, past)
+        coll_left += rec_share * co_amt; coll_pay += rec_share * co_amt / COLL_MONTHS; last_co = np.where(co_amt > 0, t, last_co)
         lr = np.where(co, 0, lr); has = has & ~co; lim = np.where(co, 0.0, lim)
         if p_cut > 0:
             cut = has & (rng3.random((N, K)) < p_cut); lim = np.where(cut, np.minimum(lim, bal), lim)
@@ -222,6 +231,8 @@ def run(N, seed, world, b_med_wk, b_sg, s=0.10, p_l=0.10, rho=0.3, phi=0.30, to_
             u7 = rng7.random(N); k_c = np.argmax(np.where(idle, pref, -1e9), axis=1)    # the least-preferred idle card (higher pref = less used)
             shut = idle.any(1) & (u7 < p_close * idle.sum(1))
             i_c = np.nonzero(shut)[0]; has[i_c, k_c[i_c]] = False; lim[i_c, k_c[i_c]] = 0.0
+        if lim_up > 0:   # 44 issuer raises the limit on cards in good standing (no late in the last 12 months)
+            up = has & (past <= 0) & ((t - last_late) > 12)[:, None] & (rng8.random((N, K)) < P_LIM_UP); lim = np.where(up, lim * (1 + lim_up), lim)
         carried = bal.sum(1); carry_prev = bal > 0.005
         # this month's charges land on next statement; charges on a card charged off this month are paid from cash instead
         lost = ((ev_ch + sh_ch) * co).sum(1)
@@ -230,7 +241,7 @@ def run(N, seed, world, b_med_wk, b_sg, s=0.10, p_l=0.10, rho=0.3, phi=0.30, to_
         if new_cards and card_share is None:   # 34 opening new cards
             free = ~has & (lim == 0) & (bal <= 0.005)
             slot = free.argmax(1); can = free.any(1)
-            ok_p = np.where(t - last_late > 12, P_APPROVE, P_APPROVE_LATE)
+            ok_p = np.where(t - last_co < 12 * CO_YEARS, P_APPROVE_CO, np.where(t - last_late > 12, P_APPROVE, P_APPROVE_LATE))
             opens = can & (rng4.random(N) < P_APPLY) & (rng4.random(N) < ok_p)
             med_lim = np.array([np.median(l[h]) if h.any() else 0.0 for l, h in zip(lim, has)]) if opens.any() else np.zeros(N)
             new_lim = np.where(med_lim > 0, med_lim, 0.5 * Y); new_apr = np.clip(rng4.normal(APR_MEAN, APR_SD, N), 0.12, 0.32)
@@ -248,7 +259,7 @@ def run(N, seed, world, b_med_wk, b_sg, s=0.10, p_l=0.10, rho=0.3, phi=0.30, to_
         bal[ar, kmax] += card_ok * pend
         lump = (cash_ok | card_ok) * pend; pend = np.where(cash_ok | card_ok, 0.0, pend)
         last0 = np.where(carried <= 0.005, t, last0)
-        if arrears: A = unpaid.copy()
+        if arrears: A = unpaid - (1 - carry_found) * found               # 41 bills behind come back next month; part of found money is not owed
         rec['billfee'][:, t] = bfee
         rec['n_open'][:, t] = has.sum(1); rec['util'][:, t] = bal.sum(1) / np.maximum((lim * has).sum(1), 1)
         rec['cardspend'][:, t] = ev_amt
@@ -260,12 +271,12 @@ def run(N, seed, world, b_med_wk, b_sg, s=0.10, p_l=0.10, rho=0.3, phi=0.30, to_
         rec['n_pd'][:, t] = (past > 0).sum(1); rec['bal_pd'][:, t] = (bal * (past > 0)).sum(1); rec['bal_all'][:, t] = bal.sum(1)
         rec['interest'][:, t] = intr.sum(1); rec['fees'][:, t] = fees.sum(1); rec['marks'][:, t] = late.sum(1)
         rec['paid'][:, t] = pay.sum(1); rec['newcharge'][:, t] = (ev_amt + sh_amt - lost + lump * card_ok); prev_new = rec['newcharge'][:, t]
-    rec.update(iw=(np.where(debt0[:, None], D[:, None] * w, 0) * apr).sum(1) / np.maximum((np.where(debt0[:, None], D[:, None] * w, 0)).sum(1), 1e-9), S_app=S_app, fol=fol_rec, Y=Y, inc=inc, s=s, fr=fr, debt0=debt0, D0=D * debt0, nc=nc, chargedoff=chargedoff, poor=L['poor'], consol=consol)
+    rec.update(iw=(np.where(debt0[:, None], D[:, None] * w, 0) * apr).sum(1) / np.maximum((np.where(debt0[:, None], D[:, None] * w, 0)).sum(1), 1e-9), S_app=S_app, fol=fol_rec, Y=Y, inc=inc, s=s, fr=fr, debt0=debt0, D0=D * debt0, nc=nc, chargedoff=chargedoff, collected=collected, poor=L['poor'], consol=consol)
     return rec
 
 def owed_at_end(r):
     """38: debt still owed at the end per household: card balances + written-off balances (collections) + bills behind."""
-    return r['carried'][:, -1] + r['chargedoff'] + r['unpaid'][:, -1]   # carried, not statement: a full payer's statement is not debt
+    return r['carried'][:, -1] + r['chargedoff'] - r.get('collected', 0) + r['unpaid'][:, -1]   # carried, not statement: a full payer's statement is not debt
 
 def measure(r):
     W = slice(WARM, None); N = len(r['Y']); d0 = r['debt0']
