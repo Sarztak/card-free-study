@@ -304,6 +304,20 @@ body{background:#E6E2EE}
 .start{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:0 24px 40px}
 .empty{background:var(--surface);border-radius:14px;padding:16px;display:flex;align-items:center;gap:12px}
 .demo{max-width:440px}
+.lrow{display:grid;grid-template-columns:1fr 14px 150px 22px;gap:6px}
+.lrow input,.lrow input.wide{width:auto}
+.dval{all:unset;cursor:pointer;font-size:17px;border-bottom:1.5px solid #CEC6DC;padding:2px 2px 4px;color:var(--label)}.dval.on{border-bottom-color:var(--accent);color:var(--accent)}
+.cal{background:#fff;border-radius:14px;padding:8px 10px 10px;margin:4px 0 8px}
+.calh{display:flex;align-items:center;justify-content:space-between;padding-left:6px}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.calg .cw{font-size:12px;font-weight:600;color:var(--label3);padding:4px 0}
+.cd{all:unset;cursor:pointer;height:40px;border-radius:20px;font-size:17px;display:flex;align-items:center;justify-content:center}
+.cd.on{background:var(--accent);color:#fff;font-weight:600}.cd:disabled{color:#C9C3D3;cursor:default}
+.fixline.grey{color:var(--label2)}
+.bleed .lr.top{margin:0 0 -6px}
+.nav.over:not(.scrolled){background:transparent}
+.dpick{display:flex;gap:8px;align-items:baseline}
+.sfield{background:none;border-radius:0;padding:0 2px;border-bottom:1.5px solid #CEC6DC;min-height:48px;font-size:28px;font-weight:600}.sfield:focus-within{box-shadow:none;border-bottom-color:var(--accent)}.sfield input{font-size:28px;font-weight:600}.dpick select{all:unset;cursor:pointer;font-size:17px;color:var(--label);border-bottom:1.5px solid #CEC6DC;padding:2px 4px 4px;min-width:44px}.dpick select:focus{border-bottom-color:var(--accent)}
 .toast{max-width:330px}.toast span{overflow:hidden;text-overflow:ellipsis}
 
 </style>
@@ -384,7 +398,22 @@ function T(){ return monthAdd(REAL_NOW, OFFSET); }
 function monthAdd(ym, n){ var y = +ym.slice(0,4), m = +ym.slice(5,7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad2(m + 1); }
 function fmtM(ym){ return MN[+ym.slice(5,7) - 1] + ' ' + ym.slice(0,4); }
 function monName(ym){ return MFULL[+ym.slice(5,7) - 1]; }
-function dueText(ym, day){ return MN[+ym.slice(5,7) - 1] + ' ' + day; }
+function daysIn(ym){ return new Date(+ym.slice(0,4), +ym.slice(5,7), 0).getDate(); }
+// A card is due on the same day each month; in a shorter month it falls on the last day (a 31st becomes Feb 28).
+function dueText(ym, day){ return MN[+ym.slice(5,7) - 1] + ' ' + Math.min(day, daysIn(ym)); }
+// Due date: an inline calendar that opens below the row (iOS compact date picker). Only this month and next; days already past are off.
+function dueRow(p, v){
+  var ms = [T(), monthAdd(T(), 1)], ym = ms[v.dueM || 0], d = Math.min(+v.due || new Date().getDate(), daysIn(ym));
+  return '<div class="lrow"><span class="body">Due date</span><span class="u"></span><button type="button" class="dval' + (v.calOpen ? ' on' : '') + '" id="' + p + '-dbtn" onclick="SH.calOpen=!SH.calOpen;SHEET_R()">' + d + ' ' + fmtM(ym) + '</button><span class="u"></span></div>' + (v.calOpen ? calHtml(p, v, ym, d) : '');
+}
+function calHtml(p, v, ym, d){
+  var k = v.dueM || 0, first = new Date(+ym.slice(0,4), +ym.slice(5,7) - 1, 1).getDay(), n = daysIn(ym), today = new Date(), isNow = ym === REAL_NOW, cells = '';
+  for (var b = 0; b < first; b++) cells += '<span></span>';
+  for (var i = 1; i <= n; i++){ var past = isNow && i < today.getDate(); cells += '<button type="button" class="cd' + (i === d ? ' on' : '') + '" id="' + p + '-d' + i + '"' + (past ? ' disabled' : '') + ' onclick="SH.due=' + i + ';SH.calOpen=false;SHEET_R()">' + i + '</button>'; }
+  return '<div class="cal" id="' + p + '-cal"><div class="calh"><span class="headline">' + monName(ym) + ' ' + ym.slice(0,4) + '</span><span style="display:flex;gap:4px"><button type="button" class="nb" aria-label="Previous month"' + (k === 0 ? ' disabled' : '') + ' onclick="SH.dueM=0;SHEET_R()">' + svg('back') + '</button><button type="button" class="nb" aria-label="Next month"' + (k === 1 ? ' disabled' : '') + ' onclick="SH.dueM=1;SHEET_R()">' + svg('next') + '</button></span></div>' +
+    '<div class="calg">' + ['S','M','T','W','T','F','S'].map(function(x){ return '<span class="cw">' + x + '</span>'; }).join('') + cells + '</div></div>';
+}
+
 function fmt(n){ var neg = n < 0; n = Math.round(Math.abs(n)); return (neg ? '−' : '') + '$' + n.toLocaleString('en-US'); }
 function num(v){ var n = parseFloat(v); return isNaN(n) || n < 0 ? 0 : n; }
 function sum(a, f){ return a.reduce(function(t, x){ return t + (f ? f(x) : x); }, 0); }
@@ -399,6 +428,8 @@ function pctText(a){ return (Math.round(a * 100) / 100) + '%'; }
 // A card: latest statement balance, payments since it, minimum and due day from that statement, rate.
 function fresh(){ return {started:false, monthly:0, cards:[], hist:[], obs:[], carried:{}, extra:{}, short:null, seq:0, seed:1 + Math.floor(Math.random() * 1e6), startMonth:null}; }
 function owing(c){ return Math.max(0, c.bal - c.paid); }
+function paidIn(c, m){ return (c.mPaid || {})[m || T()] || 0; }
+function startOwing(c){ return owing(c) + paidIn(c); }            // what was owed at the start of this month
 function openCards(s){ return s.cards.filter(function(c){ return !c.off; }); }
 function totalOwing(s){ return sum(openCards(s), owing); }
 function totalMins(s){ return sum(openCards(s), function(c){ return owing(c) > 0 ? Math.min(c.min, c.bal) : 0; }); }
@@ -406,14 +437,14 @@ function monthlyNow(s){ return s.monthly + (s.extra[T()] || 0); }
 // Plan for this month. The order is the app's (cards by rate, highest first: the study's search lands there in 93% of cases).
 // Every card gets its minimum; the first card in the order gets the rest of the monthly amount; overflow moves down the order.
 function planFor(s){
-  var cs = openCards(s).filter(function(c){ return c.bal > 0.005; }), plan = {};
-  cs.forEach(function(c){ plan[c.id] = Math.min(c.min, c.bal); });
+  var cs = openCards(s).filter(function(c){ return startOwing(c) > 0.005; }), plan = {};
+  cs.forEach(function(c){ plan[c.id] = Math.min(c.min, startOwing(c)); });
   var left = monthlyNow(s) - sum(cs, function(c){ return plan[c.id]; });
   cs.slice().sort(function(a, b){ return b.apr - a.apr || a.bal - b.bal; }).forEach(function(c){
-    var add = Math.max(0, Math.min(left, c.bal - plan[c.id])); plan[c.id] += add; left -= add; });
+    var add = Math.max(0, Math.min(left, startOwing(c) - plan[c.id])); plan[c.id] += add; left -= add; });
   return plan;
 }
-function dueLeft(s, c){ var p = planFor(s)[c.id] || 0; return Math.max(0, Math.round((p - c.paid) * 100) / 100); }
+function dueLeft(s, c){ var p = planFor(s)[c.id] || 0; return Math.max(0, Math.round((p - paidIn(c)) * 100) / 100); }
 function weightedRate(s){ var cs = openCards(s), o = sum(cs, owing); return o > 0 ? sum(cs, function(c){ return c.apr * owing(c); }) / o / 1200 : 0; }
 // Months until each card is paid off at this plan (used only to order the Cards list).
 function payoffOrder(s){
@@ -443,32 +474,54 @@ function queue(s){
   var t = T(), q = [];
   openCards(s).forEach(function(c){
     if (c.stmtM < t) q.push({kind:'stmt', card:c, day:Math.max(1, c.due - 21), t:t});
-    else if (c.bal > 0.005 && dueLeft(s, c) > 0.005) q.push({kind:'pay', card:c, day:c.due, t:t});
+    if (startOwing(c) > 0.005 && dueLeft(s, c) > 0.005 && c.shortM !== t) q.push({kind:'pay', card:c, day:c.due + 0.5, t:t});
   });
   return q.sort(function(a, b){ return a.day - b.day; });
 }
 function problem(s){
   if (openCards(s).length && s.monthly + 0.005 < totalMins(s)) return {kind:'mins', need:totalMins(s)};
+  var now = openCards(s).filter(function(c){ return c.shortM === T(); }), amt = sum(now, function(c){ return c.shortAmt || 0; });
+  if (amt > 0.5 && !(s.fixed || {})[T()]) return {kind:'short', amt:Math.round(amt), m:T()};
   if (s.short && s.short.m === monthAdd(T(), -1) && !s.short.done) return {kind:'short', amt:s.short.amt, m:s.short.m};
+  if (openCards(s).length && totalOwing(s) > 0.005 && forecastOf(s).never) return {kind:'never', need:fallingAt(s)};
   return null;
 }
+// The smallest monthly amount (in $10 steps) that clears today's balances within 10 years with no new charges.
+function fallingAt(s){
+  var clears = function(m){ var t = clone(s); t.monthly = m; var w = payoffOrder(t); return openCards(t).filter(function(c){ return owing(c) > 0.005; }).every(function(c){ return w[c.id] && w[c.id] <= 120; }); };
+  var lo = Math.ceil(totalMins(s) / 10) * 10, hi = Math.max(lo, 10);
+  while (!clears(hi) && hi < 1e6) hi *= 2;
+  while (hi - lo > 10){ var mid = Math.round((lo + hi) / 20) * 10; if (clears(mid)) hi = mid; else lo = mid; }
+  return hi;
+}
+// Short-month order: cards already late first, then the smallest minimums (the study's tested rule).
+function protectOrder(s){
+  return openCards(s).filter(function(c){ return startOwing(c) > 0.005 && dueLeft(s, c) > 0.005; }).map(function(c){ return {c:c, min:Math.max(0, Math.min(c.min, startOwing(c)) - paidIn(c))}; })
+    .filter(function(x){ return x.min > 0.005; }).sort(function(a, b){ return (b.c.late || 0) - (a.c.late || 0) || a.min - b.min; });
+}
+// Interest since the last statement: one month per month gone by (a skipped statement still charged interest).
+function stmtInterest(c){ var t = T(), gap = Math.max(1, (+t.slice(0,4) - +c.stmtM.slice(0,4)) * 12 + (+t.slice(5,7) - +c.stmtM.slice(5,7))); return owing(c) * (Math.pow(1 + c.apr / 1200, gap) - 1); }
 function addHist(s, e){ s.seq++; e.seq = s.seq; s.hist.push(e); }
 function enterStatement(s, c, v){
-  var t = T(), prev = owing(c), interest = prev * c.apr / 1200, newCh = c.stmtM ? Math.max(0, v.bal - prev - interest) : 0;
+  var t = T(), prev = owing(c), interest = stmtInterest(c), newCh = c.stmtM ? Math.max(0, v.bal - prev - interest) : 0;   // interest for every month since the last statement
   c.bal = v.bal; c.paid = 0; c.min = v.min; c.due = v.due; c.apr = v.apr; c.stmtM = t;
   addHist(s, {kind:'stmt', m:t, card:c.id, amount:v.bal, newCh:Math.round(newCh), why:v.why || null});
   if (v.bal <= 0.005) markOff(s, c);
   return newCh;
 }
 function payCard(s, c, amt, note){
-  var t = T(); c.paid += amt; addHist(s, {kind:'pay', m:t, day:c.due, card:c.id, amount:amt, note:note || null});
+  var t = T(); c.paid += amt; c.mPaid = c.mPaid || {}; c.mPaid[t] = (c.mPaid[t] || 0) + amt; addHist(s, {kind:'pay', m:t, day:c.due, card:c.id, amount:amt, note:note || null});
   if (owing(c) <= 0.005) markOff(s, c);
 }
 function markOff(s, c){ c.off = true; c.offM = T(); }
 // Closing a month: record a shortfall, and the observed paydown u = (carried before × (1 + rate) − carried now) ÷ monthly amount.
 function closeMonth(s){
   var t = T(), plan = planFor(s), short = 0;
-  openCards(s).forEach(function(c){ if (c.stmtM === t) short += Math.max(0, (plan[c.id] || 0) - c.paid); });
+  openCards(s).forEach(function(c){
+    if (!(plan[c.id] > 0)) return;
+    if (c.shortM !== t) short += Math.max(0, plan[c.id] - paidIn(c, t));                    // with or without this month's statement; shortfalls already shown aren't repeated
+    c.late = paidIn(c, t) + 0.005 < Math.min(c.min, plan[c.id]) ? (c.late || 0) + 1 : 0;      // missed minimums in a row
+  });
   s.short = short > 0.5 ? {m:t, amt:Math.round(short)} : null;
   var now = sum(s.cards, function(c){ return c.off ? 0 : owing(c); }), prev = s.carried[monthAdd(t, -1)];
   var allIn = openCards(s).every(function(c){ return c.stmtM === t; });
@@ -494,7 +547,7 @@ function renderAll(){
   var el = $('scr-' + U.scr), nav = el.querySelector('.nav'); if (nav) nav.classList.toggle('scrolled', el.scrollTop > 24);
 }
 function rTabbar(){
-  $('tabbar').innerHTML = [['plan','Plan','plan'],['cards','Cards','card']].map(function(t){
+  $('tabbar').innerHTML = [['plan','Plan','sheet'],['cards','Cards','card']].map(function(t){
     var on = U.tab === t[0];
     return '<button type="button" class="tab' + (on ? ' on' : '') + '" aria-current="' + (on ? 'page' : 'false') + '" onclick="goTab(\'' + t[0] + '\')">' + svg(t[2]) + '<span>' + t[1] + '</span></button>'; }).join('');
 }
@@ -543,15 +596,15 @@ function rStart(){
 function rSetup(){
   var h = navHtml({lead:'back', backFn:U.step === 1 ? "U.scr='start';renderAll()" : 'U.step=1;renderAll()', step:'Set Up Your Plan · Step ' + U.step + ' of 2'}) + '<div class="content" style="padding-top:8px;flex:1">';
   if (U.step === 1){
-    h += '<div class="titleblock"><h1 class="title1" style="margin:0">Your cards</h1><span class="subhead c2">Add your regular credit cards. Cards on a 0% or no-interest offer aren’t supported yet.</span></div>';
+    h += '<div class="titleblock"><h1 class="title1" style="margin:0">Which credit cards do you want to pay off?</h1><span class="subhead c2">Add your regular credit cards. Cards on a 0% or no-interest offer aren’t supported yet.</span></div>';
     h += S.cards.length ? '<div class="cardrows" id="setup-cards">' + S.cards.map(function(c){ return '<button type="button" class="crow" onclick="openCardEditor(\'' + c.id + '\')">' + tile('card') + '<span class="mid"><span class="headline">' + esc(c.name) + '</span><span class="footnote c2">' + pctText(c.apr) + ' · ' + fmt(c.min) + ' minimum · due on the ' + ord(c.due) + '</span></span><span class="amt">' + fmt(c.bal) + '</span></button>'; }).join('') + '</div>' : '';
     h += '<button type="button" class="tlink" id="add-card-setup" style="align-self:flex-start" onclick="openCardEditor()">' + svg('plus') + 'Add a Card</button>';
     h += '</div><div class="bottom"><button type="button" class="btn" id="setup-next" onclick="U.step=2;renderAll()"' + (S.cards.length ? '' : ' disabled') + '>Continue</button></div>';
   } else {
     var mins = totalMins(S), v = S.monthly || '';
-    h += '<div class="titleblock"><h1 class="title1" style="margin:0">Each month</h1><span class="subhead c2">How much can you put toward your cards each month?</span></div>' +
-      '<div class="bigamt"><label><span>$</span><input id="setup-monthly" type="number" inputmode="numeric" min="0" value="' + v + '" aria-label="Each month"></label></div>' +
-      '<span class="fb" id="setup-line" style="text-align:center"></span>';
+    h += '<div class="titleblock"><h1 class="title1" style="margin:0">How much can you put toward your cards each month?</h1></div>' +
+      '<label class="field sfield" for="setup-monthly"><span class="k">$</span><input id="setup-monthly" type="number" inputmode="numeric" min="0" value="' + v + '" aria-label="Each month"></label>' +
+      '<span class="fb" id="setup-line"></span>';
     h += '</div><div class="bottom"><button type="button" class="btn" id="setup-done" onclick="finishSetup()" disabled>Continue</button></div>';
   }
   $('scr-setup').innerHTML = h;
@@ -573,17 +626,19 @@ function rPlan(){
   else if (r.wide){ label = 'On pace for'; big = fmtM(r.paceM); sub = ''; }
   else { label = 'Card-free by'; big = fmtM(r.byM); sub = 'On pace for ' + fmtM(r.paceM); }
   var share = paid + left > 0 ? paid / (paid + left) : 1;
-  var fix = pb ? (pb.kind === 'mins' ? 'Each month doesn’t cover your ' + fmt(pb.need) + ' in minimums' : fmt(pb.amt) + ' short in ' + monName(pb.m))
+  var fix = pb ? (pb.kind === 'mins' ? 'Each month is below your ' + fmt(pb.need) + ' in minimums' : pb.kind === 'never' ? 'The balance isn’t falling at ' + fmt(S.monthly) : fmt(pb.amt) + ' short in ' + monName(pb.m))
           : r.done || allOff ? '' : r.never ? '' : r.wide ? 'Hard months could push this past 10 years' : S.obs.length < 3 ? 'Early estimate · firms up after a few check-ins' : '';
   h += '<div class="bleed cf" id="answer"><span class="flag">' + label + '</span><span class="large-title" style="font-size:40px;line-height:46px" id="answer-main">' + big + '</span>' +
     '<span class="subhead" id="answer-sub" style="min-height:20px">' + sub + '</span>' +
     '<span class="subhead" style="margin-top:6px" id="answer-paid"><b>' + fmt(paid) + '</b> paid of ' + fmt(paid + left) + '</span><div class="pbar" role="img" aria-label="' + Math.round(share * 100) + '% paid"><i style="width:' + Math.max(share > 0 ? 2 : 0, share * 100) + '%"></i></div>' +
-    '<div class="lr"><span class="fixline" id="answer-line"' + (pb ? ' style="color:var(--label);font-weight:600"' : '') + '>' + fix + '</span>' + (pb ? '<button type="button" class="corner" id="see-fixes" onclick="push({scr:\'fixes\'})">See Fixes</button>' : '') + '</div></div>';
+    '<div class="lr"><span class="fixline' + (pb ? '' : ' grey') + '" id="answer-line">' + fix + '</span>' + (pb ? '<button type="button" class="corner" id="see-fixes" onclick="push({scr:\'fixes\'})">See Fixes</button>' : '') + '</div></div>';
   h += '<div class="content">';
   if (q.length) h += '<div class="sect"><div class="sh">' + (q.length > 1 ? '<button type="button" class="shlink" id="upnext-link" onclick="push({scr:\'queue\'})">Up Next' + svg('next') + '</button>' : '<span class="t">Up next</span>') + '</div>' + upnextCard(q[0], true) + '</div>';
   var mins = totalMins(S), low = S.monthly + 0.005 < mins;
-  h += '<div class="sect"><div class="sh"><span class="t">Your plan</span></div><button type="button" class="pcard tap" id="row-monthly" onclick="openSettings()"><span class="plab">Each month</span><span class="pval">' + fmt(S.monthly) + '</span>' +
-    '<span class="footnote ' + (low ? 'cbad' : 'c2') + '">' + (low ? 'doesn’t cover ' + fmt(mins) + ' in minimums' : 'covers ' + fmt(mins) + ' in minimums') + (S.extra[T()] ? ' · +' + fmt(S.extra[T()]) + ' this month' : '') + '</span></button></div>';
+  var nOpen = openCards(S).filter(function(c){ return owing(c) > 0.005; }).length;
+  h += '<div class="sect"><div class="sh"><span class="t">Your plan</span></div><div class="tiles"><button type="button" class="pcard tap" id="row-monthly" onclick="openSettings()"><span class="plab">Each month</span><span class="pval">' + fmt(S.monthly + (S.extra[T()] || 0)) + '</span>' +
+    '<span class="footnote ' + (low ? 'cbad' : 'c2') + '">' + (low ? 'below ' + fmt(mins) + ' in minimums' : S.extra[T()] ? 'this month, then ' + fmt(S.monthly) : 'covers ' + fmt(mins) + ' in minimums') + '</span></button>' +
+    '<button type="button" class="pcard tap" id="row-left" onclick="goTab(\'cards\')"><span class="plab">Left to pay' + svg('next') + '</span><span class="pval">' + fmt(left) + '</span><span class="footnote c2">' + (nOpen === 1 ? 'on 1 card' : 'across ' + nOpen + ' cards') + '</span></button></div></div>';
   var pays = S.hist.filter(function(e){ return e.kind === 'pay'; }).slice().reverse();
   h += pays.length ? '<div class="sect"><div class="sh"><button type="button" class="shlink" id="hist-link" onclick="push({scr:\'hist\'})">Payment History' + svg('next') + '</button></div><div class="list noicon">' + pays.slice(0, 2).map(payRow).join('') + '</div></div>'
     : '<div class="sect"><div class="sh"><span class="t">Payment history</span></div><div class="empty"><span class="body c2">Your check-ins will show here.</span></div></div>';
@@ -592,7 +647,7 @@ function rPlan(){
 function upnextCard(x, first){
   var c = x.card, ov, title, line, act, btn;
   if (x.kind === 'stmt'){ ov = 'Statement'; title = c.name; line = monName(x.t) + ' balance'; act = "openStatement('" + c.id + "')"; btn = 'Add Statement'; }
-  else { var d = dueLeft(S, c); ov = 'Payment due ' + dueText(x.t, c.due); title = (c.paid > 0 ? fmt(d) + ' left for ' : fmt(d) + ' for ') + c.name; line = ''; act = "openCheckin('" + c.id + "')"; btn = 'Check In'; }
+  else { var d = dueLeft(S, c); ov = 'Payment due ' + dueText(x.t, c.due); title = (paidIn(c) > 0 ? fmt(d) + ' left for ' : fmt(d) + ' for ') + c.name; line = c.stmtM < x.t ? 'From your ' + monName(c.stmtM) + ' statement' : ''; act = "openCheckin('" + c.id + "')"; btn = 'Check In'; }
   if (first) return '<div class="upnext" id="upnext-' + x.kind + '-' + c.id + '">' + tile(x.kind === 'stmt' ? 'doc' : 'cal') + '<span class="mid"><span class="ov">' + ov + '</span><span class="headline one">' + esc(title) + '</span>' + (line ? '<span class="footnote c2 one">' + line + '</span>' : '') + '</span><button type="button" class="sbtn" onclick="' + act + '">' + btn + '</button></div>';
   return '<div class="crow" style="cursor:default" id="upnext-' + x.kind + '-' + c.id + '"><span class="mid"><span class="ov">' + ov + '</span><span class="body one">' + esc(title) + '</span></span><button type="button" class="sbtn plain" onclick="' + act + '">' + btn + '</button></div>';
 }
@@ -615,22 +670,21 @@ function rCards(){
   var h = navHtml({root:true, title:'Cards', trail:glassBtn('add-card', 'plus', 'Add a card', 'openCardEditor()')}) + '<div class="content" style="padding-top:8px">';
   h += '<div class="sect"><div class="sh"><span class="t">Your cards</span></div><div class="cardrows" id="card-list">' + (open.length ? open.map(function(c){
       var d = dueLeft(S, c), note = c.stmtM < T() ? 'Statement to add' : c.bal <= 0.005 ? 'Nothing due' : d > 0.005 ? fmt(d) + ' by ' + dueText(T(), c.due) : 'Paid for ' + monName(T());
-      return '<button type="button" class="crow" id="card-' + c.id + '" onclick="push({scr:\'card\',id:\'' + c.id + '\'})">' + tile('card') + '<span class="mid"><span class="headline">' + esc(c.name) + '<span class="c2" style="font-weight:400"> · ' + pctText(c.apr) + '</span></span><span class="footnote c2">' + note + '</span></span><span class="amt">' + fmt(owing(c)) + '</span>' + svg('next', 'i chev') + '</button>'; }).join('')
-    : '<div class="empty"><span class="body c2">Every card is paid off.</span></div>') + '</div></div>';
+      return '<button type="button" class="crow" id="card-' + c.id + '" onclick="push({scr:\'card\',id:\'' + c.id + '\'})">' + tile('card') + '<span class="mid"><span class="headline one">' + esc(c.name) + '</span><span class="footnote c2 one">' + pctText(c.apr) + ' · ' + note + '</span></span><span class="amt">' + fmt(owing(c)) + '</span>' + svg('next', 'i chev') + '</button>'; }).join('')
+    : '<span class="body c2" style="padding:0 4px">Every card is paid off</span>') + '</div></div>';
   if (off.length) h += '<div class="sect"><div class="sh"><span class="t">Paid off</span></div><div class="cardrows">' + off.map(function(c){ return '<div class="crow off">' + tile('check') + '<span class="mid"><span class="body">' + esc(c.name) + '</span><span class="footnote c2">Paid off ' + fmtM(c.offM) + '</span></span></div>'; }).join('') + '</div></div>';
   $('scr-cards').innerHTML = h + '</div>';
 }
 function rCard(){
   var c = cardById(stackTop().id); if (!c){ back(); return; }
   var d = dueLeft(S, c), q = queue(S).filter(function(x){ return x.card.id === c.id; });
-  var h = navHtml({lead:'back', push:true, title:c.name, trail:glassBtn('card-edit', 'pencil', 'Edit card', "openCardEditor('" + c.id + "')")}) + '<div class="content" style="padding-top:4px">' +
-    titleBlock(c.name, pctText(c.apr) + ' · due on the ' + ord(c.due));
-  h += '<div class="tiles"><div class="pcard"><span class="plab">Balance</span><span class="pval">' + fmt(owing(c)) + '</span><span class="footnote c2">' + (c.paid > 0 ? fmt(c.paid) + ' paid since the ' + monName(c.stmtM) + ' statement' : monName(c.stmtM) + ' statement') + '</span></div>' +
-    '<div class="pcard"><span class="plab">This month</span><span class="pval">' + fmt(c.stmtM < T() ? 0 : d) + '</span><span class="footnote c2">' + (c.stmtM < T() ? 'after the statement' : d > 0.005 ? 'by ' + dueText(T(), c.due) : 'paid') + '</span></div></div>';
+  var h = navHtml({lead:'back', title:'', trail:glassBtn('card-edit', 'pencil', 'Edit card', "openCardEditor('" + c.id + "')")}).replace('class="nav"', 'class="nav over"') +
+    '<div class="bleed cf" id="card-block"><span class="title1" style="margin-bottom:10px;text-wrap:balance">' + esc(c.name) + '</span><span class="flag">Balance</span><span class="large-title" style="font-size:40px;line-height:46px">' + fmt(owing(c)) + '</span>' +
+    '<span class="subhead">' + (c.late ? '<b>Late · paid first</b> · ' : '') + pctText(c.apr) + ' interest · ' + (c.paid > 0 ? fmt(c.paid) + ' paid since the ' + monName(c.stmtM) + ' statement' : monName(c.stmtM) + ' statement') + '</span></div><div class="content">';
   if (q.length) h += '<div class="sect"><div class="sh"><span class="t">Up next</span></div>' + upnextCard(q[0], true) + '</div>';
   if (owing(c) > 0.005) h += '<div class="remind" id="debit-tip">New purchases on this card cost interest right away. Use debit when your account can cover it.</div>';
   var es = S.hist.filter(function(e){ return e.card === c.id; }).slice().reverse();
-  h += '<div class="sect"><div class="sh"><button type="button" class="shlink" id="card-hist" onclick="push({scr:\'hist\',card:\'' + c.id + '\'})">Statements and Payments' + svg('next') + '</button></div><div class="list noicon">' + es.slice(0, 2).map(function(e){ return cardEntryRow(e, c); }).join('') + '</div></div>';
+  if (es.length) h += '<div class="sect"><div class="sh"><button type="button" class="shlink" id="card-hist" onclick="push({scr:\'hist\',card:\'' + c.id + '\'})">Statements and Payments' + svg('next') + '</button></div><div class="list noicon">' + es.slice(0, 2).map(function(e){ return cardEntryRow(e, c); }).join('') + '</div></div>';
   $('scr-card').innerHTML = h + '</div>';
 }
 function cardEntryRow(e, c){
@@ -644,8 +698,12 @@ function rFixes(){
   var rows = '', head = '';
   if (pb.kind === 'short'){
     head = fmt(pb.amt) + ' short in ' + monName(pb.m);
-    rows = chRow(FX.pick === 'catch', 'Add ' + fmt(pb.amt) + ' to this month', 'Each month is ' + fmt(S.monthly + pb.amt) + ' for ' + monName(T()) + ' only', "FX.pick='catch';rFixes()", 'fx-catch') +
+    var tm = pb.m === T() ? monthAdd(T(), 1) : T();
+    rows = chRow(FX.pick === 'catch', 'Add ' + fmt(pb.amt) + ' to ' + monName(tm), 'Each month is ' + fmt(S.monthly + pb.amt) + ' for ' + monName(tm) + ' only', "FX.pick='catch';rFixes()", 'fx-catch') +
            chRow(FX.pick === 'keep', 'Keep the plan as it is', 'Your date includes the short month', "FX.pick='keep';rFixes()", 'fx-keep');
+  } else if (pb.kind === 'never'){
+    head = 'The balance isn’t falling at ' + fmt(S.monthly);
+    rows = chRow(FX.pick === 'raise', 'Raise each month to ' + fmt(pb.need), 'Enough to clear today’s balances within 10 years', "FX.pick='raise';rFixes()", 'fx-raise');
   } else {
     head = 'Each month doesn’t cover your minimums';
     rows = chRow(FX.pick === 'raise', 'Raise each month to ' + fmt(pb.need), 'The total of your minimums', "FX.pick='raise';rFixes()", 'fx-raise');
@@ -653,11 +711,23 @@ function rFixes(){
   var line = FX.pick ? fixResult(pb) : 'Pick a fix to see your date';
   $('scr-fixes').innerHTML = navHtml({lead:'back', push:true, title:'Fixes', trail:'<button type="button" class="nb prom" id="fx-apply" onclick="applyFix()"' + (FX.pick ? '' : ' disabled') + '>Apply</button>'}) +
     '<div class="content" style="padding-top:4px">' + titleBlock('Fixes', esc(head)) + '<div class="ltab quietchoices">' + rows + '</div><span class="fb2" id="fx-line">' + line + '</span>' +
-    '<button type="button" class="tlink" style="align-self:flex-start" onclick="openSettings()">Make Your Own Changes</button></div>';
+    '<button type="button" class="tlink" style="align-self:flex-start" onclick="openSettings()">Make Your Own Changes</button>' + protectHtml(pb) + '</div>';
 }
-function fixState(pb){ var s = clone(S); if (FX.pick === 'catch'){ s.short.done = true; s.extra[T()] = (s.extra[T()] || 0) + pb.amt; } if (FX.pick === 'keep') s.short.done = true; if (FX.pick === 'raise') s.monthly = pb.need; return s; }
+function protectHtml(pb){
+  if (pb.kind !== 'short') return '';
+  var o = protectOrder(S); if (!o.length) return '';
+  var last = o[o.length - 1];
+  return '<div class="sect" id="protect"><div class="sh"><span class="t">If you can’t cover every minimum</span></div><div class="list noicon">' +
+    o.map(function(x, i){ return '<div class="row static"><span class="mid"><span class="body">' + (i + 1) + '. ' + esc(x.c.name) + '</span><span class="footnote c2">' + (x.c.late ? 'Late already · pay first' : 'Minimum due ' + dueText(T(), x.c.due)) + '</span></span><span class="amt">' + fmt(x.min) + '</span></div>'; }).join('') + '</div>' +
+    '<span class="fb2 c2">Missing ' + esc(last.c.name) + '’s ' + fmt(last.min) + ' minimum means a late fee of about $30, and a higher rate after two misses in a row.</span>' +
+    '<div class="remind">Card companies can sometimes lower a payment or waive a fee if you call before the due date.</div></div>';
+}
+function fixState(pb){
+  var s = clone(S), tm = pb.m === T() ? monthAdd(T(), 1) : T();
+  var done = function(){ if (pb.m === T()){ s.fixed = s.fixed || {}; s.fixed[T()] = true; } else s.short.done = true; };
+  if (FX.pick === 'catch'){ done(); s.extra[tm] = (s.extra[tm] || 0) + pb.amt; } if (FX.pick === 'keep') done(); if (FX.pick === 'raise') s.monthly = pb.need; return s; }   // used by 'mins' and 'never'
 function fixResult(pb){ var r = forecastOf(fixState(pb)); return dateLine(r); }
-function applyFix(){ var pb = problem(S); if (!pb || !FX.pick) return; var ns = fixState(pb); commit(function(s){ s.monthly = ns.monthly; s.extra = ns.extra; s.short = ns.short; }, 'Plan updated'); FX = null; back(); }
+function applyFix(){ var pb = problem(S); if (!pb || !FX.pick) return; var ns = fixState(pb); commit(function(s){ s.monthly = ns.monthly; s.extra = ns.extra; s.short = ns.short; s.fixed = ns.fixed; }, 'Plan updated'); FX = null; back(); }
 
 // ================= SHEETS =================
 function openSettings(){
@@ -678,24 +748,23 @@ function openCardEditor(id){
   openSheet(function(){
     var v = SH;
     sheetHtml(sheetNav(c ? 'Edit Card' : 'Add Card', c ? 'Save' : 'Add', 'saveCard()', true) + '<div class="content"><div class="ltab">' +
-      lrow('Name', 'c-name', v.name, '', '', {text:true, wide:true}) + '<div class="ldiv"></div>' +
-      lrow(c ? 'Balance' : 'Statement balance', 'c-bal', v.bal, '$', '') + lrow('Minimum payment', 'c-min', v.min, '$', '') + lrow('Interest rate', 'c-apr', v.apr, '', '%') + lrow('Due day', 'c-due', v.due, '', '') +
+      lrow('Name', 'c-name', v.name, '', '', {text:true}) +
+      lrow(c ? 'Balance' : 'Statement balance', 'c-bal', v.bal, '$', '') + lrow('Minimum payment', 'c-min', v.min, '$', '') + lrow('Interest rate', 'c-apr', v.apr, '', '%') + dueRow('c', v) +
       '</div><span class="fb" id="c-line">' + (c ? '' : 'All four are on your latest statement.') + '</span>' +
       (c ? '<div style="margin-top:24px"><button type="button" class="redlink" id="c-delete" style="width:100%" onclick="askDelete(\'' + c.id + '\')">Delete Card</button></div>' : '') + '</div>');
-    var ids = ['c-name','c-bal','c-min','c-apr','c-due'], upd = function(){
-      var nm = $('c-name').value.trim(), b = num($('c-bal').value), mi = num($('c-min').value), a = num($('c-apr').value), d = Math.round(num($('c-due').value)), l = $('c-line'), err = '';
-      v.name = $('c-name').value; v.bal = $('c-bal').value; v.min = $('c-min').value; v.apr = $('c-apr').value; v.due = $('c-due').value;
+    var ids = ['c-name','c-bal','c-min','c-apr'], upd = function(){
+      var nm = $('c-name').value.trim(), b = num($('c-bal').value), mi = num($('c-min').value), a = num($('c-apr').value), d = Math.round(num(v.due)), l = $('c-line'), err = '';
+      v.name = $('c-name').value; v.bal = $('c-bal').value; v.min = $('c-min').value; v.apr = $('c-apr').value;
       if ($('c-apr').value !== '' && a === 0) err = 'Cards on a 0% offer aren’t supported yet';
       else if (a > 40) err = 'A rate above 40% doesn’t look right';
-      else if ($('c-due').value !== '' && (d < 1 || d > 28)) err = 'Pick a day from 1 to 28';
       else if (mi > b && b > 0) err = 'The minimum can’t be more than the balance';
-      $('c-apr').classList.toggle('err', /0%|40%/.test(err)); $('c-due').classList.toggle('err', /day/.test(err));
+      $('c-apr').classList.toggle('err', /0%|40%/.test(err));
       l.className = 'fb' + (err ? ' cbad' : ''); l.textContent = err || (c ? '' : 'All four are on your latest statement.');
       $('sh-ok').disabled = !!err || !nm || !(b > 0) || !(mi > 0) || !(a > 0) || !(d >= 1);
     };
     ids.forEach(function(i){ $(i).addEventListener('input', upd); }); upd();
     if (!c && !v.name) setTimeout(function(){ var n = $('c-name'); if (n) n.focus({preventScroll:true}); }, 50);
-  }, c ? {id:c.id, name:c.name, bal:c.bal, min:c.min, apr:c.apr, due:c.due} : {name:'', bal:'', min:'', apr:'', due:''}, true);
+  }, c ? {id:c.id, name:c.name, bal:c.bal, min:c.min, apr:c.apr, due:c.due, dueM:0} : {name:'', bal:'', min:'', apr:'', due:new Date().getDate(), dueM:0}, true);
 }
 function saveCard(){
   var v = SH, nv = {name:v.name.trim(), bal:num(v.bal), min:num(v.min), apr:num(v.apr), due:Math.round(num(v.due))}; closeSheet();
@@ -716,14 +785,14 @@ var WHY_STMT = {everyday:['Everyday spending', 'New purchases on this card cost 
 function openStatement(id){
   var c = cardById(id);
   openSheet(function(){
-    var v = SH, prev = owing(c), interest = prev * c.apr / 1200, b = num(v.bal), newCh = v.bal !== '' ? Math.max(0, b - prev - interest) : 0, hasNew = newCh >= 1;
-    var rows = Object.keys(WHY_STMT).map(function(k){ return chRow(v.why === k, WHY_STMT[k][0], '', "SH.why='" + k + "';SHEET_R()", 'why-' + k, !hasNew); }).join('');
+    var v = SH, prev = owing(c), interest = stmtInterest(c), b = num(v.bal), newCh = v.bal !== '' ? Math.max(0, b - prev - interest) : 0, hasNew = newCh >= 1;
+    var rows = Object.keys(WHY_STMT).map(function(k){ return chRow(v.why === k, WHY_STMT[k][0], '', "SH.why='" + k + "';SHEET_R()", 'why-' + k); }).join('');
     sheetHtml(sheetNav(c.name + ' Statement', 'Save', 'saveStatement()', !(v.bal !== '' && num(v.min) > 0 && num(v.apr) > 0)) + '<div class="content"><div class="ltab">' +
-      lrow('New balance', 's-bal', v.bal, '$', '') + '<div class="ldiv"></div>' + lrow('Minimum payment', 's-min', v.min, '$', '') + lrow('Interest rate', 's-apr', v.apr, '', '%') + lrow('Due day', 's-due', v.due, '', '') + '</div>' +
+      lrow('New balance', 's-bal', v.bal, '$', '') + lrow('Minimum payment', 's-min', v.min, '$', '') + lrow('Interest rate', 's-apr', v.apr, '', '%') + dueRow('s', v) + '</div>' +
       '<span class="fb2" id="s-line"></span>' +
-      '<div class="sect"><div class="sh"><span class="t">What were the new charges for? (optional)</span></div><div class="ltab">' + rows + '</div><span class="fb2" id="s-why">' + (hasNew && v.why ? WHY_STMT[v.why][1] : '') + '</span></div></div>');
+      '<div class="sect"><div class="sh"><span class="t">What were any new charges for? (optional)</span></div><div class="ltab">' + rows + '</div><span class="fb2" id="s-why">' + (v.why ? WHY_STMT[v.why][1] : '') + '</span></div></div>');
     var upd = function(){
-      v.bal = $('s-bal').value; v.min = $('s-min').value; v.apr = $('s-apr').value; v.due = $('s-due').value;
+      v.bal = $('s-bal').value; v.min = $('s-min').value; v.apr = $('s-apr').value;
       var b = num(v.bal), nc = v.bal !== '' ? Math.max(0, b - prev - interest) : 0, l = $('s-line');
       if (v.bal === ''){ l.textContent = 'From your ' + monName(T()) + ' statement'; l.className = 'fb2 c2'; }
       else {
@@ -731,11 +800,10 @@ function openStatement(id){
         var r = forecastOf(s), moved = dateLine(r) !== dateLine(s0);
         l.className = 'fb2'; l.textContent = (nc >= 1 ? 'New charges of ' + fmt(nc) + ' · ' : 'No new charges · ') + (b <= 0.005 ? 'Paid off' : moved ? 'moves to ' + dateShort(r) : (r.wide ? 'On pace for stays ' : 'Card-free by stays ') + dateShort(r));
       }
-      var dis = !(nc >= 1); Array.prototype.forEach.call(document.querySelectorAll('[id^="why-"]'), function(el){ el.disabled = dis; });
       $('sh-ok').disabled = !(v.bal !== '' && num(v.min) > 0 && num(v.apr) > 0 && num(v.due) >= 1);
     };
-    ['s-bal','s-min','s-apr','s-due'].forEach(function(i){ $(i).addEventListener('input', upd); }); upd();
-  }, {id:id, bal:'', min:c.min, apr:c.apr, due:c.due, why:null}, true);
+    ['s-bal','s-min','s-apr'].forEach(function(i){ $(i).addEventListener('input', upd); }); upd();
+  }, {id:id, bal:'', min:c.min, apr:c.apr, due:c.due, dueM:0, why:null}, true);
 }
 function saveStatement(){
   var v = SH, c = cardById(v.id), name = c.name; closeSheet();
@@ -747,18 +815,17 @@ function openCheckin(id){
   var c = cardById(id), due = dueLeft(S, c);
   openSheet(function(){
     var v = SH, a = num(v.v), less = v.v !== '' && a < due - 0.005;
-    var rows = Object.keys(WHY_PAY).map(function(k){ return chRow(v.why === k, WHY_PAY[k], '', "SH.why='" + k + "';SHEET_R()", 'pw-' + k, !less); }).join('');
+    var rows = Object.keys(WHY_PAY).map(function(k){ return chRow(v.why === k, WHY_PAY[k], '', "SH.why='" + k + "';SHEET_R()", 'pw-' + k); }).join('');
     sheetHtml(sheetNav('Check In', 'Save', 'saveCheckin()', !(a > 0)) + '<div class="content"><div class="titleblock" style="align-items:center"><span class="headline">' + esc(c.name) + '</span><span class="subhead c2">' + fmt(due) + ' due ' + dueText(T(), c.due) + '</span></div>' +
       '<div class="bigamt"><label><span>$</span><input id="ci-amt" type="number" inputmode="decimal" min="0" value="' + esc(v.v) + '" aria-label="Amount paid"></label></div><span class="fb" id="ci-line" style="text-align:center"></span>' +
-      '<div class="sect"><div class="sh"><span class="t">What happened? (optional)</span></div><div class="ltab">' + rows + '</div></div></div>');
+      '<div class="sect"><div class="sh"><span class="t">If you paid less, what happened? (optional)</span></div><div class="ltab">' + rows + '</div></div></div>');
     var inp = $('ci-amt'), upd = function(){
-      v.v = inp.value; var a = num(v.v), l = $('ci-line'), lessNow = v.v !== '' && a < due - 0.005, minLeft = Math.max(0, Math.min(c.min, c.bal) - c.paid);
+      v.v = inp.value; var a = num(v.v), l = $('ci-line'), lessNow = v.v !== '' && a < due - 0.005, minLeft = Math.max(0, Math.min(c.min, startOwing(c)) - paidIn(c));
       if (!(a > 0)) { l.textContent = ''; l.className = 'fb'; }
       else if (a >= owing(c) - 0.005){ l.textContent = 'Pays off ' + c.name; l.className = 'fb'; }
       else if (!lessNow){ l.textContent = a > due + 0.5 ? fmt(a - due) + ' more than planned' : 'Paid as planned'; l.className = 'fb'; }
       else if (a < minLeft - 0.005 && v.why !== 'later'){ l.textContent = 'Below the ' + fmt(minLeft) + ' minimum · a late fee can follow'; l.className = 'fb cwarn'; }
-      else { l.textContent = v.why === 'later' ? fmt(due - a) + ' left · stays in Up next' : fmt(due - a) + ' less than planned'; l.className = 'fb'; }
-      Array.prototype.forEach.call(document.querySelectorAll('[id^="pw-"]'), function(el){ el.disabled = !lessNow; });
+      else { l.textContent = v.why === 'short' || v.why === 'unexpected' ? fmt(due - a) + ' short · fixes on your plan' : fmt(due - a) + ' left · stays in Up next until ' + dueText(T(), c.due); l.className = 'fb'; }
       $('sh-ok').disabled = !(a > 0);
     };
     inp.addEventListener('input', upd); upd();
@@ -766,7 +833,11 @@ function openCheckin(id){
 }
 function saveCheckin(){
   var v = SH, c = cardById(v.id), a = num(v.v), name = c.name, before = owing(c); closeSheet();
-  commit(function(s){ var cc = s.cards.filter(function(x){ return x.id === v.id; })[0]; payCard(s, cc, a, v.why === 'later' ? 'part payment' : null); });
+  var dueNow = dueLeft(S, c);
+  commit(function(s){ var cc = s.cards.filter(function(x){ return x.id === v.id; })[0]; var later = v.why === 'later' && a < dueNow - 0.005;
+    payCard(s, cc, a, later ? 'part payment' : null);
+    // only a stated reason that the money won't come shows the fix before the due date; otherwise the rest stays in Up next
+    if (a < dueNow - 0.005 && (v.why === 'short' || v.why === 'unexpected')){ cc.shortM = T(); cc.shortAmt = dueNow - a; } });
   var cc = cardById(v.id);
   if (cc.off){ var next = openCards(S).filter(function(x){ return x.bal > 0.005; }).sort(function(x, y){ return y.apr - x.apr; })[0]; toast(name + ' is paid off'); }
   else toast(fmt(a) + ' for ' + name + ' saved');
@@ -776,7 +847,7 @@ function saveCheckin(){
 function startOver(){ S = fresh(); PREV = null; FC_CACHE = {}; OFFSET = 0; U = {scr:'start', tab:'plan', stack:[], step:1}; closeAll(); $('toast').classList.remove('on'); renderAll(); }
 function loadSample(){
   startOver();
-  S.cards = [{id:'k1', name:'Store card', bal:1800, paid:0, min:45, apr:29.99, due:5, stmtM:T(), off:false},
+  S.cards = [{id:'k1', name:'Discover', bal:1800, paid:0, min:45, apr:29.99, due:5, stmtM:T(), off:false},
              {id:'k2', name:'Visa', bal:4200, paid:0, min:90, apr:24.24, due:22, stmtM:T(), off:false},
              {id:'k3', name:'Mastercard', bal:5000, paid:0, min:60, apr:19.99, due:28, stmtM:T(), off:false}];
   S.seq = 3; S.monthly = 600; S.started = true; S.startMonth = T(); S.carried[T()] = null; U.scr = 'plan'; renderAll();
@@ -792,7 +863,7 @@ function fillMonth(){
       if (c.stmtM < t){ var o = owing(c), ch = demoRand() < 0.7 ? Math.round(40 + demoRand() * 180) : 0; enterStatement(s, c, {bal:Math.round((o * (1 + c.apr / 1200) + ch) * 100) / 100, min:Math.max(25, Math.round(o * 0.01 + o * c.apr / 1200)), apr:c.apr, due:c.due}); }
     });
     var plan = planFor(s);
-    openCards(s).forEach(function(c){ var d = Math.max(0, (plan[c.id] || 0) - c.paid); if (shortMonth && d > c.min) d = Math.max(c.min, d - 150); if (d > 0.005) payCard(s, c, Math.round(d * 100) / 100); });
+    openCards(s).forEach(function(c){ var d = Math.max(0, (plan[c.id] || 0) - paidIn(c)); if (shortMonth && d > c.min) d = Math.max(c.min, d - 150); if (d > 0.005) payCard(s, c, Math.round(d * 100) / 100); });
   }, monName(T()) + ' filled in');
 }
 function jumpMonth(){
