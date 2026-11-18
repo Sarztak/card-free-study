@@ -1,10 +1,4 @@
-middle 20 best err 0.0998 {'minonly': 0.129, 'revolving': 0.4169, 'age12': 0.6015, 'age60': 0.2252, 'lack_both': 0.6235, 'dpd_acct': 0.0152} 143 s
-middle 40 best err 0.0467 {'minonly': 0.1141, 'revolving': 0.4119, 'age12': 0.6092, 'age60': 0.2152, 'lack_both': 0.5905, 'dpd_acct': 0.018} 284 s
-middle 60 best err 0.0304 {'minonly': 0.1092, 'revolving': 0.4178, 'age12': 0.601, 'age60': 0.2032, 'lack_both': 0.5927, 'dpd_acct': 0.0176} 424 s
-middle 80 best err 0.0211 {'minonly': 0.1112, 'revolving': 0.437, 'age12': 0.6076, 'age60': 0.2119, 'lack_both': 0.6015, 'dpd_acct': 0.0172} 567 s
-middle 100 best err 0.0188 {'minonly': 0.1099, 'revolving': 0.4366, 'age12': 0.6055, 'age60': 0.2111, 'lack_both': 0.6018, 'dpd_acct': 0.0172} 705 s
-middle 120 best err 0.0188 {'minonly': 0.1099, 'revolving': 0.4366, 'age12': 0.6055, 'age60': 0.2111, 'lack_both': 0.6018, 'dpd_acct': 0.0172} 847 s
-middle 140 best err 0.0188 {'minonly': 0.1099, 'revolving': 0.4366, 'age12': 0.6055, 'age60': 0.2111, 'lack_both': 0.6018, 'dpd_acct': 0.0172} 990 s
-middle 160 best err 0.0183 {'minonly': 0.1099, 'revolving': 0.4376, 'age12': 0.6056, 'age60': 0.2104, 'lack_both': 0.6022, 'dpd_acct': 0.0172} 1128 s
-middle 180 best err 0.0182 {'minonly': 0.1099, 'revolving': 0.4386, 'age12': 0.6061, 'age60': 0.2112, 'lack_both': 0.602, 'dpd_acct': 0.0172} 1274 s
-FINAL middle err 0.0182 {'b_med_wk': 2.4188, 'e_in': 0.0163, 'x_f': 0.0472, 'x_s': 0.0223, 'fr_mu': 0.3263, 'cover_q': 0.8113} {'minonly': 0.1099, 'revolving': 0.4385, 'age12': 0.606, 'age60': 0.2113, 'lack_both': 0.602, 'dpd_acct': 0.0172}
+middle 20 best err 0.0179 {'minonly': 0.1105, 'revolving': 0.4385, 'age12': 0.6064, 'age60': 0.2114, 'lack_both': 0.602, 'dpd_acct': 0.0167} 691 s
+middle 40 best err 0.0179 {'minonly': 0.1105, 'revolving': 0.4385, 'age12': 0.6064, 'age60': 0.2114, 'lack_both': 0.602, 'dpd_acct': 0.0167} 1447 s
+middle 60 best err 0.0179 {'minonly': 0.1105, 'revolving': 0.4385, 'age12': 0.6064, 'age60': 0.2114, 'lack_both': 0.602, 'dpd_acct': 0.0167} 2087 s
+FINAL middle err 0.0179 {'b_med_wk': 2.4188, 'e_in': 0.0163, 'x_f': 0.0472, 'x_s': 0.0223, 'fr_mu': 0.3263, 'cover_q': 0.8168} {'minonly': 0.1105, 'revolving': 0.4385, 'age12': 0.6064, 'age60': 0.2114, 'lack_both': 0.602, 'dpd_acct': 0.0167}
