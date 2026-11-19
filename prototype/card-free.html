@@ -304,6 +304,7 @@ body{background:#E6E2EE}
 .start{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:0 24px 40px}
 .empty{background:var(--surface);border-radius:14px;padding:16px;display:flex;align-items:center;gap:12px}
 .demo{max-width:440px}
+.sfield input{flex:none;min-width:2ch}.sfield{flex:none;justify-content:center}.bigamt input{width:auto;min-width:1ch}
 .lrow{display:grid;grid-template-columns:1fr 14px 150px 22px;gap:6px}
 .lrow input,.lrow input.wide{width:auto}
 .dval{all:unset;cursor:pointer;font-size:17px;border-bottom:1.5px solid #CEC6DC;padding:2px 2px 4px;color:var(--label)}.dval.on{border-bottom-color:var(--accent);color:var(--accent)}
@@ -460,7 +461,8 @@ function payoffOrder(s){
 // The forecast: the study's forecaster C (forecaster.js), with this plan's own fixed random draws so the date never jumps by chance.
 var FC_CACHE = {};
 function forecastOf(s){
-  var cur = totalOwing(s), key = [Math.round(cur), s.monthly, s.obs.join(','), T(), weightedRate(s).toFixed(6)].join('|');
+  var extraAhead = sum(Object.keys(s.extra || {}).filter(function(m){ return m >= T(); }), function(m){ return s.extra[m]; });
+  var cur = Math.max(0, totalOwing(s) - extraAhead), key = [Math.round(cur), s.monthly, s.obs.join(','), T(), weightedRate(s).toFixed(6)].join('|');
   if (FC_CACHE[key]) return FC_CACHE[key];
   var r = cur <= 0.005 ? {done:true} : CardForecast.forecast(FORECASTER, cur, weightedRate(s), s.monthly, s.obs, {P:4000, seed:s.seed});
   if (!r.done){ r.byM = monthAdd(T(), r.by); r.paceM = monthAdd(T(), r.onPace); r.never = r.onPace > CardForecast.H; r.wide = r.beyond; }
@@ -597,23 +599,25 @@ function rSetup(){
   var h = navHtml({lead:'back', backFn:U.step === 1 ? "U.scr='start';renderAll()" : 'U.step=1;renderAll()', step:'Set Up Your Plan · Step ' + U.step + ' of 2'}) + '<div class="content" style="padding-top:8px;flex:1">';
   if (U.step === 1){
     h += '<div class="titleblock"><h1 class="title1" style="margin:0">Which credit cards do you want to pay off?</h1><span class="subhead c2">Add your regular credit cards. Cards on a 0% or no-interest offer aren’t supported yet.</span></div>';
-    h += S.cards.length ? '<div class="cardrows" id="setup-cards">' + S.cards.map(function(c){ return '<button type="button" class="crow" onclick="openCardEditor(\'' + c.id + '\')">' + tile('card') + '<span class="mid"><span class="headline">' + esc(c.name) + '</span><span class="footnote c2">' + pctText(c.apr) + ' · ' + fmt(c.min) + ' minimum · due on the ' + ord(c.due) + '</span></span><span class="amt">' + fmt(c.bal) + '</span></button>'; }).join('') + '</div>' : '';
+    h += S.cards.length ? '<div class="cardrows" id="setup-cards">' + S.cards.map(function(c){ return '<button type="button" class="crow" onclick="openCardEditor(\'' + c.id + '\')">' + tile('card') + '<span class="mid"><span class="headline">' + esc(c.name) + '</span><span class="footnote c2">' + fmt(c.min) + ' minimum · due ' + dueText(c.dueYM || T(), c.due) + '</span></span><span class="amt">' + fmt(c.bal) + '</span></button>'; }).join('') + '</div>' : '';
     h += '<button type="button" class="tlink" id="add-card-setup" style="align-self:flex-start" onclick="openCardEditor()">' + svg('plus') + 'Add a Card</button>';
     h += '</div><div class="bottom"><button type="button" class="btn" id="setup-next" onclick="U.step=2;renderAll()"' + (S.cards.length ? '' : ' disabled') + '>Continue</button></div>';
   } else {
     var mins = totalMins(S), v = S.monthly || '';
     h += '<div class="titleblock"><h1 class="title1" style="margin:0">How much can you put toward your cards each month?</h1></div>' +
-      '<label class="field sfield" for="setup-monthly"><span class="k">$</span><input id="setup-monthly" type="number" inputmode="numeric" min="0" value="' + v + '" aria-label="Each month"></label>' +
-      '<span class="fb" id="setup-line"></span>';
+      '<div style="display:flex;justify-content:center;margin-top:12px"><label class="field sfield" for="setup-monthly"><span class="k">$</span><input id="setup-monthly" type="number" inputmode="numeric" min="0" value="' + v + '" aria-label="You pay each month"></label></div>' +
+      '<span class="fb" id="setup-line" style="text-align:center"></span>';
     h += '</div><div class="bottom"><button type="button" class="btn" id="setup-done" onclick="finishSetup()" disabled>Continue</button></div>';
   }
   $('scr-setup').innerHTML = h;
   if (U.step === 2){
     var inp = $('setup-monthly'), upd = function(){ var m = num(inp.value), mins = totalMins(S), ok = m >= mins - 0.005 && m > 0;
       $('setup-line').textContent = 'At least ' + fmt(mins) + ', the total of your minimums'; $('setup-line').className = 'fb' + (m > 0 && !ok ? ' cbad' : ''); $('setup-done').disabled = !ok; S.monthly = m; };
-    inp.addEventListener('input', upd); upd();
+    inp.addEventListener('input', function(){ sizeAmt(inp); upd(); }); sizeAmt(inp); upd();
   }
 }
+var MEAS = null;
+function sizeAmt(inp){ if (!MEAS) MEAS = document.createElement('canvas').getContext('2d'); var cs = getComputedStyle(inp); MEAS.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; inp.style.width = Math.ceil(MEAS.measureText(inp.value || '0').width + 4) + 'px'; }
 function ord(d){ var s = d % 100 >= 11 && d % 100 <= 13 ? 'th' : ({1:'st',2:'nd',3:'rd'})[d % 10] || 'th'; return d + s; }
 function finishSetup(){ commit(function(s){ s.started = true; s.startMonth = T(); s.carried[T()] = null; }); U.scr = 'plan'; U.tab = 'plan'; U.stack = []; renderAll(); }
 
@@ -636,12 +640,12 @@ function rPlan(){
   if (q.length) h += '<div class="sect"><div class="sh">' + (q.length > 1 ? '<button type="button" class="shlink" id="upnext-link" onclick="push({scr:\'queue\'})">Up Next' + svg('next') + '</button>' : '<span class="t">Up next</span>') + '</div>' + upnextCard(q[0], true) + '</div>';
   var mins = totalMins(S), low = S.monthly + 0.005 < mins;
   var nOpen = openCards(S).filter(function(c){ return owing(c) > 0.005; }).length;
-  h += '<div class="sect"><div class="sh"><span class="t">Your plan</span></div><div class="tiles"><button type="button" class="pcard tap" id="row-monthly" onclick="openSettings()"><span class="plab">Each month</span><span class="pval">' + fmt(S.monthly + (S.extra[T()] || 0)) + '</span>' +
-    '<span class="footnote ' + (low ? 'cbad' : 'c2') + '">' + (low ? 'below ' + fmt(mins) + ' in minimums' : S.extra[T()] ? 'this month, then ' + fmt(S.monthly) : 'covers ' + fmt(mins) + ' in minimums') + '</span></button>' +
+  h += '<div class="sect"><div class="sh"><span class="t">Your plan</span></div><div class="tiles"><button type="button" class="pcard tap" id="row-monthly" onclick="openSettings()"><span class="plab">You pay</span><span class="pval">' + fmt(S.monthly + (S.extra[T()] || 0)) + '</span>' +
+    '<span class="footnote one ' + (low ? 'cbad' : 'c2') + '">' + (low ? 'below your minimums' : S.extra[T()] ? 'this month only' : 'each month') + '</span></button>' +
     '<button type="button" class="pcard tap" id="row-left" onclick="goTab(\'cards\')"><span class="plab">Left to pay' + svg('next') + '</span><span class="pval">' + fmt(left) + '</span><span class="footnote c2">' + (nOpen === 1 ? 'on 1 card' : 'across ' + nOpen + ' cards') + '</span></button></div></div>';
   var pays = S.hist.filter(function(e){ return e.kind === 'pay'; }).slice().reverse();
   h += pays.length ? '<div class="sect"><div class="sh"><button type="button" class="shlink" id="hist-link" onclick="push({scr:\'hist\'})">Payment History' + svg('next') + '</button></div><div class="list noicon">' + pays.slice(0, 2).map(payRow).join('') + '</div></div>'
-    : '<div class="sect"><div class="sh"><span class="t">Payment history</span></div><div class="empty"><span class="body c2">Your check-ins will show here.</span></div></div>';
+    : '<div class="sect"><div class="sh"><span class="t">Payment history</span></div><span class="body c2" style="padding:0 4px">Your check-ins will show here.</span></div>';
   $('scr-plan').innerHTML = h + '</div>';
 }
 function upnextCard(x, first){
@@ -710,33 +714,39 @@ function rFixes(){
   }
   var line = FX.pick ? fixResult(pb) : 'Pick a fix to see your date';
   $('scr-fixes').innerHTML = navHtml({lead:'back', push:true, title:'Fixes', trail:'<button type="button" class="nb prom" id="fx-apply" onclick="applyFix()"' + (FX.pick ? '' : ' disabled') + '>Apply</button>'}) +
-    '<div class="content" style="padding-top:4px">' + titleBlock('Fixes', esc(head)) + '<div class="ltab quietchoices">' + rows + '</div><span class="fb2" id="fx-line">' + line + '</span>' +
+    '<div class="content" style="padding-top:4px">' + titleBlock('Fixes', esc(head)) + '<span class="fb" id="fx-line" style="font-weight:600;color:var(--label)">' + line + '</span><div class="ltab quietchoices">' + rows + '</div>' +
     '<button type="button" class="tlink" style="align-self:flex-start" onclick="openSettings()">Make Your Own Changes</button>' + protectHtml(pb) + '</div>';
 }
 function protectHtml(pb){
   if (pb.kind !== 'short') return '';
   var o = protectOrder(S); if (!o.length) return '';
   var last = o[o.length - 1];
-  return '<div class="sect" id="protect"><div class="sh"><span class="t">If you can’t cover every minimum</span></div><div class="list noicon">' +
-    o.map(function(x, i){ return '<div class="row static"><span class="mid"><span class="body">' + (i + 1) + '. ' + esc(x.c.name) + '</span><span class="footnote c2">' + (x.c.late ? 'Late already · pay first' : 'Minimum due ' + dueText(T(), x.c.due)) + '</span></span><span class="amt">' + fmt(x.min) + '</span></div>'; }).join('') + '</div>' +
-    '<span class="fb2 c2">Missing ' + esc(last.c.name) + '’s ' + fmt(last.min) + ' minimum means a late fee of about $30, and a higher rate after two misses in a row.</span>' +
-    '<div class="remind">Card companies can sometimes lower a payment or waive a fee if you call before the due date.</div></div>';
+  return '<div class="sect" id="protect"><div class="sh"><span class="t">Can’t cover every minimum?</span></div><span class="subhead c2" style="padding:0 4px">Pay the minimums in this order</span><div class="list noicon">' +
+    o.map(function(x, i){ return '<div class="row static"><span class="mid"><span class="body">' + (i === 0 ? 'First, ' : 'Then ') + esc(x.c.name) + '</span><span class="footnote c2">' + (x.c.late ? 'Late already' : 'Due ' + dueText(T(), x.c.due)) + '</span></span><span class="amt">' + fmt(x.min) + '</span></div>'; }).join('') + '</div>' +
+    '<span class="footnote c2" style="padding:0 4px">A missed minimum adds the late fee on your statement.</span></div>' +
+    '<div class="sect"><div class="sh"><span class="t">Before the due date</span></div><span class="body" style="padding:0 4px">Card companies can sometimes lower a payment or waive a fee if you call them.</span></div>';
 }
 function fixState(pb){
   var s = clone(S), tm = pb.m === T() ? monthAdd(T(), 1) : T();
   var done = function(){ if (pb.m === T()){ s.fixed = s.fixed || {}; s.fixed[T()] = true; } else s.short.done = true; };
   if (FX.pick === 'catch'){ done(); s.extra[tm] = (s.extra[tm] || 0) + pb.amt; } if (FX.pick === 'keep') done(); if (FX.pick === 'raise') s.monthly = pb.need; return s; }   // used by 'mins' and 'never'
-function fixResult(pb){ var r = forecastOf(fixState(pb)); return dateLine(r); }
+function fixResult(pb){
+  var r = forecastOf(fixState(pb)), r0 = forecastOf(S), a = r.wide ? r.paceM : r.byM, b0 = r0.wide ? r0.paceM : r0.byM, lab = r.wide ? 'On pace for ' : 'Card-free by ';
+  if (r.done) return 'Card-free';
+  if (!a || !b0 || a === b0) return lab + fmtM(a || b0) + ' · no change';
+  var d = (+b0.slice(0,4) - +a.slice(0,4)) * 12 + (+b0.slice(5,7) - +a.slice(5,7));
+  return lab + fmtM(a) + ' · ' + Math.abs(d) + (Math.abs(d) === 1 ? ' month ' : ' months ') + (d > 0 ? 'sooner' : 'later');
+}
 function applyFix(){ var pb = problem(S); if (!pb || !FX.pick) return; var ns = fixState(pb); commit(function(s){ s.monthly = ns.monthly; s.extra = ns.extra; s.short = ns.short; s.fixed = ns.fixed; }, 'Plan updated'); FX = null; back(); }
 
 // ================= SHEETS =================
 function openSettings(){
   openSheet(function(){
     var v = SH.v, mins = totalMins(S), m = num(v), ok = m >= mins - 0.005 && m > 0 && m !== S.monthly;
-    sheetHtml(sheetNav('Plan Settings', 'Save', 'saveSettings()', !ok) + '<div class="content"><div class="ltab">' + lrow('Each month', 'set-monthly', v, '$', '') + '</div><span class="fb" id="set-line"></span></div>');
+    sheetHtml(sheetNav('Plan Settings', 'Save', 'saveSettings()', !ok) + '<div class="content"><div class="ltab">' + lrow('You pay each month', 'set-monthly', v, '$', '') + '</div><span class="fb" id="set-line"></span></div>');
     var inp = $('set-monthly'), upd = function(){ SH.v = inp.value; var m = num(inp.value), ok = m >= mins - 0.005 && m > 0, l = $('set-line');
-      if (!ok){ l.className = 'fb2 cbad'; l.textContent = 'At least ' + fmt(mins) + ', the total of your minimums'; }
-      else { var s = clone(S); s.monthly = m; l.className = 'fb2'; l.textContent = 'Covers ' + fmt(mins) + ' in minimums · ' + dateLine(forecastOf(s)); }
+      if (!ok){ l.className = 'fb cbad'; l.textContent = 'At least ' + fmt(mins) + ' to cover your minimums'; }
+      else { var s = clone(S); s.monthly = m; l.className = 'fb'; l.textContent = dateLine(forecastOf(s)); }
       $('sh-ok').disabled = !ok || m === S.monthly; };
     inp.addEventListener('input', upd); upd();
   }, {v:S.monthly});
@@ -767,10 +777,10 @@ function openCardEditor(id){
   }, c ? {id:c.id, name:c.name, bal:c.bal, min:c.min, apr:c.apr, due:c.due, dueM:0} : {name:'', bal:'', min:'', apr:'', due:new Date().getDate(), dueM:0}, true);
 }
 function saveCard(){
-  var v = SH, nv = {name:v.name.trim(), bal:num(v.bal), min:num(v.min), apr:num(v.apr), due:Math.round(num(v.due))}; closeSheet();
+  var v = SH, nv = {name:v.name.trim(), bal:num(v.bal), min:num(v.min), apr:num(v.apr), due:Math.round(num(v.due)), dueYM:monthAdd(T(), v.dueM || 0)}; closeSheet();
   if (v.id){ commit(function(s){ var c = s.cards.filter(function(x){ return x.id === v.id; })[0]; var shift = nv.bal - owing(c); c.name = nv.name; c.bal += shift; c.min = nv.min; c.apr = nv.apr; c.due = nv.due; }, 'Card saved'); return; }
   var before = S.started ? forecastOf(S) : null;
-  commit(function(s){ s.seq++; s.cards.push({id:'k' + s.seq, name:nv.name, bal:nv.bal, paid:0, min:nv.min, apr:nv.apr, due:nv.due, stmtM:T(), off:false}); });
+  commit(function(s){ s.seq++; s.cards.push({id:'k' + s.seq, name:nv.name, bal:nv.bal, paid:0, min:nv.min, apr:nv.apr, due:nv.due, dueYM:nv.dueYM, stmtM:T(), off:false}); });
   if (before){ var after = forecastOf(S); toast(dateShort(after) === dateShort(before) ? nv.name + ' added' : nv.name + ' moved your date to ' + dateShort(after)); }
 }
 function askDelete(id){
@@ -820,7 +830,7 @@ function openCheckin(id){
       '<div class="bigamt"><label><span>$</span><input id="ci-amt" type="number" inputmode="decimal" min="0" value="' + esc(v.v) + '" aria-label="Amount paid"></label></div><span class="fb" id="ci-line" style="text-align:center"></span>' +
       '<div class="sect"><div class="sh"><span class="t">If you paid less, what happened? (optional)</span></div><div class="ltab">' + rows + '</div></div></div>');
     var inp = $('ci-amt'), upd = function(){
-      v.v = inp.value; var a = num(v.v), l = $('ci-line'), lessNow = v.v !== '' && a < due - 0.005, minLeft = Math.max(0, Math.min(c.min, startOwing(c)) - paidIn(c));
+      v.v = inp.value; sizeAmt(inp); var a = num(v.v), l = $('ci-line'), lessNow = v.v !== '' && a < due - 0.005, minLeft = Math.max(0, Math.min(c.min, startOwing(c)) - paidIn(c));
       if (!(a > 0)) { l.textContent = ''; l.className = 'fb'; }
       else if (a >= owing(c) - 0.005){ l.textContent = 'Pays off ' + c.name; l.className = 'fb'; }
       else if (!lessNow){ l.textContent = a > due + 0.5 ? fmt(a - due) + ' more than planned' : 'Paid as planned'; l.className = 'fb'; }
