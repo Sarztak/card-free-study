@@ -324,6 +324,12 @@ body{background:#E6E2EE}
 
 /* house rule: every sheet opens at the same height as the tallest (Plan Settings) */
 .sheet{height:calc(100% - 54px)}
+
+/* house rule: every notification pill is the same size, text centred; Undo sits in a fixed slot on the right, mirrored by an empty slot on the left */
+.toast{width:calc(100% - 24px);max-width:366px;box-sizing:border-box;height:44px;padding:0;gap:0;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center}
+.toast.on{display:grid}
+.toast #toast-text{grid-column:2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast #toast-undo{grid-column:3;justify-self:center;margin:0 !important;padding:0 8px;min-height:44px;font-size:15px}
 </style>
 <div class="stage">
 <div class="wrap" id="phone">
@@ -784,7 +790,7 @@ function saveCard(){
   if (v.id){ commit(function(s){ var c = s.cards.filter(function(x){ return x.id === v.id; })[0]; var shift = nv.bal - owing(c); c.name = nv.name; c.bal += shift; c.min = nv.min; c.apr = nv.apr; c.due = nv.due; }, 'Card saved'); return; }
   var before = S.started ? forecastOf(S) : null;
   commit(function(s){ s.seq++; s.cards.push({id:'k' + s.seq, name:nv.name, bal:nv.bal, paid:0, min:nv.min, apr:nv.apr, due:nv.due, dueYM:nv.dueYM, stmtM:T(), off:false}); });
-  if (before){ var after = forecastOf(S); toast(dateShort(after) === dateShort(before) ? nv.name + ' added' : nv.name + ' moved your date to ' + dateShort(after)); }
+  if (before){ var after = forecastOf(S); toast(dateShort(after) === dateShort(before) ? nv.name + ' added' : 'Card-free by ' + dateShort(after)); }
 }
 function askDelete(id){
   var c = cardById(id);
@@ -821,7 +827,7 @@ function openStatement(id){
 function saveStatement(){
   var v = SH, c = cardById(v.id), name = c.name; closeSheet();
   var nc = 0; commit(function(s){ var cc = s.cards.filter(function(x){ return x.id === v.id; })[0]; nc = enterStatement(s, cc, {bal:num(v.bal), min:num(v.min), apr:num(v.apr), due:Math.round(num(v.due)), why:v.why}); });
-  toast(nc >= 1 ? fmt(nc) + ' new charges on ' + name : name + ' statement saved');
+  toast(nc >= 1 ? fmt(nc) + ' in new charges' : name + ' statement saved');
 }
 var WHY_PAY = {short:'The month ran short', unexpected:'Something unexpected', later:'I’ll pay the rest before the due date'};
 function openCheckin(id){
