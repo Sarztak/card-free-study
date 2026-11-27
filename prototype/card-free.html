@@ -330,6 +330,65 @@ body{background:#E6E2EE}
 .toast.on{display:grid}
 .toast #toast-text{grid-column:2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast #toast-undo{grid-column:3;justify-self:center;margin:0 !important;padding:0 8px;min-height:44px;font-size:15px}
+/* ================= Desktop and large windows (see desktop-layout-decisions.md) ================= */
+body.desk{background:var(--bg)}
+body.desk .stage{padding:0;gap:0;min-height:100vh;display:block}
+body.desk .wrap{width:100vw;height:100vh;border-radius:0;box-shadow:none}
+body.desk #tabbar{box-sizing:border-box;left:0;right:auto;top:0;bottom:0;width:220px;height:auto;border-radius:0;flex-direction:column;justify-content:flex-start;gap:4px;padding:28px 12px;background:#E9E4F2;box-shadow:inset -1px 0 0 #DDD5EC;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:30}
+body.desk #tabbar .tab{flex:none;flex-direction:row;justify-content:flex-start;gap:10px;font-size:15px;min-height:40px;padding:0 12px;border-radius:10px;margin:0;color:var(--label)}
+body.desk #tabbar .tab .i{width:18px;height:18px}
+body.desk #tabbar .tab.on{background:var(--accent);color:#fff}
+body.desk #tabbar .tab:not(.on):hover{background:rgba(91,69,176,.08)}
+body.desk .screen.tabbed{left:220px}
+body.desk .screen.tabbed .content{padding-bottom:48px}
+body.desk .content{width:100%;max-width:652px;margin:0 auto;box-sizing:border-box}
+body.desk .bleed{padding-left:max(20px,calc((100% - 620px) / 2));padding-right:max(20px,calc((100% - 620px) / 2))}
+body.desk .bottom{max-width:652px;margin:auto auto 0;width:100%;box-sizing:border-box;background:none}
+body.desk .screen > .nav{padding-left:max(12px,calc((100% - 652px) / 2));padding-right:max(12px,calc((100% - 652px) / 2 - 4px))}
+body.desk .screen > .nav.root h1{margin-left:16px !important}
+body.desk3 #scr-cards.split > .nav{padding-left:4px;padding-right:12px}
+body.desk3 #scr-card.split > .nav{padding-right:12px}
+body.desk .screen > .nav .ctr{left:50%;right:auto;transform:translateX(-50%);width:auto}
+body.desk #scr-card > .bleed{margin-top:-112px;padding-top:124px}
+/* toolbar icons: plain, a circle on hover */
+body.desk .glass{background:none;box-shadow:none}
+body.desk .glass .nb:hover{background:rgba(31,34,56,.08)}
+/* three panels: Cards list + the open card */
+body.desk3 #scr-cards.split{right:auto;width:360px;box-shadow:inset -1px 0 0 #DDD5EC;display:flex}
+body.desk3 #scr-card.split{left:580px;display:flex}
+body.desk3 #scr-card.split .nav .lead{visibility:hidden}
+body.desk3 #scr-cards.split .content{max-width:none;padding-left:16px;padding-right:16px}
+body.desk3 #scr-cards .crow.sel{background:var(--accent);color:#fff}
+body.desk3 #scr-cards .crow.sel .c2,body.desk3 #scr-cards .crow.sel .chev{color:#E5DDFB}
+body.desk3 #scr-cards .crow.sel .tile{background:rgba(255,255,255,.18) !important;color:#fff !important}
+/* Up Next as a side panel over the dimmed page */
+#pdim{position:absolute;inset:0;background:rgba(20,16,24,.28);z-index:44;display:none}
+#pdim.on{display:block}
+body.desk #scr-queue.panel{display:flex;left:auto;right:0;width:400px;z-index:45;box-shadow:-12px 0 32px rgba(20,16,24,.18);background:#F6F3FA}
+body.desk #scr-queue.panel .nav .lead{display:none}
+body.desk #scr-queue.panel .content{max-width:none}
+body.desk #scr-queue.panel > .nav{position:absolute;top:0;right:0;left:auto;padding:22px 14px 0 0;min-height:0;height:auto;background:none !important;box-shadow:none !important;z-index:2}
+body.desk #scr-queue.panel .content{padding-top:24px !important}
+body.desk #scr-queue.panel .titleblock .large-title{font-size:26px;line-height:32px}
+/* forms: a card in the middle of the window */
+body.desk .sheet{left:50%;right:auto;top:50%;bottom:auto;width:440px;height:auto !important;max-height:86vh;border-radius:20px;transform:translate(-50%,-48%);opacity:0;transition:opacity .15s,transform .15s;box-shadow:0 24px 60px rgba(20,16,24,.28)}
+body.desk .sheet.on{transform:translate(-50%,-50%);opacity:1}
+body.desk .sheet .grabber{display:none}
+body.desk .sheet .nav{position:static;display:flex;align-items:center;min-height:0;padding:16px 12px 4px 24px;background:none}
+body.desk .sheet .nav .ctr{position:static;flex:1;justify-content:flex-start;height:auto;pointer-events:auto}
+body.desk .sheet .nav .ctr .headline{font-size:19px;line-height:24px;font-weight:700}
+body.desk .sheet .nav .lead{order:3}
+body.desk .sheet .nav .trail{display:none}
+body.desk .sheet .content{padding-left:24px;padding-right:24px;padding-bottom:12px;max-width:none}
+body.desk .sfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px 16px 24px;border-top:.5px solid var(--sep);position:sticky;bottom:0;background:var(--bg);flex:none}
+body.desk .sfoot .redlink{min-height:36px;font-size:16px;width:auto !important}
+body.desk .sfoot .nb.prom{height:36px;border-radius:18px}
+body.desk .toast{bottom:28px}
+.demo .vw{background:var(--accent-soft) !important;color:var(--accent)}
+body.desk .demo{position:fixed;left:12px;bottom:14px;width:196px;max-width:none;margin:0;flex-direction:column;align-items:stretch;gap:6px;z-index:31}
+body.desk .demo .now{text-align:left;width:auto;padding:0 4px}
+body.desk .demo button{justify-content:center}
+@media (prefers-reduced-motion:reduce){body.desk .sheet{transition:none}}
 </style>
 <div class="stage">
 <div class="wrap" id="phone">
@@ -892,4 +951,86 @@ function jumpMonth(){
 $('phone').addEventListener('scroll', function(){ $('phone').scrollTop = 0; });
 renderAll();
 
+
+// ================= Desktop and large windows (see desktop-layout-decisions.md) =================
+// 1100px and up: sidebar · Cards list · open card. 840–1099px: sidebar, screens push. Under 840px: the phone.
+var FORCE_PHONE = false, PANEL = false;
+function deskMode(){ var w = window.innerWidth; return {desk:!FORCE_PHONE && w >= 840, desk3:!FORCE_PHONE && w >= 1100}; }
+function isDesk(){ return document.body.classList.contains('desk'); }
+function isDesk3(){ return document.body.classList.contains('desk3'); }
+function applyMode(){ var m = deskMode(), was = isDesk();
+  document.body.classList.toggle('desk', m.desk); document.body.classList.toggle('desk3', m.desk3);
+  if (!m.desk && PANEL){ PANEL = false; $('scr-queue').classList.remove('panel'); $('pdim').classList.remove('on'); U.stack.push({scr:'queue'}); U.scr = 'queue'; }
+  var b = $('demo-view'); if (b) b.textContent = FORCE_PHONE ? 'Desktop view' : 'Phone view';
+  b && (b.style.display = window.innerWidth >= 840 ? '' : 'none');
+}
+(function(){ var d = document.createElement('div'); d.id = 'pdim'; d.onclick = function(){ closePanel(); }; $('phone').insertBefore(d, $('dim'));
+  $('demo').insertAdjacentHTML('beforeend', '<button type="button" class="vw" id="demo-view" onclick="FORCE_PHONE=!FORCE_PHONE;applyMode();renderAll()">Phone view</button>');
+  $('dim').onclick = function(){ if (!isDesk()) closeSheet(); };        // on desktop a click outside a form doesn't close it
+})();
+window.addEventListener('resize', function(){ var a = isDesk() + '' + isDesk3(); applyMode(); if (a !== isDesk() + '' + isDesk3()) renderAll(); });
+document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; if ($('alert').classList.contains('on')) return; if (SHEET_R){ closeSheet(); renderAll(); } else if (PANEL) closePanel(); });
+function openPanel(){ PANEL = true; $('scr-queue').classList.add('panel'); $('pdim').classList.add('on'); rQueue(); }
+function closePanel(){ PANEL = false; $('scr-queue').classList.remove('panel'); $('pdim').classList.remove('on'); renderAll(); }
+var _pushD = push;
+push = function(e){
+  if (isDesk() && e.scr === 'queue'){ openPanel(); return; }
+  if (isDesk3() && e.scr === 'card'){ U.stack = [e]; U.scr = 'card'; renderAll(); $('scr-card').scrollTop = 0; return; }
+  _pushD(e);
+};
+var _goTabD = goTab;
+goTab = function(t){ if (PANEL){ PANEL = false; $('scr-queue').classList.remove('panel'); $('pdim').classList.remove('on'); } _goTabD(t); };
+var _rQueueD = rQueue;
+rQueue = function(){
+  if (!PANEL) return _rQueueD();
+  var q = queue(S); if (!q.length){ closePanel(); return; }
+  _rQueueD();
+  var nav = $('scr-queue').querySelector('.nav'); nav.classList.remove('push');
+  nav.querySelector('.ctr').innerHTML = ''; nav.querySelector('.trail').innerHTML = glassBtn('queue-close', 'x', 'Close', 'closePanel()');
+};
+// The open card: progress block and the current statement, as on the desktop mock-ups.
+var _rCardD = rCard;
+rCard = function(){
+  _rCardD();
+  if (!isDesk()) return;
+  var c = cardById(stackTop() && stackTop().id); if (!c) return;
+  var paidAll = sum(S.hist.filter(function(e){ return e.card === c.id && e.kind === 'pay'; }), function(e){ return e.amount; }), left = owing(c), tot = left + paidAll, share = tot > 0 ? paidAll / tot : 0;
+  var blk = $('card-block'); if (blk){ var name = blk.querySelector('.title1').outerHTML;
+    blk.innerHTML = name + '<span class="flag">Left to pay</span><span class="large-title" style="font-size:40px;line-height:46px">' + fmt(left) + '</span>' +
+      '<span class="subhead"><b>' + fmt(paidAll) + '</b> paid of ' + fmt(tot) + '</span><div class="pbar" role="img" aria-label="' + Math.round(share * 100) + '% paid"><i style="width:' + Math.max(share > 0 ? 2 : 0, share * 100) + '%"></i></div>' +
+      '<span class="fixline grey" style="margin-top:6px">' + (c.late ? '<b>Late · paid first</b> · ' : '') + pctText(c.apr) + ' interest</span>'; }
+  var cont = $('scr-card').querySelector('.content'), up = cont && cont.querySelector('.sect'), plan = planFor(S)[c.id] || 0, stmtNow = c.stmtM >= T();
+  var st = '<div class="sect" id="card-stmt"><div class="sh"><span class="t">' + monName(stmtNow ? T() : c.stmtM) + ' statement</span></div>' +
+    (stmtNow ? '<div class="list noicon">' + [['Due', dueText(T(), c.due)], ['Minimum', fmt(c.min)], ['Your plan pays', fmt(plan)], ['Paid so far', fmt(paidIn(c))]].map(function(r){ return '<div class="row static"><span class="mid"><span class="body">' + r[0] + '</span></span><span class="amt">' + r[1] + '</span></div>'; }).join('') + '</div>'
+      : '<div class="list noicon"><div class="row static"><span class="mid"><span class="body c2">' + monName(T()) + ' statement not added yet</span></span><button type="button" class="sbtn plain" onclick="openStatement(\'' + c.id + '\')">Add Statement</button></div></div>') + '</div>';
+  if (up && /Up next/i.test(up.textContent.slice(0, 12))) up.insertAdjacentHTML('afterend', st); else if (cont) cont.insertAdjacentHTML('afterbegin', st);
+};
+var _renderAllD = renderAll;
+renderAll = function(){
+  applyMode();
+  var split = isDesk3() && U.tab === 'cards' && (U.scr === 'cards' || U.scr === 'card') && S.started;
+  if (split){ var open = openCards(S), top = stackTop(); if (!top || top.scr !== 'card' || !cardById(top.id)){ if (open.length){ U.stack = [{scr:'card', id:open[0].id}]; U.scr = 'card'; } else { U.stack = []; U.scr = 'cards'; split = false; } } }
+  _renderAllD();
+  ['cards','card'].forEach(function(n){ $('scr-' + n).classList.toggle('split', split); });
+  if (split){ rCards(); $('scr-cards').classList.add('on');
+    var id = stackTop().id; [].forEach.call($('scr-cards').querySelectorAll('.crow'), function(r){ r.classList.toggle('sel', r.id === 'card-' + id); }); }
+  if (PANEL){ rQueue(); $('scr-queue').classList.add('on'); }
+  if (isDesk()) deskSheet();
+};
+// Forms on the desktop: title top left, ✕ top right, the action (and Delete) in a footer.
+function deskSheet(){
+  var sh = $('sheet'); if (!sh.classList.contains('on') || sh.querySelector('.sfoot')) return;
+  var ok = sh.querySelector('.nav .trail .nb.prom'), del = sh.querySelector('.redlink');
+  if (!ok && !del) return;
+  var f = document.createElement('div'); f.className = 'sfoot'; f.appendChild(document.createElement('span'));
+  if (del){ var holder = del.parentElement; f.firstChild.appendChild(del); if (holder && !holder.children.length) holder.remove(); }
+  if (ok) f.appendChild(ok); sh.appendChild(f);
+}
+var _sheetHtmlD = sheetHtml;
+sheetHtml = function(h){ _sheetHtmlD(h); if (isDesk() && $('sheet').classList.contains('on')) deskSheet(); };
+var _openSheetD = openSheet;
+openSheet = function(fn, st, tall){ _openSheetD(fn, st, tall); if (isDesk()){ deskSheet(); var i = $('sheet').querySelector('input'); if (i) setTimeout(function(){ try { i.focus(); } catch (e){} }, 160); } };
+document.addEventListener('keydown', function(e){ if (e.key !== 'Enter' || !isDesk() || !SHEET_R) return; var ok = $('sh-ok'); if (ok && !ok.disabled && e.target.tagName === 'INPUT') ok.click(); });
+applyMode();
+renderAll();
 </script>
