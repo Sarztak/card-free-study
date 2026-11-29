@@ -150,7 +150,7 @@ Each forecast runs N futures (N = 1,000 gives about ±1 month of quantile error)
 2. **Emergency savings: unknown, neither assumed nor asked.** In the world, the bank balance (layer 1) plays this role.
 3. **Promo safety:** a sensitivity sweep over α, not a fixed 5%.
 4. **Shock scale:** open until layer 4 (value of information).
-5. **Highest rate first is an observation, not a rule.** The engine always searches.
+5. **Highest rate first is an observation, not a rule.** The engine always searches: every order up to 8 cards, a swap search from highest rate first above 8. (The layer 3 simulations used highest rate first only as a shortcut to save run time; see 9.24.)
 6. **Shortfall:** search every set of minimums × every order (not largest-first).
 7. **The world is separate from the app.** We don't simulate "money for cards" directly.
 8. **Promo cards are left out** of the first runs.
@@ -1153,3 +1153,18 @@ The room warning is best wherever room spending exists (ties in the 8 fixed-card
 Run order after any model change: `bash run_pc.sh 5` (refit → gate tests → layers 3/4 → sweep → layer 4 scoring → full tests including staleness). Every result carries a fingerprint of the code that made it, and the staleness test fails if any result is older than the code. Rule agreed 17 Nov: change and check on small samples first, freeze, then one run; a refit is accepted if every target is within 10%, otherwise revert and keep the change as a stress test.
 
 **Needed by the production engine (from the study):** the grace-period and penalty rules in 9.20; the forecaster C with the fitted prior (9.15) and the calibrated one-sided levels in `l4c_onesided_levels.json` (recalibrate if the population changes); the forecast decision in 9.16; UI notes in 9.22.
+
+### 9.24 Prototype drift: the order search restored (28 Nov 2026)
+
+**What drifted.** Decision 5 says the engine always searches for the cheapest order. Layer 3 (9.8) used highest rate first as a shortcut to save run time (a median 8¢ difference), and the prototype (18 Nov) copied that shortcut into `planFor` instead of following decision 5. Nobody decided to drop the search; it was carried over from the study code.
+
+**Restored in the prototype (card-free v18):**
+- **Up to 8 cards:** every order is simulated (8! = 40,320, about 0.15 s) and the one with the least interest is kept; equal interest goes to the earlier finish.
+- **Above 8:** a swap search starting from highest rate first: swap neighbouring cards, keep any swap that lowers interest, repeat until none helps.
+- The simulation: interest at APR ÷ 12, every card's current minimum, the rest down the order, until all are cleared (600-month cap). It runs on the balances at the start of the month, so the order doesn't change mid-month as payments come in. Results are cached.
+- The same order drives the monthly split, the Cards list's payoff order and the "next card" after one is paid off.
+
+**Check:** 300 random cases (2–6 cards, rates 0–30%, amounts 1.1–2.6× the minimums): the search matched or beat highest rate first in every case; the orders tried were exactly n! (+1 for the starting order).
+
+**Rule going forward:** a shortcut taken inside a study doesn't change a product decision. When code moves from the study to the product, check it against section 8.
+
