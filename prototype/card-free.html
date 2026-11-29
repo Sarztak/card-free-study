@@ -374,7 +374,7 @@ body.desk #scr-queue.panel .titleblock .large-title{font-size:26px;line-height:3
 body.desk .sheet{left:50%;right:auto;top:50%;bottom:auto;width:440px;height:auto !important;max-height:86vh;border-radius:20px;transform:translate(-50%,-48%);opacity:0;transition:opacity .15s,transform .15s;box-shadow:0 24px 60px rgba(20,16,24,.28)}
 body.desk .sheet.on{transform:translate(-50%,-50%);opacity:1}
 body.desk .sheet .grabber{display:none}
-body.desk .sheet .nav{position:static;display:flex;align-items:center;min-height:0;padding:16px 12px 4px 24px;background:none}
+body.desk .sheet .nav{position:sticky;top:0;z-index:3;display:flex;align-items:center;min-height:0;padding:16px 12px 4px 24px;background:var(--bg);box-shadow:none}
 body.desk .sheet .nav .ctr{position:static;flex:1;justify-content:flex-start;height:auto;pointer-events:auto}
 body.desk .sheet .nav .ctr .headline{font-size:19px;line-height:24px;font-weight:700}
 body.desk .sheet .nav .lead{order:3}
@@ -389,6 +389,16 @@ body.desk .demo{position:fixed;left:12px;bottom:14px;width:196px;max-width:none;
 body.desk .demo .now{text-align:left;width:auto;padding:0 4px}
 body.desk .demo button{justify-content:center}
 @media (prefers-reduced-motion:reduce){body.desk .sheet{transition:none}}
+/* side panels for plain information */
+#pdim{position:absolute;inset:0;background:rgba(20,16,24,.28);z-index:44;display:none}
+#pdim.on{display:block}
+body.desk #scr-panel.panel{display:flex;left:auto;right:0;width:420px;z-index:46;box-shadow:-12px 0 32px rgba(20,16,24,.18);background:var(--bg)}
+body.desk #scr-panel.panel .content{max-width:none;padding-top:24px !important;padding-bottom:32px}
+body.desk #scr-panel.panel > .nav{position:absolute;top:0;right:0;left:auto;padding:22px 14px 0 0;min-height:0;height:auto;background:none !important;box-shadow:none !important;backdrop-filter:none !important;z-index:2}
+body.desk #scr-panel.panel > .nav .lead,body.desk #scr-panel.panel > .nav .ctr{display:none}
+body.desk #scr-panel.panel > .nav .trail{display:flex;gap:4px}
+body.desk #scr-panel.panel .titleblock{padding-right:96px}
+body.desk #scr-panel.panel .titleblock .large-title{font-size:26px;line-height:32px}
 </style>
 <div class="stage">
 <div class="wrap" id="phone">
@@ -503,13 +513,42 @@ function openCards(s){ return s.cards.filter(function(c){ return !c.off; }); }
 function totalOwing(s){ return sum(openCards(s), owing); }
 function totalMins(s){ return sum(openCards(s), function(c){ return owing(c) > 0 ? Math.min(c.min, c.bal) : 0; }); }
 function monthlyNow(s){ return s.monthly + (s.extra[T()] || 0); }
-// Plan for this month. The order is the app's (cards by rate, highest first: the study's search lands there in 93% of cases).
-// Every card gets its minimum; the first card in the order gets the rest of the monthly amount; overflow moves down the order.
+// The payment order: the one that costs the least interest. Up to 8 cards every possible order is simulated (8! = 40,320);
+// above 8, a swap search starting from highest rate first. Highest rate first wins about 93% of the time, but it's an
+// observation, not a rule: the app always searches (credit-card-simulation-plan.md, decision 5).
+var ORDER_CACHE = {};
+function orderCost(cards, monthly, ord){
+  var b = cards.map(function(c){ return c.b; }), int = 0, m = 0;
+  for (; m < 600 && b.some(function(x){ return x > 0.005; }); m++){
+    var left = monthly;
+    for (var i = 0; i < b.length; i++){ if (b[i] <= 0.005) continue; var r = b[i] * cards[i].apr / 1200; int += r; b[i] += r; var p = Math.min(cards[i].min, b[i]); b[i] -= p; left -= p; }
+    for (var k = 0; k < ord.length; k++){ var j = ord[k]; if (b[j] <= 0.005) continue; var q = Math.max(0, Math.min(left, b[j])); b[j] -= q; left -= q; }
+  }
+  return int + m * 1e-6;                                            // equal interest: the earlier finish wins
+}
+function bestOrder(s){
+  var cs = openCards(s).filter(function(c){ return startOwing(c) > 0.005; });
+  var cards = cs.map(function(c){ return {id:c.id, b:startOwing(c), apr:c.apr, min:Math.min(c.min, startOwing(c))}; });
+  var key = [monthlyNow(s), cards.map(function(c){ return c.id + ':' + Math.round(c.b * 100) + ':' + c.apr + ':' + c.min; }).join(',')].join('|');
+  if (ORDER_CACHE[key]) return ORDER_CACHE[key];
+  var rate = cards.map(function(c, i){ return i; }).sort(function(a, b){ return cards[b].apr - cards[a].apr || cards[a].b - cards[b].b; });
+  var best = rate, bestC = orderCost(cards, monthlyNow(s), rate), n = cards.length;
+  if (n <= 8){
+    var perm = function(arr, k){ if (k === arr.length){ var c = orderCost(cards, monthlyNow(s), arr); if (c < bestC - 0.005){ bestC = c; best = arr.slice(); } return; }
+      for (var i = k; i < arr.length; i++){ var t = arr[k]; arr[k] = arr[i]; arr[i] = t; perm(arr, k + 1); t = arr[k]; arr[k] = arr[i]; arr[i] = t; } };
+    perm(rate.slice(), 0);
+  } else {
+    for (var better = true; better;){ better = false;
+      for (var i = 0; i < n - 1; i++){ var o = best.slice(), t = o[i]; o[i] = o[i + 1]; o[i + 1] = t; var c = orderCost(cards, monthlyNow(s), o); if (c < bestC - 0.005){ bestC = c; best = o; better = true; } } }
+  }
+  return (ORDER_CACHE[key] = best.map(function(i){ return cards[i].id; }));
+}
+// Plan for this month: every card gets its minimum; the first card in the best order gets the rest; overflow moves down the order.
 function planFor(s){
   var cs = openCards(s).filter(function(c){ return startOwing(c) > 0.005; }), plan = {};
   cs.forEach(function(c){ plan[c.id] = Math.min(c.min, startOwing(c)); });
   var left = monthlyNow(s) - sum(cs, function(c){ return plan[c.id]; });
-  cs.slice().sort(function(a, b){ return b.apr - a.apr || a.bal - b.bal; }).forEach(function(c){
+  bestOrder(s).forEach(function(id){ var c = cs.filter(function(x){ return x.id === id; })[0]; if (!c) return;
     var add = Math.max(0, Math.min(left, startOwing(c) - plan[c.id])); plan[c.id] += add; left -= add; });
   return plan;
 }
@@ -521,7 +560,7 @@ function payoffOrder(s){
   for (var m = 1; m <= 360 && cs.some(function(c){ return c.b > 0.005; }); m++){
     var live = cs.filter(function(c){ return c.b > 0.005; }), left = s.monthly;
     live.forEach(function(c){ c.b *= 1 + c.apr / 1200; var p = Math.min(c.min, c.b); c.b -= p; left -= p; });
-    live.slice().sort(function(a, b){ return b.apr - a.apr || a.b - b.b; }).forEach(function(c){ var p = Math.max(0, Math.min(left, c.b)); c.b -= p; left -= p; });
+    var ord = bestOrder(s); live.slice().sort(function(a, b){ return ord.indexOf(a.id) - ord.indexOf(b.id); }).forEach(function(c){ var p = Math.max(0, Math.min(left, c.b)); c.b -= p; left -= p; });
     live.forEach(function(c){ if (c.b <= 0.005 && !when[c.id]) when[c.id] = m; });
   }
   return when;
@@ -917,7 +956,7 @@ function saveCheckin(){
     // only a stated reason that the money won't come shows the fix before the due date; otherwise the rest stays in Up next
     if (a < dueNow - 0.005 && (v.why === 'short' || v.why === 'unexpected')){ cc.shortM = T(); cc.shortAmt = dueNow - a; } });
   var cc = cardById(v.id);
-  if (cc.off){ var next = openCards(S).filter(function(x){ return x.bal > 0.005; }).sort(function(x, y){ return y.apr - x.apr; })[0]; toast(name + ' is paid off'); }
+  if (cc.off){ var next = cardById(bestOrder(S)[0]); toast(name + ' is paid off'); }
   else toast(fmt(a) + ' for ' + name + ' saved');
 }
 
@@ -1000,7 +1039,7 @@ rCard = function(){
       '<span class="subhead"><b>' + fmt(paidAll) + '</b> paid of ' + fmt(tot) + '</span><div class="pbar" role="img" aria-label="' + Math.round(share * 100) + '% paid"><i style="width:' + Math.max(share > 0 ? 2 : 0, share * 100) + '%"></i></div>' +
       '<span class="fixline grey" style="margin-top:6px">' + (c.late ? '<b>Late · paid first</b> · ' : '') + pctText(c.apr) + ' interest</span>'; }
   var cont = $('scr-card').querySelector('.content'), up = cont && cont.querySelector('.sect'), plan = planFor(S)[c.id] || 0, stmtNow = c.stmtM >= T();
-  var st = '<div class="sect" id="card-stmt"><div class="sh"><span class="t">' + monName(stmtNow ? T() : c.stmtM) + ' statement</span></div>' +
+  var st = '<div class="sect" id="card-stmt"><div class="sh"><span class="t">' + monName(T()) + ' statement</span></div>' +
     (stmtNow ? '<div class="list noicon">' + [['Due', dueText(T(), c.due)], ['Minimum', fmt(c.min)], ['Your plan pays', fmt(plan)], ['Paid so far', fmt(paidIn(c))]].map(function(r){ return '<div class="row static"><span class="mid"><span class="body">' + r[0] + '</span></span><span class="amt">' + r[1] + '</span></div>'; }).join('') + '</div>'
       : '<div class="list noicon"><div class="row static"><span class="mid"><span class="body c2">' + monName(T()) + ' statement not added yet</span></span><button type="button" class="sbtn plain" onclick="openStatement(\'' + c.id + '\')">Add Statement</button></div></div>') + '</div>';
   if (up && /Up next/i.test(up.textContent.slice(0, 12))) up.insertAdjacentHTML('afterend', st); else if (cont) cont.insertAdjacentHTML('afterbegin', st);
@@ -1032,5 +1071,40 @@ var _openSheetD = openSheet;
 openSheet = function(fn, st, tall){ _openSheetD(fn, st, tall); if (isDesk()){ deskSheet(); var i = $('sheet').querySelector('input'); if (i) setTimeout(function(){ try { i.focus(); } catch (e){} }, 160); } };
 document.addEventListener('keydown', function(e){ if (e.key !== 'Enter' || !isDesk() || !SHEET_R) return; var ok = $('sh-ok'); if (ok && !ok.disabled && e.target.tagName === 'INPUT') ok.click(); });
 applyMode();
+renderAll();
+
+var DESK = {panel:function(e){ return e.scr === 'hist'; }, render:{hist:function(){ rHist(); }}};
+// ---- Side panels for plain information (desktop-layout-decisions.md, decision 5): beside the page, ✕ top right, never a panel from a panel ----
+var PE = null, P_RENDERING = false, P_GONE = false;
+(function(){
+  if (!$('pdim')){ var d = document.createElement('div'); d.id = 'pdim'; $('phone').insertBefore(d, $('dim')); }
+  $('pdim').onclick = function(){ if (PE) closePanel2(); else if (typeof closePanel === 'function') closePanel(); };
+  var pl = document.createElement('div'); pl.className = 'screen tabbed'; pl.id = 'scr-panel'; $('phone').insertBefore(pl, $('toast'));
+})();
+function panelOff2(){ var el = $('scr-panel'); el.classList.remove('panel', 'on'); PE = null; if (!(typeof PANEL !== 'undefined' && PANEL)) $('pdim').classList.remove('on'); }
+function openPanel2(e){ panelOff2(); PE = e; $('pdim').classList.add('on'); renderAll(); $('scr-panel').scrollTop = 0; }
+function closePanel2(){ panelOff2(); renderAll(); }
+var _pushP = push; push = function(e){ if (isDesk() && DESK.panel(e)){ openPanel2(e); return; } if (PE) panelOff2(); _pushP(e); };
+if (typeof goTab === 'function'){ var _goTabP = goTab; goTab = function(t){ panelOff2(); _goTabP(t); }; }
+var _backP = back; back = function(){ if (P_RENDERING){ P_GONE = true; return; } if (PE){ closePanel2(); return; } _backP(); };
+var _applyModeP = applyMode; applyMode = function(){ _applyModeP(); if (!isDesk() && PE){ var e = PE; panelOff2(); U.stack.push(e); U.scr = e.scr; } };
+function renderPanel2(){
+  var el = $('scr-panel'), real = $('scr-' + PE.scr), st = el.scrollTop, e = PE;
+  real.id = 'scr-' + e.scr + '--page'; el.id = 'scr-' + e.scr;
+  U.stack.push(e); P_RENDERING = true; P_GONE = false;
+  try { DESK.render[e.scr](); }
+  finally { P_RENDERING = false; var k = U.stack.lastIndexOf(e); if (k >= 0) U.stack.splice(k, 1); el.id = 'scr-panel'; real.id = 'scr-' + e.scr; }
+  if (P_GONE){ panelOff2(); return; }
+  el.classList.add('panel', 'on');
+  var nav = el.querySelector('.nav'); if (nav){ nav.classList.remove('push'); var t = nav.querySelector('.trail'); if (t) t.insertAdjacentHTML('beforeend', '<div class="glass"><button type="button" class="nb" id="panel-close" aria-label="Close" onclick="closePanel2()">' + svg('x') + '</button></div>'); }
+  el.scrollTop = st;
+}
+var _renderAllP = renderAll;
+renderAll = function(){ _renderAllP(); if (PE && isDesk()) renderPanel2();
+  document.querySelectorAll('.screen.on').forEach(function(el){ var nav = el.querySelector('.nav'); if (nav && !el.classList.contains('panel')) nav.classList.toggle('scrolled', el.scrollTop > 24); }); };
+window.addEventListener('keydown', function(e){ if (e.key === 'Escape' && PE && !SHEET_R && !$('alert').classList.contains('on')){ e.stopImmediatePropagation(); closePanel2(); } }, true);
+// The cursor starts at the end of a number field, wherever a form puts it.
+function caretEnd(i){ var v = i.value; try { i.setSelectionRange(v.length, v.length); } catch (e){ i.value = ''; i.value = v; } }
+document.addEventListener('focusin', function(e){ var i = e.target; if (i.tagName === 'INPUT' && i.closest('#sheet') && i.type !== 'range') setTimeout(function(){ if (document.activeElement === i) caretEnd(i); }, 0); });
 renderAll();
 </script>
