@@ -1,0 +1,10 @@
+calm streaky use no app
+calm streaky use plan
+calm streaky use debit
+calm streaky use debit+ask
+calm streaky use debit+ask+warn
+calm partial following no app
+calm partial following plan
+calm partial following debit
+calm partial following debit+ask
+calm partial following debit+ask+warn

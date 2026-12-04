@@ -1,0 +1,8 @@
+rough base {'app': 0}
+rough base {'app': 2, 'v2': True}
+rough base {'app': 5, 'v2': True}
+rough base {'app': 6, 'v2': True}
+rough all {'app': 0}
+rough all {'app': 2, 'v2': True}
+rough all {'app': 5, 'v2': True}
+rough all {'app': 6, 'v2': True}

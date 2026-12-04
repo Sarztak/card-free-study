@@ -1,0 +1,8 @@
+calm base {'app': 0}
+calm base {'app': 2, 'v2': True}
+calm base {'app': 5, 'v2': True}
+calm base {'app': 6, 'v2': True}
+calm all {'app': 0}
+calm all {'app': 2, 'v2': True}
+calm all {'app': 5, 'v2': True}
+calm all {'app': 6, 'v2': True}

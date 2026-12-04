@@ -1,0 +1,10 @@
+middle streaky use no app
+middle streaky use plan
+middle streaky use debit
+middle streaky use debit+ask
+middle streaky use debit+ask+warn
+middle partial following no app
+middle partial following plan
+middle partial following debit
+middle partial following debit+ask
+middle partial following debit+ask+warn

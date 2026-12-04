@@ -1,0 +1,8 @@
+prior {'m0': 1.255, 'tau2': 0.556, 's0': 1.471, 'nu0': 1.503}
+calm 0.0
+calm 0.5
+middle 0.0
+middle 0.5
+rough 0.0
+rough 0.5
+test done

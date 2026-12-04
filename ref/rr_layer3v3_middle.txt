@@ -1,0 +1,8 @@
+middle base {'app': 0}
+middle base {'app': 2, 'v2': True}
+middle base {'app': 5, 'v2': True}
+middle base {'app': 6, 'v2': True}
+middle all {'app': 0}
+middle all {'app': 2, 'v2': True}
+middle all {'app': 5, 'v2': True}
+middle all {'app': 6, 'v2': True}
