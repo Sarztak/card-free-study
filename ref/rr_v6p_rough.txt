@@ -1,0 +1,10 @@
+rough streaky use no app
+rough streaky use plan
+rough streaky use debit
+rough streaky use debit+ask
+rough streaky use debit+ask+warn
+rough partial following no app
+rough partial following plan
+rough partial following debit
+rough partial following debit+ask
+rough partial following debit+ask+warn

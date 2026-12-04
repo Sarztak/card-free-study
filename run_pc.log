@@ -1,0 +1,29 @@
+16:53:50 WRONG numpy/scipy versions (need 2.5.3 / 1.18.1)
+16:57:14 WRONG numpy/scipy versions (need 2.5.3 / 1.18.1)
+17:00:15 start, 5 heavy jobs at once
+FINAL calm err 0.0002 {'b_med_wk': 1.7521, 'e_in': 0.0152, 'x_f': 0.0414, 'x_s': 0.0144, 'fr_mu': 0.4376, 'cover_q': 0.8264} {'minonly': 0.1017, 'revolving': 0.4685, 'age12': 0.6018, 'age60': 0.2113, 'lack_both': 0.6488, 'dpd_acct': 0.0166}
+FINAL middle err 0.0179 {'b_med_wk': 2.4188, 'e_in': 0.0163, 'x_f': 0.0472, 'x_s': 0.0223, 'fr_mu': 0.3263, 'cover_q': 0.8168} {'minonly': 0.1105, 'revolving': 0.4385, 'age12': 0.6064, 'age60': 0.2114, 'lack_both': 0.602, 'dpd_acct': 0.0167}
+FINAL rough err 0.2083 {'b_med_wk': 2.4915, 'e_in': 0.0037, 'x_f': 1.3356, 'x_s': 0.009, 'fr_mu': 0.5849, 'cover_q': 0.8762} {'minonly': 0.1336, 'revolving': 0.3381, 'age12': 0.5236, 'age60': 0.2205, 'lack_both': 0.6182, 'dpd_acct': 0.0177}
+18:31:59 refit done
+18:46:49 gate tests passed
+20:11:46 ok layer3v6.py rough
+20:12:06 ok layer3v6.py middle
+20:25:52 ok layer4c.py cal
+20:59:51 ok layer4c.py test
+21:26:00 ok layer3v5.py rough
+21:29:51 ok layer3v5.py middle
+21:34:19 ok layer3v6.py calm
+21:34:45 ok layer3v5.py calm
+21:49:49 ok layer3v3.py rough
+21:58:53 ok layer3v4.py rough
+22:07:57 ok layer3v4.py middle
+22:11:13 ok layer3v3.py middle
+22:30:25 ok layer3v3.py calm
+22:31:40 ok layer3v2.py rough
+22:38:09 ok layer3v4.py calm
+22:55:32 ok layer3v2.py middle
+23:10:36 ok layer3v2.py calm
+23:10:36 layer 3 + layer 4 runs done
+01:52:58 sweep done
+02:08:46 layer 4 scoring done
+02:21:54 FINAL TESTS PASSED
