@@ -17,5 +17,5 @@ The model (`model/`) works with whatever terms it's given. This file records whi
 ## Choices built into level 0 (not parameters yet)
 - **Whole cents:** interest is worked out exactly each day; whole cents are added to the balance and the part below a cent is carried to the next day, so nothing is lost or invented. Real issuers round the cycle's interest when the statement closes; that comes with level 1.
 - **Interest is added daily** because level 0 has no statement. From level 1 it is added when the statement closes.
-- **A payment clears unpaid interest first.** This only matters without compounding (unpaid interest earns nothing there).
+- **A payment clears unpaid interest first.** A rule, not a choice. With compounding the order changes nothing (interest is just balance). Without compounding, clearing borrowed money first would let unpaid interest sit for ever at no cost, a free loan of the interest; so interest first is the only order that makes sense.
 - **No overpaying:** the most that can be paid is the balance. Real cards accept more and keep it as a credit; level 0 doesn't.

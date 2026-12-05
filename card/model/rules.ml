@@ -31,7 +31,8 @@ let borrow (t : terms) (s : state) a =
   else let s' = { s with balance = s.balance + a } in
     Ok (s', { on_day = s.day; what = Borrowed; amount = a; balance_after = s'.balance })
 
-(* Pay: allowed up to what is owed. The payment clears unpaid interest first, then borrowed money. Every cent paid
+(* Pay: allowed up to what is owed. The payment clears unpaid interest first, then borrowed money. With compounding the
+   order changes nothing; without it, borrowed money first would leave the interest owed for ever at no cost. Every cent paid
    frees the same amount of limit (interest used the limit too). *)
 let pay (s : state) a =
   if a <= 0 then Error Amount_not_above_zero
