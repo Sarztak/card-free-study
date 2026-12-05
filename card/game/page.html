@@ -1,0 +1,206 @@
+<title>Card Game Level 0</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a plain tool to learn how the card behaves
+   IDEA a bank's card screen: what you owe, what you can still borrow, and the rows
+   PICTURE the limit bar: borrowed, interest, and anything past the limit, drawn large; balance over time under it
+   COLOUR white ground, black ink, mint for interest, one red for past the limit
+   TYPE Space Grotesk 700 for figures and titles + Inter
+   LAYOUT laptop: figures and bar left, actions right, rows full width below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--sub:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e3e3e3,#2a2a2a);--mint:light-dark(#b8f5d0,#2f8f5b);--mintInk:light-dark(#0f6b3a,#b8f5d0);--red:light-dark(#c4122f,#ff6b7f);--panel:light-dark(#f6f6f6,#151515)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1,h2,.fig-n{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,40px)}
+h2{font-size:20px;margin-bottom:10px}
+.sub{color:var(--sub);font-size:14px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:16px;margin-bottom:18px}
+.fig-l{font-size:14px;color:var(--sub)}
+.fig-n{font-size:clamp(26px,3.4vw,36px);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:56px;background:var(--panel);border-radius:6px;overflow:hidden}
+.bar>div{position:absolute;top:0;bottom:0}
+.b-borrowed{background:var(--ink)}
+.b-interest{background:var(--mint)}
+.b-over{background:repeating-linear-gradient(45deg,var(--red) 0 6px,transparent 6px 11px)}
+.b-limit{width:2px;background:var(--red);top:-6px!important;bottom:-6px!important}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.chart{position:relative;height:150px;margin-top:20px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font:13px Inter,sans-serif;fill:var(--sub)}
+.panel{background:var(--panel);border-radius:8px;padding:18px}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.act label{font-weight:600;width:4.5em}
+.money{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--sub);border-radius:6px;padding:0 10px;background:var(--bg)}
+.money input{border:0;background:transparent;color:var(--ink);font:16px Inter,sans-serif;width:6.5em;height:42px;outline:none}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.go{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mintInk);outline-offset:2px}
+.msg{min-height:1.5em;font-size:14px;margin:4px 0 14px}
+.msg.err{color:var(--red)}
+.time{border-top:1px solid var(--line);padding-top:14px}
+.scroll{overflow-x:auto;max-height:520px;overflow-y:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--bg);font-weight:600;color:var(--sub);font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.int td{color:var(--mintInk)}
+.start{max-width:560px}
+.start .f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.start select,.start input[type=date]{font:16px Inter,sans-serif;height:42px;padding:0 8px;border:1px solid var(--sub);border-radius:6px;background:var(--bg);color:var(--ink)}
+.terms{font-size:14px;color:var(--sub)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<div id="app"></div>
+
+<script>
+{
+/*ENGINE*/
+const E = CardEngine;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (c) => (c < 0 ? '−$' : '$') + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cents = (v) => Math.round(parseFloat(String(v).replace(/[$,]/g, '')) * 100);
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dateOf = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d + n); };
+const fmt = (dt) => dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+const WHAT = { borrowed: 'Purchase', paid: 'Payment, thank you', interest: 'Interest' };
+const WHY = { amount_not_above_zero: 'Enter an amount above $0.', over_available: (l) => `Only ${money(l)} is available to borrow.`, over_owed: (l) => `The most you can pay is the balance, ${money(l)}.` };
+
+let G = null;            // game: { setup, terms, state, rows, path, history }
+let note = { text: '', err: false };
+
+function start(saved) {
+  if (saved && saved.G) { G = saved.G; play(); } else setup();
+}
+
+function setup() {
+  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', date: todayISO(), balance: '0' };
+  $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
+    <p class="sub">The barest credit card: a limit, one yearly rate, interest every day. No statement, no minimum, no due date yet.</p>
+    <div class="f"><label for="f-limit">Credit limit</label><span class="money">$<input id="f-limit" inputmode="decimal" value="${esc(s.limit)}"></span></div>
+    <div class="f"><label for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span></div>
+    <div class="f"><label for="f-basis">Days in the year the bank uses</label><select id="f-basis"><option value="360"${s.basis === '360' ? ' selected' : ''}>360 (default)</option><option value="365"${s.basis === '365' ? ' selected' : ''}>365</option></select></div>
+    <div class="f"><label for="f-comp">Interest on interest</label><select id="f-comp"><option value="daily"${s.comp === 'daily' ? ' selected' : ''}>Compounded daily (default)</option><option value="none"${s.comp === 'none' ? ' selected' : ''}>Not compounded</option></select></div>
+    <div class="f"><label for="f-balance">Already owed on day one</label><span class="money">$<input id="f-balance" inputmode="decimal" value="${esc(s.balance)}"></span></div>
+    <div class="f"><label for="f-date">Start date</label><input id="f-date" type="date" value="${esc(s.date)}"></div>
+    <p class="msg err" id="f-msg"></p>
+    <div class="act"><button class="go" id="begin">Start this card</button>${G && G.terms ? '<button id="back">Back to my card</button>' : ''}</div></div>`;
+  $('begin').onclick = () => {
+    const raw = { limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').value, comp: $('f-comp').value, date: $('f-date').value || todayISO(), balance: $('f-balance').value || '0' };
+    const t = E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp });
+    const st = E.start(cents(raw.balance));
+    if (t.problems || st.problems || isNaN(cents(raw.balance))) {
+      const p = [...(t.problems || []), ...(st.problems || [])];
+      $('f-msg').textContent = p.includes('limit_not_above_zero') ? 'The limit must be above $0.' : p.includes('rate_below_zero') ? 'The rate can be 0% or more.' : 'What is already owed can be $0 or more.';
+      return;
+    }
+    G = { setup: raw, terms: t.terms, state: st.state, rows: [], path: [{ day: 0, balance: st.state.balance }], history: [] };
+    note = { text: 'Card started. Buy something, pay, or let days pass.', err: false };
+    play();
+  };
+  if ($('back')) $('back').onclick = play;
+}
+
+function snapshot() { G.history.push(JSON.stringify({ state: G.state, rows: G.rows, path: G.path })); if (G.history.length > 200) G.history.shift(); }
+function today(actions) {
+  // Actions happen during the day; interest is added when the day ends (rules.ml, run_day). Here an action is applied now,
+  // and End day adds the interest, so the result is the same as running the whole day at once.
+  for (const a of actions) {
+    const r = a[0] === 'borrow' ? E.borrow(G.terms, G.state, a[1]) : E.pay(G.state, a[1]);
+    if (r.refused) { note = { text: typeof WHY[r.refused] === 'function' ? WHY[r.refused](r.limit) : WHY[r.refused], err: true }; return false; }
+    snapshot(); G.state = r.state; G.rows.push(r.row);
+    note = { text: `${a[0] === 'borrow' ? 'Bought' : 'Paid'} ${money(a[1])}. Balance ${money(G.state.balance)}.`, err: false };
+  }
+  return true;
+}
+function endDays(n) {
+  snapshot();
+  const before = G.state.interestSoFar;
+  for (let i = 0; i < n; i++) {
+    const e = E.endOfDay(G.terms, G.state);
+    G.state = e.state; if (e.row) G.rows.push(e.row);
+    G.path.push({ day: G.state.day, balance: G.state.balance });
+  }
+  note = { text: `${n === 1 ? 'Day ended' : n + ' days passed'}. Interest added: ${money(G.state.interestSoFar - before)}.`, err: false };
+}
+
+function play() {
+  const t = G.terms, s = G.state;
+  const avail = E.available(t, s), interestPart = s.unpaidInterest, borrowedPart = s.balance - interestPart;
+  const dr = E.dailyRate(t);
+  $('app').innerHTML = `<div class="band">
+    <div class="top"><div><h1>${esc(fmt(dateOf(G.setup.date, s.day)))}</h1><div class="terms">Day ${s.day} · limit ${money(t.limit)} · ${t.rate}% a year ÷ ${t.dayBasis} = ${(dr * 100).toFixed(5)}% a day · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'}</div></div>
+      <div class="act" style="margin:0"><button id="undo" ${G.history.length ? '' : 'disabled'}>Undo</button><button id="new">New card</button></div></div>
+    <div class="grid"><div>
+      <div class="figs">
+        <div><div class="fig-l">Balance (what you owe)</div><div class="fig-n">${money(s.balance)}</div></div>
+        <div><div class="fig-l">Available to borrow</div><div class="fig-n">${money(avail)}</div></div>
+        <div><div class="fig-l">Interest so far</div><div class="fig-n" style="color:var(--mintInk)">${money(s.interestSoFar)}</div></div>
+      </div>
+      <div class="bar" id="bar" role="img" aria-label="Limit used"></div>
+      <div class="legend"><span><i style="background:var(--ink)"></i>Borrowed ${money(borrowedPart)}</span><span><i style="background:var(--mint)"></i>Interest not yet paid off ${money(interestPart)}</span><span><i style="background:var(--panel);border:1px solid var(--line)"></i>Available ${money(avail)}</span>${s.balance > t.limit ? `<span style="color:var(--red)"><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>Past the limit ${money(s.balance - t.limit)}</span>` : ''}</div>
+      <p class="sub" style="margin:8px 0 0">${t.compounding === 'daily' ? 'Interest is added to the balance each day, so it earns interest itself and uses the limit like a purchase.' : 'Interest is added to the balance and uses the limit, but earns no interest itself.'} Worked out but not yet a whole cent: ${s.carry.toFixed(2)}¢.</p>
+      <div class="chart" id="chart"></div>
+    </div>
+    <div class="panel">
+      <h2>Today</h2>
+      <div class="act"><label for="amt-buy">Buy</label><span class="money">$<input id="amt-buy" inputmode="decimal" value="50.00"></span><button class="go" id="buy">Buy</button></div>
+      <div class="act"><label for="amt-pay">Pay</label><span class="money">$<input id="amt-pay" inputmode="decimal" value="${(Math.min(s.balance, 10000) / 100).toFixed(2)}"></span><button id="pay">Pay</button><button id="payall" ${s.balance ? '' : 'disabled'}>Pay all ${money(s.balance)}</button></div>
+      <p class="msg ${note.err ? 'err' : ''}" id="msg">${esc(note.text)}</p>
+      <div class="time"><h2>Time</h2><p class="sub" style="margin:0 0 10px">Interest is added at the end of each day.</p>
+        <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="d30">+30 days</button><button id="d365">+1 year</button></div></div>
+    </div></div>
+  </div>
+  <div class="band" style="padding-top:0"><h2>Card rows</h2>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>
+    ${G.rows.length ? G.rows.slice().reverse().map((r) => `<tr class="${r.what === 'interest' ? 'int' : ''}"><td>${esc(fmt(dateOf(G.setup.date, r.day)))}</td><td>${WHAT[r.what]}</td><td class="n">${r.what === 'paid' ? '−' : '+'}${money(r.amount).replace('$', '$')}</td><td class="n">${money(r.balanceAfter)}</td></tr>`).join('') : `<tr><td colspan="4" class="sub">No rows yet. Buy something or let a day pass.${s.balance ? ' What you already owe starts earning interest at the end of today.' : ''}</td></tr>`}
+    </tbody></table></div></div>`;
+  drawBar(); drawChart();
+  $('buy').onclick = () => { today([['borrow', cents($('amt-buy').value)]]); play(); };
+  $('pay').onclick = () => { today([['pay', cents($('amt-pay').value)]]); play(); };
+  $('payall').onclick = () => { today([['pay', G.state.balance]]); play(); };
+  for (const n of [1, 7, 30, 365]) $('d' + n).onclick = () => { endDays(n); play(); };
+  $('undo').onclick = () => { const h = JSON.parse(G.history.pop()); Object.assign(G, h); note = { text: 'Undone.', err: false }; play(); };
+  $('new').onclick = setup;
+}
+
+function drawBar() {
+  const t = G.terms, s = G.state, bar = $('bar');
+  const scale = Math.max(t.limit, s.balance) * 1.02;
+  const pct = (c) => (c / scale * 100) + '%';
+  const interestPart = s.unpaidInterest;
+  const borrowed = s.balance - interestPart;
+  bar.innerHTML = `<div class="b-borrowed" style="left:0;width:${pct(borrowed)}"></div><div class="b-interest" style="left:${pct(borrowed)};width:${pct(interestPart)}"></div>${s.balance > t.limit ? `<div class="b-over" style="left:${pct(t.limit)};width:${pct(s.balance - t.limit)}"></div>` : ''}<div class="b-limit" style="left:${pct(t.limit)}"></div>`;
+}
+
+function drawChart() {
+  const box = $('chart'), path = G.path, t = G.terms;
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight, L = 8, R = 70, T = 12, B = 22;
+    if (!W) return;
+    const maxDay = Math.max(path[path.length - 1].day, 1), maxB = Math.max(t.limit, ...path.map((p) => p.balance), 1) * 1.05;
+    const x = (d) => L + d / maxDay * (W - L - R), y = (b) => T + (1 - b / maxB) * (H - T - B);
+    let d = `M${x(path[0].day)},${y(path[0].balance)}`;
+    for (let i = 1; i < path.length; i++) d += `H${x(path[i].day)}V${y(path[i].balance)}`;
+    const last = path[path.length - 1];
+    box.innerHTML = `<svg aria-label="Balance at the end of each day"><line x1="${L}" x2="${W - R}" y1="${y(t.limit)}" y2="${y(t.limit)}" stroke="var(--red)" stroke-dasharray="4 4"/><text x="${L + 4}" y="${y(t.limit) - 6}" style="fill:var(--red)">limit ${money(t.limit).replace(/\.\d\d$/, '')}</text>
+      <path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${W - R + 6}" y="${Math.min(H - B, Math.max(T + 10, y(last.balance) + 4))}" style="fill:var(--ink)">${money(last.balance).replace(/\.\d\d$/, '')}</text>
+      <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/><text x="${L}" y="${H - 4}">day 0</text><text x="${W - R}" y="${H - 4}" text-anchor="end">day ${last.day}</text></svg>`;
+  };
+  draw(); window.__ro && window.__ro.disconnect(); window.__ro = new ResizeObserver(draw); window.__ro.observe(box);
+}
+
+window.claude?.hot?.snapshot?.(() => ({ G }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
