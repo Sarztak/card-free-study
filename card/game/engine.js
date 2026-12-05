@@ -9,6 +9,25 @@
   const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
   const dayIn = (y, m, dom) => dom === 'last' ? daysIn(y, m) : dom;          // a day of month: 1..28 or 'last'
   const nextMonth = (y, m) => m === 12 ? [y + 1, 1] : [y, m + 1];
+  // Bank holidays and business days (calendar.ml, from the world model): the 11 days the Federal Reserve is closed; a
+  // Sunday holiday closes the Monday after, a Saturday one closes nothing extra; Juneteenth from 2021.
+  const weekday = (n) => ((n % 7) + 7 + 4) % 7;                       // 0 = Sunday (1970-01-01 was a Thursday)
+  function nthWeekday(y, m, w, k) {                                     // k = 1..4, or 0 for the last
+    if (k > 0) { let d = dayNum(y, m, 1); while (weekday(d) !== w) d++; return d + 7 * (k - 1); }
+    let d = dayNum(y, m, daysIn(y, m)); while (weekday(d) !== w) d--; return d;
+  }
+  const HOLIDAY_CACHE = {};
+  function closedDays(y) {
+    if (HOLIDAY_CACHE[y]) return HOLIDAY_CACHE[y];
+    const fixed = [[1, 1], [7, 4], [11, 11], [12, 25]].concat(y >= 2021 ? [[6, 19]] : []);
+    const out = [];
+    for (const [m, d] of fixed) { const n = dayNum(y, m, d), w = weekday(n); if (w === 0) out.push(n + 1); else if (w !== 6) out.push(n); }
+    out.push(nthWeekday(y, 1, 1, 3), nthWeekday(y, 2, 1, 3), nthWeekday(y, 5, 1, 0), nthWeekday(y, 9, 1, 1), nthWeekday(y, 10, 1, 2), nthWeekday(y, 11, 4, 4));
+    return (HOLIDAY_CACHE[y] = out);
+  }
+  const isBusinessDay = (n) => { const w = weekday(n); return w !== 0 && w !== 6 && !closedDays(ymd(n)[0]).includes(n); };
+  const nextBusinessDay = (n) => { while (!isBusinessDay(n)) n++; return n; };
+  const deadlineFor = (dueOn) => nextBusinessDay(dueOn);
 
   // Same refusals as Card.Terms.make; fixed-day cards are checked in every month of a leap and a common year.
   function fixedGap(y, m, sDay, dDay) {
@@ -18,7 +37,9 @@
   }
   // Minimum payment rule (card.ml): base 'without' = without this statement's interest; 'whole' = the closing balance.
   const DEFAULT_MINIMUM = { floor: 3500, percent: 1, base: 'without', addInterest: true, rounding: 'up', addOverLimit: false };
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM }) {
+  // Times of day are minutes after midnight in the issuer's time zone; the cut-off may not be earlier than 5 p.m.
+  const FIVE_PM = 17 * 60, NOON = 12 * 60;
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM }) {
     const problems = [];
     if (!(limit > 0)) problems.push({ kind: 'limit_not_above_zero' });
     if (!(rate >= 0)) problems.push({ kind: 'rate_below_zero' });
@@ -31,7 +52,8 @@
     if (creditCap !== null && !(creditCap >= 0)) problems.push({ kind: 'credit_cap_below_zero' });
     if (!(minimum.floor >= 0)) problems.push({ kind: 'minimum_floor_below_zero' });
     if (!(minimum.percent >= 0 && minimum.percent <= 100)) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum } };
+    if (!(cutoff >= FIVE_PM && cutoff < 24 * 60)) problems.push({ kind: 'cutoff_before_5pm' });
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -55,6 +77,7 @@
     if (t.creditCap !== null && f.balance < -t.creditCap) ps.push('credit_over_cap');
     if (f.dues.reduce((a, d) => a + d.left, 0) > Math.max(0, f.balance)) ps.push('amounts_due_above_balance');
     if (f.dues.some((d, i) => i > 0 && f.dues[i - 1].dueOn > d.dueOn)) ps.push('amounts_due_out_of_order');
+    if (f.pending.some((a) => a <= 0)) ps.push('pending_payment_not_above_zero');
     return ps;
   }
   function statementProblems(f) {
@@ -70,16 +93,18 @@
   const must = (what, ps, v) => { if (ps.length) throw new Error(`engine bug: ${what} ${ps.join(', ')}`); return v; };
   const state = (t, f) => must('state', stateProblems(t, f), f);
   const row = (f) => must('row', f.amount > 0 ? [] : ['row_amount_not_above_zero'], f);
-  const due = (f) => must('due', [...(f.left > 0 ? [] : ['due_amount_not_above_zero']), ...(f.dueOn > f.statementClosed ? [] : ['due_not_after_statement'])], f);
+  const due = (f) => must('due', [...(f.left > 0 ? [] : ['due_amount_not_above_zero']), ...(f.dueOn > f.statementClosed ? [] : ['due_not_after_statement']),
+    ...(f.deadline === nextBusinessDay(f.dueOn) ? [] : ['deadline_not_next_business_day'])], f);
   function openCard(t, on, balance) {
     const f = { today: on, balance, unpaidInterest: 0, accrued: 0, periodFrom: on, periodOpening: balance,
-      periodPurchases: 0, periodPayments: 0, nextClose: nextCloseAfter(t, on), statements: [], interestSoFar: 0, dues: [] };
+      periodPurchases: 0, periodPayments: 0, nextClose: nextCloseAfter(t, on), statements: [], interestSoFar: 0, dues: [], pending: [] };
     const ps = stateProblems(t, f); return ps.length ? { problems: ps } : { state: f };
   }
 
   // ---------- money ----------
   const available = (t, s) => Math.max(0, t.limit - s.balance);
-  const payable = (t, s) => t.creditCap === null ? null : Math.max(0, s.balance + t.creditCap);
+  const payable = (t, s) => t.creditCap === null ? null : Math.max(0, s.balance - s.pending.reduce((a, x) => a + x, 0) + t.creditCap);
+  const countsToday = (t, at) => at < t.cutoff;
   const dailyRate = (t) => t.rate / 100 / t.dayBasis;
   const interestBase = (t, s) => Math.max(0, t.compounding === 'daily' ? s.balance + s.accrued : s.balance - s.unpaidInterest);
 
@@ -89,7 +114,7 @@
     for (const d of dues) { if (a >= d.left) { a -= d.left; continue; } out.push(due({ ...d, left: d.left - a })); a = 0; }
     return out;
   }
-  const pastDueOn = (s, d) => s.dues.reduce((a, x) => a + (x.dueOn < d ? x.left : 0), 0);
+  const pastDueOn = (s, d) => s.dues.reduce((a, x) => a + (x.deadline < d ? x.left : 0), 0);
   const roundCents = (r, x) => r === 'up' ? 100 * Math.ceil(x / 100 - 1e-9) : r === 'down' ? 100 * Math.floor(x / 100 + 1e-9) : Math.round(x);
   function newMinimum(t, closing, interest) {
     const m = t.minimum, base = Math.max(0, m.base === 'whole' ? closing : closing - interest);
@@ -103,43 +128,50 @@
     const n = state(t, { ...s, balance: s.balance + a, periodPurchases: s.periodPurchases + a });
     return { state: n, row: row({ on: s.today, what: 'borrowed', amount: a, balanceAfter: n.balance }) };
   }
-  function pay(t, s, a) {
-    if (!(a > 0)) return { refused: 'amount_not_above_zero' };
-    const most = payable(t, s);
-    if (most !== null && a > most) return { refused: 'over_credit_cap', limit: most };
+  function post(t, s, a) {
     const n = state(t, { ...s, balance: s.balance - a, unpaidInterest: Math.max(0, s.unpaidInterest - a), periodPayments: s.periodPayments + a, dues: countTowardDues(s.dues, a) });
     return { state: n, row: row({ on: s.today, what: 'paid', amount: a, balanceAfter: n.balance }) };
   }
-  const act = (t, s, [kind, a]) => kind === 'borrow' ? borrow(t, s, a) : pay(t, s, a);
+  function pay(t, s, a, at = NOON) {
+    if (!(a > 0)) return { refused: 'amount_not_above_zero' };
+    const most = payable(t, s);
+    if (most !== null && a > most) return { refused: 'over_credit_cap', limit: most };
+    if (countsToday(t, at)) return post(t, s, a);
+    return { state: state(t, { ...s, pending: [...s.pending, a] }), row: null, pendingUntil: s.today + 1 };
+  }
+  const act = (t, s, [kind, a, at]) => kind === 'borrow' ? borrow(t, s, a) : pay(t, s, a, at);
+  function postPending(t, s, pending, rows, statement) {
+    for (const a of pending) { const r = post(t, s, a); s = r.state; rows.push(r.row); }
+    return { state: s, rows, statement };
+  }
   const interestCharge = (t, accrued) => { const c = Math.round(accrued); return c > 0 ? Math.max(c, t.minimumInterest) : 0; };
 
   function endOfDay(t, s) {
     const accrued = s.accrued + interestBase(t, s) * dailyRate(t);
-    if (s.today !== s.nextClose) return { state: state(t, { ...s, accrued, today: s.today + 1 }), row: null, statement: null };
+    if (s.today !== s.nextClose) return postPending(t, state(t, { ...s, accrued, today: s.today + 1, pending: [] }), s.pending, [], null);
     const interest = interestCharge(t, accrued), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
     const pastDue = pastDueOn(s, s.today + 1), already = s.dues.reduce((a, x) => a + x.left, 0);
     const fresh = balance <= 0 ? 0 : Math.min(newMinimum(t, balance, interest), Math.max(0, balance - already));
-    const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, left: fresh })] : s.dues;
+    const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh })] : s.dues;
     const st = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases,
       payments: s.periodPayments, interest, closing: balance, due: dueOn, pastDue, minimum: pastDue + fresh };
     must('statement', statementProblems(st), st);
     const n = state(t, { today: s.today + 1, balance, unpaidInterest: Math.min(s.unpaidInterest + interest, Math.max(0, balance)), accrued: 0,
       periodFrom: s.today + 1, periodOpening: balance, periodPurchases: 0, periodPayments: 0, nextClose: nextCloseAfter(t, s.today),
-      statements: [st, ...s.statements], interestSoFar: s.interestSoFar + interest, dues });
-    return { state: n, row: interest > 0 ? row({ on: s.today, what: 'interest', amount: interest, balanceAfter: balance }) : null, statement: st };
+      statements: [st, ...s.statements], interestSoFar: s.interestSoFar + interest, dues, pending: [] });
+    return postPending(t, n, s.pending, interest > 0 ? [row({ on: s.today, what: 'interest', amount: interest, balanceAfter: balance })] : [], st);
   }
 
   function runDay(t, s, actions) {
     const rows = [], refused = [];
     for (const a of actions) {
       const r = act(t, s, a);
-      if (r.refused) refused.push({ action: a, why: r.refused, limit: r.limit }); else { s = r.state; rows.push(r.row); }
+      if (r.refused) refused.push({ action: a, why: r.refused, limit: r.limit }); else { s = r.state; if (r.row) rows.push(r.row); }
     }
     const e = endOfDay(t, s);
-    if (e.row) rows.push(e.row);
-    return { state: e.state, rows, refused, statement: e.statement };
+    return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };
   }
 
-  const api = { DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);

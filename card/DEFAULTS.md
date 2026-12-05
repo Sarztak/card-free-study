@@ -49,4 +49,9 @@ The model (`model/`) works with whatever terms it's given. This file records whi
 - What's due: a payment made after a statement closes counts toward that statement's minimum, oldest unpaid amount first. A payment made before a statement closes doesn't count toward it (the minimum doesn't exist yet, and the payment already lowered the balance it is worked out from; Capital One: "you'll also need to make at least the minimum payment ... on your new bill").
 - What's left unpaid of a minimum becomes past due on the next statement.
 
-Not yet settled: shop refunds and credits; the deadline (due date, cut-off time, business days).
+**The deadline (decided 5 Dec).**
+- **Cut-off time:** a card setting, any time from 5 p.m. on (12 CFR 1026.10(b)(2)(ii): not earlier than 5 p.m.; the terms maker refuses earlier). Default **5 p.m.**, the earliest allowed (the costlier assumption). A payment made before the cut-off counts that day; at or after it, the next day (it posts at the start of the next day). The engine still moves one day at a time; the time is a detail of the payment, to the minute. All times are taken in the issuer's time zone (time zones: timing layer).
+- **Due date not a business day:** the due date itself never moves; a payment received the next business day is on time (12 CFR 1026.10(d)). Business days and bank holidays are copied from the Money Life world model's calendar (the 11 Federal Reserve holidays; a Sunday holiday closes the Monday after; Juneteenth from 2021). Each amount due carries its deadline; the due maker refuses a deadline that isn't the next business day on or after the due date.
+- Whether a payment at exactly the cut-off counts that day isn't settled; the engine counts it the next day.
+
+Not yet settled: shop refunds and credits; how long a payment takes to arrive (bank transfers); time zones.

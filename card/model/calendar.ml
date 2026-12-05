@@ -1,7 +1,7 @@
 (* ============================================================================================================
    CALENDAR (layer 1): months, dates, monthly day rules. Copied from the Money Life world model
-   (credit-card-payment-rules/world/calendar.ml, lines 7-67) without its holidays; added: add_days, days_between,
-   of_string. Holidays and business days are left for the timing layer.
+   (credit-card-payment-rules/world/calendar.ml: lines 7-67, and lines 68-138 for bank holidays and business days, which the
+   payment deadline needs); added: add_days, days_between, date.
    ============================================================================================================ *)
 
 type month = Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov | Dec
@@ -72,3 +72,74 @@ let days_between (a : date) (b : date) =            (* b - a in days; a <= b *)
   let rec go d n = if Date.compare d b >= 0 then n else go (Date.next d) (n + 1) in go a 0
 let month_of_number n = List.nth all_months (n - 1)
 let date y m d = match Date.make y (month_of_number m) d with Some x -> x | None -> invalid_arg "date"
+
+
+
+
+(* ---------- US bank holidays: the 11 days the Federal Reserve is closed ---------- *)
+(* Not bank holidays: the day after Thanksgiving, Christmas Eve, New Year's Eve, Easter, Election Day. Not covered by any rule: one-off closures (a national day of mourning): an exceptions list if ever needed. *)
+
+type holiday =
+  | New_years_day | Mlk_day | Presidents_day | Memorial_day | Juneteenth | Independence_day | Labor_day
+  | Columbus_day | Veterans_day | Thanksgiving | Christmas
+
+type nth = First | Second | Third | Fourth         (* a 5th weekday isn't in every month: said as Last *)
+
+(* The three shapes a holiday's date takes. A fixed day belongs to one month, so it always exists there. *)
+type holiday_date =
+  | Fixed of month * int                            (* July 4 *)
+  | Nth_weekday of nth * weekday * month            (* the 3rd Monday of January *)
+  | Last_weekday of weekday * month                 (* the last Monday of May: the 4th or the 5th *)
+
+let holiday_date = function
+  | New_years_day -> Fixed (Jan, 1)
+  | Mlk_day -> Nth_weekday (Third, Mon, Jan)
+  | Presidents_day -> Nth_weekday (Third, Mon, Feb)       (* officially "Washington's Birthday" *)
+  | Memorial_day -> Last_weekday (Mon, May)
+  | Juneteenth -> Fixed (Jun, 19)
+  | Independence_day -> Fixed (Jul, 4)
+  | Labor_day -> Nth_weekday (First, Mon, Sep)
+  | Columbus_day -> Nth_weekday (Second, Mon, Oct)
+  | Veterans_day -> Fixed (Nov, 11)
+  | Thanksgiving -> Nth_weekday (Fourth, Thu, Nov)
+  | Christmas -> Fixed (Dec, 25)
+
+(* The year a holiday became a bank holiday. None: older than any year the simulation uses. *)
+let holiday_since = function
+  | Juneteenth -> Some 2021                          (* signed into law June 2021 *)
+  | _ -> None
+
+let all_holidays = [ New_years_day; Mlk_day; Presidents_day; Memorial_day; Juneteenth; Independence_day;
+                     Labor_day; Columbus_day; Veterans_day; Thanksgiving; Christmas ]
+
+(* When a holiday falls on a weekend (the Fed's rule): on a Saturday banks stay open the Friday before (nothing extra closes); on a Sunday they close the Monday after. *)
+type weekend_holiday = Nothing_extra_closes | Closed_next_monday
+let on_saturday = Nothing_extra_closes
+let on_sunday = Closed_next_monday
+
+(* The actual closed days in a year, by the rules above: fixed holidays (a Sunday one closes the Monday after, a Saturday one closes nothing extra), the nth or last weekday ones, Juneteenth only from 2021. A business day is a weekday that isn't one of them. Checked against the Fed's published 2026-2030 schedule (tests/test_calendar.ml). *)
+let date_of y m dd = match Date.make y m dd with Some d -> d | None -> invalid_arg "date_of"
+let nth_weekday y m w n =                            (* n = 1..4, or 0 for the last *)
+  if n > 0 then
+    let rec first d = if weekday_of d = w then d else first (Date.next d) in
+    add_days (first (date_of y m 1)) (7 * (n - 1))
+  else
+    let rec last d = if weekday_of d = w then d else last (Date.prev d) in
+    last (date_of y m (days_in y m))
+let closed_for y h =
+  match holiday_since h with
+  | Some since when y < since -> None
+  | _ ->
+    match holiday_date h with
+    | Fixed (m, dd) ->
+      let d = date_of y m dd in
+      (match weekday_of d with Sun -> Some (Date.next d) | Sat -> None | _ -> Some d)
+    | Nth_weekday (n, w, m) -> Some (nth_weekday y m w (match n with First -> 1 | Second -> 2 | Third -> 3 | Fourth -> 4))
+    | Last_weekday (w, m) -> Some (nth_weekday y m w 0)
+let closed_days y = List.filter_map (closed_for y) all_holidays
+let is_business_day d =
+  (match weekday_of d with Sat | Sun -> false | _ -> true)
+  && not (List.exists (fun c -> Date.compare c d = 0) (closed_days d.Date.year))
+let rec next_business_day d = if is_business_day d then d else next_business_day (Date.next d)   (* d itself if open *)
+let rec prev_business_day d = if is_business_day d then d else prev_business_day (Date.prev d)
+let rec business_days_after d n = if n = 0 then d else business_days_after (next_business_day (Date.next d)) (n - 1)

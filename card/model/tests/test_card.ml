@@ -62,10 +62,10 @@ let () =
   let s = fst (ok (borrow t (s0 0) 50000)) in
   let before = days t s 25 in
   check "no interest row before the statement: balance still $500" (before.balance = 50000 && before.accrued > 0.);
-  let after, row, st = end_of_day t before in
+  let after, rows1, st = end_of_day t before in
   let exact = 50000. *. ((1. +. r) ** 26. -. 1.) in
   check (Printf.sprintf "26 days compounded = %.4f cents, charged %d" exact after.balance) (after.balance = 50000 + int_of_float (Float.round exact));
-  check "charged as one row on Jan 26" (match row with Some x -> x.what = Interest && ds x.on_ = "2026-01-26" && x.amount = 874 | None -> false);
+  check "charged as one row on Jan 26" (match rows1 with [ x ] -> x.what = Interest && ds x.on_ = "2026-01-26" && x.amount = 874 | _ -> false);
   check "statement: Jan 1 - Jan 26, opening 0, purchases 500, interest 8.74, closing 508.74, due Feb 20"
     (match st with Some x -> ds x.from_ = "2026-01-01" && ds x.closed_on = "2026-01-26" && x.opening = 0 && x.purchases = 50000
        && x.payments = 0 && x.interest = 874 && x.closing = 50874 && ds x.due = "2026-02-20" | None -> false);
@@ -78,7 +78,7 @@ let () =
   check "zero rate charges nothing" (let t0 = terms 100000 0. in (days t0 (fst (ok (borrow t0 (s0 ~t:t0 0) 50000))) 26).balance = 50000);
 
   section "paying the whole balance mid-period still leaves the period's interest to be charged";
-  let paid = fst (ok (pay t (days t s 9) 50000)) in
+  let paid = fst (ok (pay t ~at:noon (days t s 9) 50000)) in
   check "balance 0 on Jan 10" (paid.balance = 0 && ds paid.today = "2026-01-10");
   let atst = days t paid 17 in
   let exp = 50000. *. ((1. +. r) ** 9. -. 1.) *. ((1. +. r) ** 17.) in
@@ -86,14 +86,14 @@ let () =
     (atst.balance = int_of_float (Float.round exp) && atst.balance = 304);
 
   section "credit balance";
-  check "paying more than owed leaves a credit" (match pay t (s0 50000) 50001 with Ok (s, _) -> s.balance = -1 | _ -> false);
+  check "paying more than owed leaves a credit" (match pay t ~at:noon (s0 50000) 50001 with Ok (s, _) -> s.balance = -1 | _ -> false);
   check "a credit adds to what can be borrowed" (available t (s0 (-10000)) = 110000);
   check "a credit earns no interest" ((days t (s0 (-10000)) 60).balance = -10000);
   check "borrowing uses the credit first" (match borrow t (s0 (-10000)) 4000 with Ok (s, _) -> s.balance = -6000 | _ -> false);
   check "borrowing past limit + credit refused" (borrow t (s0 (-10000)) 110001 = Error (Over_available 110000));
-  let cr = days t (fst (ok (pay t (days t s 9) 60000))) 17 in
+  let cr = days t (fst (ok (pay t ~at:noon (days t s 9) 60000))) 17 in
   check "interest built up before an overpayment (9 days, 3.01; none on the credit after) is covered by the credit" (cr.balance = -10000 + 301 && cr.unpaid_interest = 0);
-  check "pay 0 refused" (pay t (s0 50000) 0 = Error Amount_not_above_zero);
+  check "pay 0 refused" (pay t ~at:noon (s0 50000) 0 = Error Amount_not_above_zero);
 
   section "interest can pass the limit, borrowing can't";
   let over = days t (fst (ok (borrow t (s0 0) 100000))) 60 in
@@ -106,8 +106,10 @@ let () =
     Statement.make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~closing ~due ~past_due ~minimum in
   check "statement: minimum above the closing balance refused" (mk ~minimum:50875 () = Error [ Minimum_outside_0_to_closing ]);
   check "statement: past due above the minimum refused" (mk ~past_due:3600 () = Error [ Past_due_above_minimum ]);
-  check "due: amount 0 refused" (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~left:0 = Error [ Due_amount_not_above_zero ]);
-  let d1 = ok (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~left:500) in
+  check "due: amount 0 refused" (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~deadline:(date 2026 1 22) ~left:0 = Error [ Due_amount_not_above_zero ]);
+  check "due: deadline that isn't the next business day refused (due Sun Dec 20, 2026; deadline must be Mon Dec 21)"
+    (Due.make ~statement_closed:(date 2026 11 25) ~due_on:(date 2026 12 20) ~deadline:(date 2026 12 20) ~left:100 = Error [ Deadline_not_next_business_day ]);
+  let d1 = ok (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~deadline:(date 2026 1 22) ~left:500) in
   check "state: amounts due above the balance refused" (State.update t (s0 400) ~dues:[ d1 ] () = Error [ Amounts_due_above_balance ]);
   check "a correct statement is accepted" (Result.is_ok (mk ()));
   check "statement: closing that doesn't add up refused" (mk ~closing:50875 () = Error [ Closing_does_not_add_up ]);
@@ -130,10 +132,10 @@ let () =
   check "minimum $2: $8.74 stays $8.74" (interest_charge tm 873.9 = 874);
   check "default minimum 0: 40 cents stays 40 cents" (interest_charge t 40.3 = 40);
   let tc = ok (Terms.make ~credit_cap:(Some 100000) ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
-  check "cap at the limit: paying up to $1,000 past the balance allowed" (Result.is_ok (pay tc (s0 ~t:tc 50000) 150000));
-  check "cap at the limit: one cent more refused" (pay tc (s0 ~t:tc 50000) 150001 = Error (Over_credit_cap 150000));
+  check "cap at the limit: paying up to $1,000 past the balance allowed" (Result.is_ok (pay tc ~at:noon (s0 ~t:tc 50000) 150000));
+  check "cap at the limit: one cent more refused" (pay tc ~at:noon (s0 ~t:tc 50000) 150001 = Error (Over_credit_cap 150000));
   let t0 = ok (Terms.make ~credit_cap:(Some 0) ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
-  check "cap 0: no credit allowed" (pay t0 (s0 ~t:t0 50000) 50001 = Error (Over_credit_cap 50000));
+  check "cap 0: no credit allowed" (pay t0 ~at:noon (s0 ~t:t0 50000) 50001 = Error (Over_credit_cap 50000));
   check "opening with a credit above the cap refused" (open_card tc ~on_:jan1 ~balance:(-100001) = Error [ Credit_over_cap ]);
 
   section "minimum payment: formula";
@@ -157,21 +159,46 @@ let () =
   check "closing $12.00 (under the floor): minimum $12.00" ((List.hd small.statements).minimum = (List.hd small.statements).closing);
   let none = days t (s0 (-500)) 26 in
   check "closing in credit: minimum $0, nothing due" ((List.hd none.statements).minimum = 0 && none.dues = []);
-  let early = days t (fst (ok (pay t (days t s 19) 5000))) 7 in
+  let early = days t (fst (ok (pay t ~at:noon (days t s 19) 5000))) 7 in
   check "a payment before the statement closes doesn't count toward it: minimum still $35" ((List.hd early.statements).minimum = 3500 && (List.hd early.dues).left = 3500);
-  let part = fst (ok (pay t (days t st1 6) 1000)) in
+  let part = fst (ok (pay t ~at:noon (days t st1 6) 1000)) in
   check "paying $10 after the statement: $25 left of the $35" ((List.hd part.dues).left = 2500);
   let feb = days t part 23 in
   let second = List.hd feb.statements in
   check (Printf.sprintf "Feb 23 statement: past due $25, minimum $25 + $35 = $60 (got %d, %d)" second.past_due second.minimum)
     (ds second.closed_on = "2026-02-23" && second.past_due = 2500 && second.minimum = 6000);
   check "two amounts due, oldest first" (match feb.dues with [ a; b ] -> a.left = 2500 && b.left = 3500 && Date.compare a.due_on b.due_on < 0 | _ -> false);
-  let paid40 = fst (ok (pay t feb 4000)) in
+  let paid40 = fst (ok (pay t ~at:noon feb 4000)) in
   check "paying $40: the $25 past due is cleared first, $20 left of the $35" (match paid40.dues with [ b ] -> b.left = 2000 && ds b.due_on = "2026-03-20" | _ -> false);
-  check "paying everything clears all amounts due" ((fst (ok (pay t feb feb.balance))).dues = []);
+  check "paying everything clears all amounts due" ((fst (ok (pay t ~at:noon feb feb.balance))).dues = []);
+
+  section "deadline: cut-off time and business days";
+  check "time 24:00 refused" (Clock.make ~hour:24 ~minute:0 = Error [ Time_outside_the_day ]);
+  check "cut-off 4:59 p.m. refused (12 CFR 1026.10(b)(2)(ii))" (Terms.make ~cutoff:(ok (Clock.make ~hour:16 ~minute:59)) ~limit:1 ~rate:1. ~due_day:(day 20) () = Error [ Cutoff_before_5pm ]);
+  check "cut-off 8 p.m. allowed" (Result.is_ok (Terms.make ~cutoff:(ok (Clock.make ~hour:20 ~minute:0)) ~limit:1 ~rate:1. ~due_day:(day 20) ()));
+  check "default cut-off 5 p.m." (t.cutoff = five_pm);
+  let jan10 = days t s 9 in
+  let made, r = ok (pay t ~at:(ok (Clock.make ~hour:16 ~minute:59)) jan10 10000) in
+  check "paid at 4:59 p.m.: counts today" (r <> None && made.balance = jan10.balance - 10000);
+  let late, r2 = ok (pay t ~at:five_pm jan10 10000) in
+  check "paid at 5:00 p.m.: waits, no row today, balance unchanged" (r2 = None && late.balance = jan10.balance && late.pending = [ 10000 ]);
+  let next, posted, _ = end_of_day t late in
+  check "it counts the next morning, dated Jan 11" ((match List.rev posted with x :: _ -> x.what = Paid && ds x.on_ = "2026-01-11" | [] -> false) && next.pending = []);
+  check "today's interest is on the balance without it" (let a, _, _ = end_of_day t made in next.accrued > a.accrued);
+  check "due date on a Sunday: deadline the Monday" (ds (deadline_for (date 2026 12 20)) = "2026-12-21");
+  check "due date on a holiday (MLK Day, Jan 19, 2026): deadline the next day" (ds (deadline_for (date 2026 1 19)) = "2026-01-20");
+  check "due date on a business day: deadline the same day" (ds (deadline_for (date 2026 2 20)) = "2026-02-20");
+  (* a card due on the 20th; the Nov 25 statement's minimum is due Sun Dec 20 *)
+  let nov = days t (fst (ok (borrow t (ok (open_card t ~on_:(date 2026 11 1) ~balance:0)) 50000))) 25 in
+  check "Nov 25 statement due Sun Dec 20, deadline Mon Dec 21" (match nov.dues with [ d ] -> ds d.due_on = "2026-12-20" && ds d.deadline = "2026-12-21" | _ -> false);
+  let dec21 = days t nov 25 in
+  check "on Mon Dec 21 nothing is past due yet" (ds dec21.today = "2026-12-21" && past_due_on dec21 dec21.today = 0);
+  let paid21 = fst (ok (pay t ~at:noon dec21 3500)) in
+  check "paying on Mon Dec 21 is on time: nothing past due on Dec 22" (past_due_on paid21 (date 2026 12 22) = 0 && paid21.dues = []);
+  check "not paying: past due on Dec 22" (past_due_on dec21 (date 2026 12 22) = 3500);
 
   section "invariants (second check over a run)";
-  let script = [ [ Borrow 50000 ]; []; [ Pay 2000; Borrow 30000 ] ] @ List.init 30 (fun _ -> []) @ [ [ Pay 90000 ] ]
+  let script = [ [ Borrow 50000 ]; []; [ Pay (2000, noon); Borrow 30000 ] ] @ List.init 30 (fun _ -> []) @ [ [ Pay (90000, noon) ] ]
                @ List.init 20 (fun _ -> []) @ [ [ Borrow 5000 ] ] @ List.init 40 (fun _ -> []) in
   let st0 = s0 0 in
   let final, rows = List.fold_left (fun (s, rows) acts -> let s', r, _, _ = run_day t s acts in (s', rows @ r)) (st0, []) script in
