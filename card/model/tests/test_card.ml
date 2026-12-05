@@ -10,7 +10,7 @@ let check name ok = if ok then incr passed else (incr failed; Printf.printf "FAI
 let section s = Printf.printf "-- %s\n" s
 let ok = function Ok x -> x | Error _ -> failwith "expected Ok"
 let terms ?day_basis ?compounding limit rate = ok (Terms.make ?day_basis ?compounding ~limit ~rate ())
-let s0 b = ok (start ~balance:b)
+let s0 b = start ~balance:b
 let rec days t s n = if n = 0 then s else days t (fst (end_of_day t s)) (n - 1)
 
 let () =
@@ -21,8 +21,7 @@ let () =
   check "both problems reported" (Terms.make ~limit:(-5) ~rate:(-1.) () = Error [ Limit_not_above_zero; Rate_below_zero ]);
   check "any rate above zero is fine (no cap)" (Result.is_ok (Terms.make ~limit:100000 ~rate:79.9 ()));
   check "zero rate is fine" (Result.is_ok (Terms.make ~limit:100000 ~rate:0. ()));
-  check "negative starting balance refused" (start ~balance:(-1) = Error [ Starting_balance_below_zero ]);
-  check "starting balance above the limit is allowed" (Result.is_ok (start ~balance:500000));
+  check "a negative starting balance is a credit" ((s0 (-500)).balance = -500);
 
   section "borrow and pay";
   let t = terms 100000 24. in
@@ -30,8 +29,23 @@ let () =
   check "borrow past available refused" (borrow t (s0 60000) 50000 = Error (Over_available 40000));
   check "borrow 0 refused" (borrow t (s0 0) 0 = Error Amount_not_above_zero);
   check "pay all" (match pay (s0 50000) 50000 with Ok (s, _) -> s.balance = 0 | _ -> false);
-  check "pay more than owed refused" (pay (s0 50000) 50001 = Error (Over_owed 50000));
-  check "pay on a zero balance refused" (pay (s0 0) 100 = Error (Over_owed 0));
+  check "pay 0 refused" (pay (s0 50000) 0 = Error Amount_not_above_zero);
+
+  section "credit balance (paying more than is owed)";
+  check "paying more than owed leaves a credit" (match pay (s0 50000) 50001 with Ok (s, _) -> s.balance = -1 | _ -> false);
+  check "paying on a zero balance leaves a credit" (match pay (s0 0) 10000 with Ok (s, _) -> s.balance = -10000 | _ -> false);
+  check "no cap on paying" (Result.is_ok (pay (s0 0) 100_000_000));
+  check "a credit adds to what can be borrowed" (available t (s0 (-10000)) = 110000);
+  check "a credit earns no interest" ((days t (s0 (-10000)) 30).balance = -10000 && snd (end_of_day t (s0 (-10000))) = None);
+  check "borrowing uses the credit first" (match borrow t (s0 (-10000)) 4000 with Ok (s, _) -> s.balance = -6000 | _ -> false);
+  check "borrowing up to limit + credit is allowed" (Result.is_ok (borrow t (s0 (-10000)) 110000));
+  check "borrowing past limit + credit refused" (borrow t (s0 (-10000)) 110001 = Error (Over_available 110000));
+  check "interest starts only once the credit is used up" (match borrow t (s0 (-10000)) 60000 with
+    | Ok (s, _) -> s.balance = 50000 && (fst (end_of_day t s)).balance = 50033 | _ -> false);
+  let tn' = terms ~compounding:Not_compounded 100000 24. in
+  let owed = days tn' (s0 50000) 30 in
+  let over = fst (ok (pay owed (owed.balance + 2500))) in
+  check "overpaying clears unpaid interest too (not compounded)" (over.unpaid_interest = 0 && over.balance = -2500);
 
   section "interest: hand-worked (limit $1,000, 24 %, 360 days, compounded; borrow $500 on day 0)";
   (* day 0: 50000 x 0.24/360 = 33.333 cents -> 33 posted, 0.333 carried
@@ -72,7 +86,7 @@ let () =
   check "the whole balance can be paid" (Result.is_ok (pay over over.balance));
 
   section "invariants";
-  let script = [ [ Borrow 50000 ]; []; [ Pay 2000; Borrow 30000 ]; [ Borrow 99999 ]; []; [ Pay 78100 ] ] in
+  let script = [ [ Borrow 50000 ]; []; [ Pay 2000; Borrow 30000 ]; [ Borrow 99999 ]; []; [ Pay 90000 ]; []; [ Borrow 5000 ]; [] ] in
   let run t start = List.fold_left (fun (s, rows, states) acts -> let s', r, _ = run_day t s acts in (s', rows @ r, states @ [ s' ]))
       (start, [], []) script in
   let _, rows, states = run t (s0 0) in
@@ -81,8 +95,8 @@ let () =
   check "Balance_adds_up catches a wrong row" (List.mem Invariants.Balance_adds_up (Invariants.check t ~start:(s0 0) ~rows:broken_rows ~states));
   check "Borrowing_within_limit catches borrowing past the limit"
     (List.mem Invariants.Borrowing_within_limit (Invariants.check t ~start:(s0 0) ~rows:[ { on_day = 0; what = Borrowed; amount = 100001; balance_after = 100001 } ] ~states:[]));
-  check "Never_below_zero catches a negative balance"
-    (List.mem Invariants.Never_below_zero (Invariants.check t ~start:(s0 0) ~rows:[ { on_day = 0; what = Paid; amount = 1; balance_after = -1 } ] ~states:[]));
+  check "Interest_part_within_balance catches unpaid interest on a credit"
+    (List.mem Invariants.Interest_part_within_balance (Invariants.check t ~start:(s0 0) ~rows:[] ~states:[ { (s0 (-100)) with unpaid_interest = 1 } ]));
   check "Carry_below_a_cent catches a carry of 1"
     (List.mem Invariants.Carry_below_a_cent (Invariants.check t ~start:(s0 0) ~rows:[] ~states:[ { (s0 0) with carry = 1. } ]));
   check "Interest_part_within_balance catches too much unpaid interest"

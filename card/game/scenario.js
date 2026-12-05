@@ -3,11 +3,11 @@ const E = require('./engine.js');
 const money = (c) => (c < 0 ? '-' : '') + Math.floor(Math.abs(c) / 100) + '.' + String(Math.abs(c) % 100).padStart(2, '0');
 const pad = (s, n) => String(s).padStart(n), padR = (s, n) => String(s).padEnd(n);
 const why = (r) => r.why === 'amount_not_above_zero' ? 'amount not above zero'
-  : r.why === 'over_available' ? 'over available ' + money(r.limit) : 'over owed ' + money(r.limit);
+  : 'over available ' + money(r.limit);
 
 const empty = (n) => Array.from({ length: n }, () => []);
 const script = [[['borrow', 50000]], ...empty(9), [['pay', 20000], ['borrow', 60000]], ...empty(19),
-  [['borrow', 5000], ['pay', 100000]], ...empty(5), [['pay', 0]]];
+  [['borrow', 5000], ['pay', 100000]], ...empty(5), [['pay', 0], ['borrow', 120000], ['borrow', 9000]], ...empty(3)];
 
 function run(label, terms) {
   console.log('== ' + label);
