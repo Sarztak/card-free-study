@@ -9,8 +9,8 @@
    COLOUR white ground, black ink, mint for interest, one red for past the limit
    TYPE Space Grotesk 700 for figures and titles + Inter
    LAYOUT laptop: figures and bar left, actions right, rows full width below; phone: stacked */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--sub:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e3e3e3,#2a2a2a);--mint:light-dark(#b8f5d0,#2f8f5b);--mintInk:light-dark(#0f6b3a,#b8f5d0);--red:light-dark(#c4122f,#ff6b7f);--panel:light-dark(#f6f6f6,#151515)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Light only, whatever the system or viewer theme (user's choice). */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--bg:#ffffff;--ink:#0b0b0b;--sub:#5b5b5b;--line:#e3e3e3;--mint:#b8f5d0;--mintInk:#0f6b3a;--red:#c4122f;--panel:#f6f6f6}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
@@ -44,13 +44,18 @@ svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font:13px Inter,sa
 button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
 button.go{background:var(--ink);color:var(--bg)}
 button:disabled{opacity:.4;cursor:default}
-button:focus-visible,select:focus-visible,input[type=date]:focus-visible,input[type=checkbox]:focus-visible{outline:2px solid var(--mintInk);outline-offset:2px}
+button:focus-visible,input[type=date]:focus-visible,input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input[type=date]:focus{outline:none;border-color:var(--ink)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--sub);border-radius:6px;overflow:hidden}
+.stepper button{border:0;border-radius:0;min-width:44px;min-height:42px;padding:0;font-size:20px;background:var(--bg)}
+.stepper output{min-width:4.2em;text-align:center;font-variant-numeric:tabular-nums}
+.stepper button:disabled{opacity:.3}
 .money input:focus,.money input:focus-visible{outline:none}
 .money:focus-within{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .day{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end}
 .day .money input{width:3em}
 .chk{display:inline-flex;gap:6px;align-items:center;font-size:15px;white-space:nowrap}
-.chk input{width:18px;height:18px;margin:0}
+.chk input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
 .msg{min-height:1.5em;font-size:14px;margin:4px 0 14px}
 .msg.err{color:var(--red)}
 .time{border-top:1px solid var(--line);padding-top:14px}
@@ -92,8 +97,10 @@ const shortY = (n) => { const [y, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}, 
 const radios = (name, opts, sel) => `<span class="opts" role="radiogroup">${opts.map(([v, label]) => `<label class="opt"><span>${label}</span><input type="radio" name="${name}" value="${v}"${String(sel) === v ? ' checked' : ''}></label>`).join('')}</span>`;
 const picked = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
 // A day of the month: a number from 1 to 28, or the last day of the month (29-31 don't exist in every month).
-const dayField = (id, sel) => `<span class="day"><span class="money">day <input id="${id}" inputmode="numeric" value="${sel === 'last' ? '' : esc(sel)}"${sel === 'last' ? ' disabled' : ''}></span><label class="chk"><input type="checkbox" id="${id}-last"${sel === 'last' ? ' checked' : ''}>Last day of the month</label></span>`;
-const dayValue = (id) => $(id + '-last').checked ? 'last' : $(id).value.trim();
+// A stepper (- day +) that can only show 1 to 28, so no other value can be entered.
+const dayField = (id, sel) => { const n = sel === 'last' ? 28 : Math.min(28, Math.max(1, Number(sel) || 1)), off = sel === 'last' ? ' disabled' : '';
+  return `<span class="day"><span class="stepper"><button type="button" class="step" data-for="${id}" data-d="-1" aria-label="Earlier day"${off}>−</button><output id="${id}" data-n="${n}">day ${n}</output><button type="button" class="step" data-for="${id}" data-d="1" aria-label="Later day"${off}>+</button></span><label class="chk"><input type="checkbox" id="${id}-last"${sel === 'last' ? ' checked' : ''}>Last day of the month</label></span>`; };
+const dayValue = (id) => $(id + '-last').checked ? 'last' : $(id).dataset.n;
 const dayOk = (v) => v === 'last' || /^([1-9]|1[0-9]|2[0-8])$/.test(v);
 const WHAT = { borrowed: 'Purchase', paid: 'Payment, thank you', interest: 'Interest charge' };
 const WHY = { amount_not_above_zero: 'Enter an amount above $0.', over_available: (l) => `Only ${money(l)} is available to borrow.`, over_credit_cap: (l) => `This card holds a credit of at most ${money(G.terms.creditCap)}, so you can pay up to ${money(l)} now.` };
@@ -126,10 +133,10 @@ function setup() {
     <div class="f"><label for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span></div>
     <div class="f"><span>Days in the year the bank uses</span>${radios('f-basis', [['360', '360 (default)'], ['365', '365']], s.basis)}</div>
     <div class="f"><span>Interest on interest</span>${radios('f-comp', [['daily', 'Compounded daily (default)'], ['none', 'Not compounded']], s.comp)}</div>
-    <div class="f"><label for="f-due">Payment due on (1 to 28, or the last day)</label>${dayField('f-due', s.due)}</div>
+    <div class="f"><span>Payment due on</span>${dayField('f-due', s.due)}</div>
     <div class="f"><span>Statement closes</span>${radios('f-rule', [['before', 'Days before the due date (default)'], ['fixed', 'On a fixed day each month']], s.rule)}</div>
     <div class="f" id="row-gap"><label for="f-gap">Days from statement to due date (21 or more)</label><span class="money"><input id="f-gap" inputmode="numeric" value="${esc(s.gap)}">days</span></div>
-    <div class="f" id="row-sday"><label for="f-sday">Statement closes on (1 to 28, or the last day)</label>${dayField('f-sday', s.sday)}</div>
+    <div class="f" id="row-sday"><span>Statement closes on</span>${dayField('f-sday', s.sday)}</div>
     <div class="f"><label for="f-minint">Minimum interest charge (when any interest is charged)</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span></div>
     <div class="f"><label for="f-cap">Largest credit the card holds (empty = no cap)</label><span class="money">$<input id="f-cap" inputmode="decimal" value="${esc(s.cap || '')}"></span></div>
     <div class="f"><label for="f-balance">Already owed on the opening day (a minus amount is a credit)</label><span class="money">$<input id="f-balance" inputmode="decimal" value="${esc(s.balance)}"></span></div>
@@ -156,9 +163,14 @@ function setup() {
     out.className = 'msg'; out.textContent = `Statements: ${list.join(' · ')} …`;
     return t;
   };
-  for (const id of ['f-limit', 'f-rate', 'f-due', 'f-gap', 'f-sday', 'f-date', 'f-minint', 'f-cap']) $(id).addEventListener('input', preview);
+  for (const id of ['f-limit', 'f-rate', 'f-gap', 'f-date', 'f-minint', 'f-cap']) $(id).addEventListener('input', preview);
   for (const el of document.querySelectorAll('.opts input')) el.addEventListener('change', preview);
-  for (const id of ['f-due', 'f-sday']) $(id + '-last').addEventListener('change', () => { $(id).disabled = $(id + '-last').checked; preview(); });
+  for (const id of ['f-due', 'f-sday']) $(id + '-last').addEventListener('change', () => {
+    for (const b of document.querySelectorAll(`.step[data-for="${id}"]`)) b.disabled = $(id + '-last').checked;
+    $(id).style.opacity = $(id + '-last').checked ? .35 : 1; preview(); });
+  for (const b of document.querySelectorAll('.step')) b.addEventListener('click', () => {
+    const o = $(b.dataset.for), n = Math.min(28, Math.max(1, Number(o.dataset.n) + Number(b.dataset.d)));
+    o.dataset.n = n; o.textContent = `day ${n}`; preview(); });
   preview();
   $('begin').onclick = () => {
     const r = raw(), t = preview();
