@@ -62,7 +62,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.int td{color:var(--mintInk)}
 .start{max-width:560px}
 .start .f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.start select{max-width:100%}
+.opts{display:flex;flex-direction:column;gap:2px;align-items:stretch}
+.opt{display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:36px;cursor:pointer;font-size:15px}
+.opt input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
 .start select,.start input[type=date]{font:16px Inter,sans-serif;height:42px;padding:0 8px;border:1px solid var(--sub);border-radius:6px;background:var(--bg);color:var(--ink)}
 .terms{font-size:14px;color:var(--sub)}
 .period{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px;margin:0 0 12px}
@@ -205,6 +207,9 @@ const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const fmt = (n) => { const [y, m, d] = E.ymd(n); return `${WD[new Date(n * 86400000).getUTCDay()]}, ${MON[m - 1]} ${d}, ${y}`; };
 const short = (n) => { const [, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}`; };
 const shortY = (n) => { const [y, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}, ${y}`; };
+// A choice: plain rows, each with a circle on the right (no dropdowns).
+const radios = (name, opts, sel) => `<span class="opts" role="radiogroup">${opts.map(([v, label]) => `<label class="opt"><span>${label}</span><input type="radio" name="${name}" value="${v}"${String(sel) === v ? ' checked' : ''}></label>`).join('')}</span>`;
+const picked = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
 // A day of the month: a number from 1 to 28, or the last day of the month (29-31 don't exist in every month).
 const dayField = (id, sel) => `<span class="day"><span class="money">day <input id="${id}" inputmode="numeric" value="${sel === 'last' ? '' : esc(sel)}"${sel === 'last' ? ' disabled' : ''}></span><label class="chk"><input type="checkbox" id="${id}-last"${sel === 'last' ? ' checked' : ''}>Last day of the month</label></span>`;
 const dayValue = (id) => $(id + '-last').checked ? 'last' : $(id).value.trim();
@@ -238,10 +243,10 @@ function setup() {
     <p class="sub">A limit, one yearly rate, interest every day, charged once a month on the statement. There's a due date, but no minimum payment yet, so nothing happens if it passes.</p>
     <div class="f"><label for="f-limit">Credit limit</label><span class="money">$<input id="f-limit" inputmode="decimal" value="${esc(s.limit)}"></span></div>
     <div class="f"><label for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span></div>
-    <div class="f"><label for="f-basis">Days in the year the bank uses</label><select id="f-basis"><option value="360"${s.basis === '360' ? ' selected' : ''}>360 (default)</option><option value="365"${s.basis === '365' ? ' selected' : ''}>365</option></select></div>
-    <div class="f"><label for="f-comp">Interest on interest</label><select id="f-comp"><option value="daily"${s.comp === 'daily' ? ' selected' : ''}>Compounded daily (default)</option><option value="none"${s.comp === 'none' ? ' selected' : ''}>Not compounded</option></select></div>
+    <div class="f"><span>Days in the year the bank uses</span>${radios('f-basis', [['360', '360 (default)'], ['365', '365']], s.basis)}</div>
+    <div class="f"><span>Interest on interest</span>${radios('f-comp', [['daily', 'Compounded daily (default)'], ['none', 'Not compounded']], s.comp)}</div>
     <div class="f"><label for="f-due">Payment due on (1 to 28, or the last day)</label>${dayField('f-due', s.due)}</div>
-    <div class="f"><label for="f-rule">Statement closes</label><select id="f-rule"><option value="before"${s.rule === 'before' ? ' selected' : ''}>Days before the due date (default)</option><option value="fixed"${s.rule === 'fixed' ? ' selected' : ''}>On a fixed day each month</option></select></div>
+    <div class="f"><span>Statement closes</span>${radios('f-rule', [['before', 'Days before the due date (default)'], ['fixed', 'On a fixed day each month']], s.rule)}</div>
     <div class="f" id="row-gap"><label for="f-gap">Days from statement to due date (21 or more)</label><span class="money"><input id="f-gap" inputmode="numeric" value="${esc(s.gap)}">days</span></div>
     <div class="f" id="row-sday"><label for="f-sday">Statement closes on (1 to 28, or the last day)</label>${dayField('f-sday', s.sday)}</div>
     <div class="f"><label for="f-minint">Minimum interest charge (when any interest is charged)</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span></div>
@@ -250,8 +255,8 @@ function setup() {
     <div class="f"><label for="f-date">Card opens on</label><input id="f-date" type="date" value="${esc(s.date)}"></div>
     <p class="msg" id="f-preview"></p>
     <div class="act"><button class="go" id="begin">Open this card</button>${G && G.terms ? '<button id="back">Back to my card</button>' : ''}</div></div>`;
-  const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').value, comp: $('f-comp').value, due: dayValue('f-due'),
-    rule: $('f-rule').value, gap: $('f-gap').value, sday: dayValue('f-sday'), date: $('f-date').value || todayISO(), balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value });
+  const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: picked('f-basis'), comp: picked('f-comp'), due: dayValue('f-due'),
+    rule: picked('f-rule'), gap: $('f-gap').value, sday: dayValue('f-sday'), date: $('f-date').value || todayISO(), balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
     const out = $('f-preview');
@@ -261,7 +266,8 @@ function setup() {
       const general = t.problems.map(problemText).filter(Boolean);
       const months = t.problems.filter((p) => p.kind === 'due_under_21');
       out.className = 'msg err';
-      out.textContent = general.length ? general[0] : `Too close: only ${months.map((p) => `${p.days} days after the ${MON[p.month - 1]} statement`).join(', ')}. The due date must be at least 21 days after the statement every month (Regulation Z).`;
+      const shortest = Math.min(...months.map((p) => p.days));
+      out.textContent = general.length ? general[0] : `Too close: the due date is only ${shortest} days after the statement in ${months.length === 12 ? 'every month' : months.map((p) => MON[p.month - 1]).join(', ')}. It must be at least 21 days after the statement every month (Regulation Z).`;
       return null;
     }
     const open = fromISO(r.date); let c = E.nextCloseAfter(t.terms, open); const list = [];
@@ -269,7 +275,8 @@ function setup() {
     out.className = 'msg'; out.textContent = `Statements: ${list.join(' · ')} …`;
     return t;
   };
-  for (const id of ['f-limit', 'f-rate', 'f-basis', 'f-comp', 'f-due', 'f-rule', 'f-gap', 'f-sday', 'f-date', 'f-minint', 'f-cap']) $(id).addEventListener('input', preview);
+  for (const id of ['f-limit', 'f-rate', 'f-due', 'f-gap', 'f-sday', 'f-date', 'f-minint', 'f-cap']) $(id).addEventListener('input', preview);
+  for (const el of document.querySelectorAll('.opts input')) el.addEventListener('change', preview);
   for (const id of ['f-due', 'f-sday']) $(id + '-last').addEventListener('change', () => { $(id).disabled = $(id + '-last').checked; preview(); });
   preview();
   $('begin').onclick = () => {
