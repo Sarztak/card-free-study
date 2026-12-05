@@ -39,8 +39,9 @@ let fixed_gap y m ~statement_day ~due_day =
     days_in y m - s + day_in y' m' due_day
 
 (* ---------- minimum payment rule (DEFAULTS.md, "Level 1, step 2") ----------
-   minimum = past due + the larger of (floor, percent x base + this statement's interest [+ fees]), rounded; never more than
-   the statement's closing balance; 0 when it closes at 0 or in credit. Fees join when they exist (step 3). *)
+   minimum = past due + the larger of (floor, percent x base + this statement's interest [+ fees]), rounded (issuer settings).
+   Separately, a check that always holds (not a setting): what is due is never more than what is owed, so the minimum is never
+   more than the closing balance and is 0 when it closes at 0 or in credit (Statement and State makers). Fees join in step 3. *)
 type percent_base = Whole_balance          (* Citi: the closing balance, so this statement's interest is counted twice *)
                   | Without_new_charges    (* Bank of America (as reported): the balance without this statement's interest *)
 type rounding = Up_to_dollar | Down_to_dollar | To_cent
