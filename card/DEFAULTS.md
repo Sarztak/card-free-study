@@ -29,7 +29,9 @@ The model (`model/`) works with whatever terms it's given. This file records whi
 
 ## Level 1, step 2: minimum payment (decided 5 Dec; all defaults, not rules)
 
-**Formula.** minimum = past due + the larger of (floor, percent x base + this statement's interest + fees), rounded; never more than the statement's closing balance; $0 when the statement closes at $0 or in credit.
+**Formula (issuer settings below).** minimum = past due + the larger of (floor, percent x base + this statement's interest + fees), rounded.
+
+**Check that always holds (not a setting, not a law):** what is due can never be more than what is owed. So the minimum is never more than the statement's closing balance, and is $0 when the statement closes at $0 or in credit. Enforced by the statement and state makers (card.ml); the rules cap the new part of the minimum so the makers are never violated. Issuers say the same (e.g. Citi), but they are not its source.
 
 | Setting | Values | Default | Source |
 |---|---|---|---|
