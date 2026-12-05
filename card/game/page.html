@@ -145,7 +145,7 @@ function play() {
       <div class="figs">
         <div><div class="fig-l">Balance (what you owe)</div><div class="fig-n">${money(s.balance)}</div></div>
         <div><div class="fig-l">Available to borrow</div><div class="fig-n">${money(avail)}</div></div>
-        <div><div class="fig-l">Interest so far</div><div class="fig-n" style="color:var(--mintInk)">${money(s.interestSoFar)}</div></div>
+        <div><div class="fig-l">Interest in this balance</div><div class="fig-n" style="color:var(--mintInk)">${money(s.unpaidInterest)}</div></div>
       </div>
       <div class="bar" id="bar" role="img" aria-label="Limit used"></div>
       <div class="legend"><span><i style="background:var(--ink)"></i>Borrowed ${money(borrowedPart)}</span><span><i style="background:var(--mint)"></i>Interest not yet paid off ${money(interestPart)}</span><span><i style="background:var(--panel);border:1px solid var(--line)"></i>Available ${money(avail)}</span>${s.balance > t.limit ? `<span style="color:var(--red)"><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>Past the limit ${money(s.balance - t.limit)}</span>` : ''}</div>
