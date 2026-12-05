@@ -1,0 +1,10 @@
+#!/bin/sh
+# Compiles the card model, runs its tests, then checks the game's engine prints exactly the same rows for the shared scenario.
+set -e
+cd "$(dirname "$0")/.."
+FILES="card.ml rules.ml invariants.ml"
+B=$(mktemp -d)
+cp $FILES tests/test_card.ml tests/scenario.ml "$B"/
+(cd "$B" && ocamlc -o test_card $FILES test_card.ml && ./test_card && ocamlc -o scenario $FILES scenario.ml && ./scenario > model.txt)
+node ../game/scenario.js > "$B/game.txt"
+if diff -q "$B/model.txt" "$B/game.txt" > /dev/null; then echo "scenario: game engine matches the model ($(wc -l < "$B/model.txt") lines)"; else echo "FAIL game differs from model:"; diff "$B/model.txt" "$B/game.txt" | head; exit 1; fi
