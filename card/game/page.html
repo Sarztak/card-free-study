@@ -10,7 +10,7 @@
    TYPE Space Grotesk 700 for figures and titles + Inter
    LAYOUT laptop: figures and bar left, actions right, rows full width below; phone: stacked */
 /* Light only, whatever the system or viewer theme (user's choice). */
-:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--bg:#ffffff;--ink:#0b0b0b;--sub:#5b5b5b;--line:#e3e3e3;--mint:#b8f5d0;--mintInk:#0f6b3a;--red:#c4122f;--panel:#f6f6f6}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--bg:#f6f1e6;--ink:#1d1a14;--sub:#6a6355;--line:#e2d9c6;--mint:#b8f5d0;--mintInk:#0f6b3a;--red:#c4122f;--panel:#efe8d9;--card:#fffcf5}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
@@ -46,16 +46,8 @@ button.go{background:var(--ink);color:var(--bg)}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input[type=date]:focus-visible,input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 input[type=date]:focus{outline:none;border-color:var(--ink)}
-.stepper{display:inline-flex;align-items:center;border:1px solid var(--sub);border-radius:6px;overflow:hidden}
-.stepper button{border:0;border-radius:0;min-width:44px;min-height:42px;padding:0;font-size:20px;background:var(--bg)}
-.stepper output{min-width:4.2em;text-align:center;font-variant-numeric:tabular-nums}
-.stepper button:disabled{opacity:.3}
 .money input:focus,.money input:focus-visible{outline:none}
 .money:focus-within{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-.day{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end}
-.day .money input{width:3em}
-.chk{display:inline-flex;gap:6px;align-items:center;font-size:15px;white-space:nowrap}
-.chk input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
 .msg{min-height:1.5em;font-size:14px;margin:4px 0 14px}
 .msg.err{color:var(--red)}
 .time{border-top:1px solid var(--line);padding-top:14px}
@@ -65,12 +57,32 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white
 th{position:sticky;top:0;background:var(--bg);font-weight:600;color:var(--sub);font-size:14px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.int td{color:var(--mintInk)}
-.start{max-width:560px}
-.start .f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.opts{display:flex;flex-direction:column;gap:2px;align-items:stretch}
-.opt{display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:36px;cursor:pointer;font-size:15px}
-.opt input{width:20px;height:20px;margin:0;accent-color:var(--ink)}
-.start select,.start input[type=date]{font:16px Inter,sans-serif;height:42px;padding:0 8px;border:1px solid var(--sub);border-radius:6px;background:var(--bg);color:var(--ink)}
+.start{max-width:880px}
+.form{display:grid;gap:16px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px 18px}
+.card h2{font-size:17px;margin-bottom:12px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px 20px}
+.lab{display:block;font-size:14px;color:var(--sub);margin-bottom:6px}
+.hint{font-size:13px;color:var(--sub);margin-top:4px}
+.fld .money{display:flex;width:100%}
+.fld .money input{flex:1;width:auto}
+.dd{position:relative}
+.dd-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid var(--sub);border-radius:6px;background:var(--card);font:400 16px Inter,sans-serif;text-align:left}
+.dd-btn[aria-expanded=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.pop{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:100%;max-height:280px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 28px rgba(40,30,10,.16);list-style:none;margin:0;padding:4px}
+.pop li{padding:9px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.pop li:hover{background:var(--panel)}
+.pop li[aria-selected=true]{font-weight:600;background:var(--panel)}
+.cal{width:280px;padding:10px}
+.cal-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cal-h button,.cal-g button{min-height:34px;min-width:34px;padding:0;border:0;background:transparent;font:15px Inter,sans-serif}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal-g i{font-style:normal;font-size:12px;color:var(--sub);padding:4px 0}
+.cal-g button:hover{background:var(--panel)}
+.cal-g button.on{background:var(--ink);color:var(--card)}
+.preview{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:16px 0}
+.money{background:var(--card)}
 .terms{font-size:14px;color:var(--sub)}
 .period{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px;margin:0 0 12px}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
@@ -93,15 +105,6 @@ const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const fmt = (n) => { const [y, m, d] = E.ymd(n); return `${WD[new Date(n * 86400000).getUTCDay()]}, ${MON[m - 1]} ${d}, ${y}`; };
 const short = (n) => { const [, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}`; };
 const shortY = (n) => { const [y, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}, ${y}`; };
-// A choice: plain rows, each with a circle on the right (no dropdowns).
-const radios = (name, opts, sel) => `<span class="opts" role="radiogroup">${opts.map(([v, label]) => `<label class="opt"><span>${label}</span><input type="radio" name="${name}" value="${v}"${String(sel) === v ? ' checked' : ''}></label>`).join('')}</span>`;
-const picked = (name) => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
-// A day of the month: a number from 1 to 28, or the last day of the month (29-31 don't exist in every month).
-// A stepper (- day +) that can only show 1 to 28, so no other value can be entered.
-const dayField = (id, sel) => { const n = sel === 'last' ? 28 : Math.min(28, Math.max(1, Number(sel) || 1)), off = sel === 'last' ? ' disabled' : '';
-  return `<span class="day"><span class="stepper"><button type="button" class="step" data-for="${id}" data-d="-1" aria-label="Earlier day"${off}>−</button><output id="${id}" data-n="${n}">day ${n}</output><button type="button" class="step" data-for="${id}" data-d="1" aria-label="Later day"${off}>+</button></span><label class="chk"><input type="checkbox" id="${id}-last"${sel === 'last' ? ' checked' : ''}>Last day of the month</label></span>`; };
-const dayValue = (id) => $(id + '-last').checked ? 'last' : $(id).dataset.n;
-const dayOk = (v) => v === 'last' || /^([1-9]|1[0-9]|2[0-8])$/.test(v);
 const WHAT = { borrowed: 'Purchase', paid: 'Payment, thank you', interest: 'Interest charge' };
 const WHY = { amount_not_above_zero: 'Enter an amount above $0.', over_available: (l) => `Only ${money(l)} is available to borrow.`, over_credit_cap: (l) => `This card holds a credit of at most ${money(G.terms.creditCap)}, so you can pay up to ${money(l)} now.` };
 
@@ -127,63 +130,101 @@ function problemText(p) {
 
 function setup() {
   const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '' };
+  const DAYS = [...Array(28)].map((_, i) => [String(i + 1), `${i + 1}${ordinal(i + 1)}`]).concat([['last', 'Last day of the month']]);
   $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
     <p class="sub">A limit, one yearly rate, interest every day, charged once a month on the statement. There's a due date, but no minimum payment yet, so nothing happens if it passes.</p>
-    <div class="f"><label for="f-limit">Credit limit</label><span class="money">$<input id="f-limit" inputmode="decimal" value="${esc(s.limit)}"></span></div>
-    <div class="f"><label for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span></div>
-    <div class="f"><span>Days in the year the bank uses</span>${radios('f-basis', [['360', '360 (default)'], ['365', '365']], s.basis)}</div>
-    <div class="f"><span>Interest on interest</span>${radios('f-comp', [['daily', 'Compounded daily (default)'], ['none', 'Not compounded']], s.comp)}</div>
-    <div class="f"><span>Payment due on</span>${dayField('f-due', s.due)}</div>
-    <div class="f"><span>Statement closes</span>${radios('f-rule', [['before', 'Days before the due date (default)'], ['fixed', 'On a fixed day each month']], s.rule)}</div>
-    <div class="f" id="row-gap"><label for="f-gap">Days from statement to due date (21 or more)</label><span class="money"><input id="f-gap" inputmode="numeric" value="${esc(s.gap)}">days</span></div>
-    <div class="f" id="row-sday"><span>Statement closes on</span>${dayField('f-sday', s.sday)}</div>
-    <div class="f"><label for="f-minint">Minimum interest charge (when any interest is charged)</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span></div>
-    <div class="f"><label for="f-cap">Largest credit the card holds (empty = no cap)</label><span class="money">$<input id="f-cap" inputmode="decimal" value="${esc(s.cap || '')}"></span></div>
-    <div class="f"><label for="f-balance">Already owed on the opening day (a minus amount is a credit)</label><span class="money">$<input id="f-balance" inputmode="decimal" value="${esc(s.balance)}"></span></div>
-    <div class="f"><label for="f-date">Card opens on</label><input id="f-date" type="date" value="${esc(s.date)}"></div>
-    <p class="msg" id="f-preview"></p>
+    <div class="form">
+    <section class="card"><h2>Borrowing and interest</h2><div class="fields">
+      <div class="fld"><label class="lab" for="f-limit">Credit limit</label><span class="money">$<input id="f-limit" inputmode="decimal" value="${esc(s.limit)}"></span></div>
+      <div class="fld"><label class="lab" for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span></div>
+      <div class="fld"><span class="lab">Days in the year the bank uses</span>${dropdown('f-basis', [['360', '360 (default)'], ['365', '365']], s.basis)}</div>
+      <div class="fld"><span class="lab">Interest on interest</span>${dropdown('f-comp', [['daily', 'Compounded daily (default)'], ['none', 'Not compounded']], s.comp)}</div>
+      <div class="fld"><label class="lab" for="f-minint">Minimum interest charge</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span><div class="hint">When any interest is charged.</div></div>
+    </div></section>
+    <section class="card"><h2>Dates</h2><div class="fields">
+      <div class="fld"><span class="lab">Card opens on</span>${datePicker('f-date', s.date)}</div>
+      <div class="fld"><span class="lab">Payment due on</span>${dropdown('f-due', DAYS, String(s.due))}</div>
+      <div class="fld"><span class="lab">Statement closes</span>${dropdown('f-rule', [['before', 'Days before the due date (default)'], ['fixed', 'On a fixed day each month']], s.rule)}</div>
+      <div class="fld" id="row-gap"><label class="lab" for="f-gap">Days from statement to due date</label><span class="money"><input id="f-gap" inputmode="numeric" value="${esc(s.gap)}">days</span><div class="hint">21 or more (Regulation Z).</div></div>
+      <div class="fld" id="row-sday"><span class="lab">Statement closes on</span>${dropdown('f-sday', DAYS, String(s.sday))}</div>
+    </div></section>
+    <section class="card"><h2>Starting point</h2><div class="fields">
+      <div class="fld"><label class="lab" for="f-balance">Already owed on the opening day</label><span class="money">$<input id="f-balance" inputmode="decimal" value="${esc(s.balance)}"></span><div class="hint">A minus amount is a credit.</div></div>
+      <div class="fld"><label class="lab" for="f-cap">Largest credit the card holds</label><span class="money">$<input id="f-cap" inputmode="decimal" value="${esc(s.cap || '')}"></span><div class="hint">Empty means no cap.</div></div>
+    </div></section>
+    </div>
+    <p class="msg preview" id="f-preview"></p>
     <div class="act"><button class="go" id="begin">Open this card</button>${G && G.terms ? '<button id="back">Back to my card</button>' : ''}</div></div>`;
-  const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: picked('f-basis'), comp: picked('f-comp'), due: dayValue('f-due'),
-    rule: picked('f-rule'), gap: $('f-gap').value, sday: dayValue('f-sday'), date: $('f-date').value || todayISO(), balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value });
+  const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').dataset.value, comp: $('f-comp').dataset.value,
+    due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
+    date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
-    const out = $('f-preview');
-    if (!dayOk(r.due) || (r.rule === 'fixed' && !dayOk(r.sday))) { out.className = 'msg err'; out.textContent = 'Pick a day from 1 to 28, or tick the last day of the month.'; return null; }
-    const t = readTerms(r);
+    const t = readTerms(r), out = $('f-preview');
     if (t.problems) {
       const general = t.problems.map(problemText).filter(Boolean);
       const months = t.problems.filter((p) => p.kind === 'due_under_21');
-      out.className = 'msg err';
       const shortest = Math.min(...months.map((p) => p.days));
+      out.className = 'msg preview err';
       out.textContent = general.length ? general[0] : `Too close: the due date is only ${shortest} days after the statement in ${months.length === 12 ? 'every month' : months.map((p) => MON[p.month - 1]).join(', ')}. It must be at least 21 days after the statement every month (Regulation Z).`;
       return null;
     }
     const open = fromISO(r.date); let c = E.nextCloseAfter(t.terms, open); const list = [];
     for (let i = 0; i < 3; i++) { list.push(`${short(c)} (due ${short(E.dueAfterClose(t.terms, c))}, ${E.dueAfterClose(t.terms, c) - c} days)`); c = E.nextCloseAfter(t.terms, c); }
-    out.className = 'msg'; out.textContent = `Statements: ${list.join(' · ')} …`;
+    out.className = 'msg preview'; out.textContent = `First statements: ${list.join(' · ')} …`;
     return t;
   };
-  for (const id of ['f-limit', 'f-rate', 'f-gap', 'f-date', 'f-minint', 'f-cap']) $(id).addEventListener('input', preview);
-  for (const el of document.querySelectorAll('.opts input')) el.addEventListener('change', preview);
-  for (const id of ['f-due', 'f-sday']) $(id + '-last').addEventListener('change', () => {
-    for (const b of document.querySelectorAll(`.step[data-for="${id}"]`)) b.disabled = $(id + '-last').checked;
-    $(id).style.opacity = $(id + '-last').checked ? .35 : 1; preview(); });
-  for (const b of document.querySelectorAll('.step')) b.addEventListener('click', () => {
-    const o = $(b.dataset.for), n = Math.min(28, Math.max(1, Number(o.dataset.n) + Number(b.dataset.d)));
-    o.dataset.n = n; o.textContent = `day ${n}`; preview(); });
+  for (const id of ['f-limit', 'f-rate', 'f-gap', 'f-minint', 'f-cap', 'f-balance']) $(id).addEventListener('input', preview);
+  wirePickers(preview);
   preview();
   $('begin').onclick = () => {
     const r = raw(), t = preview();
     if (!t) return;
-    if (isNaN(cents(r.balance))) { $('f-preview').className = 'msg err'; $('f-preview').textContent = 'Enter what is already owed as an amount.'; return; }
+    if (isNaN(cents(r.balance))) { $('f-preview').className = 'msg preview err'; $('f-preview').textContent = 'Enter what is already owed as an amount.'; return; }
     const o = E.openCard(t.terms, fromISO(r.date), cents(r.balance));
-    if (o.problems) { $('f-preview').className = 'msg err'; $('f-preview').textContent = `The card can't start with a credit above ${money(t.terms.creditCap)}.`; return; }
+    if (o.problems) { $('f-preview').className = 'msg preview err'; $('f-preview').textContent = `The card can't start with a credit above ${money(t.terms.creditCap)}.`; return; }
     const st = o.state;
     G = { setup: r, terms: t.terms, state: st, rows: [], path: [{ day: st.today, balance: st.balance }], history: [] };
     note = { text: 'Card opened. Buy something, pay, or let days pass.', err: false };
     play();
   };
   if ($('back')) $('back').onclick = play;
+}
+
+// A dropdown drawn by the page itself (button + list), so it opens the same way everywhere.
+const CHEV = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const dropdown = (id, opts, sel) => { const cur = opts.find(([v]) => v === sel) || opts[0];
+  return `<div class="dd" id="${id}" data-value="${cur[0]}"><button type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false"><span>${cur[1]}</span>${CHEV}</button>
+    <ul class="pop" role="listbox" hidden>${opts.map(([v, l]) => `<li role="option" data-v="${v}" aria-selected="${v === cur[0]}">${l}</li>`).join('')}</ul></div>`; };
+// A date picker drawn by the page: a button with the date, and a month calendar under it.
+const datePicker = (id, iso) => `<div class="dd dp" id="${id}" data-value="${iso}"><button type="button" class="dd-btn" aria-haspopup="dialog" aria-expanded="false"><span>${shortY(fromISO(iso))}</span>${CHEV}</button><div class="pop cal" hidden></div></div>`;
+function drawCal(el, y, m) {
+  const sel = el.dataset.value, first = E.dayNum(y, m, 1), lead = new Date(first * 86400000).getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = [...Array(lead)].map(() => '<span></span>').concat([...Array(n)].map((_, i) => { const iso = E.iso(first + i);
+    return `<button type="button" data-iso="${iso}" class="${iso === sel ? 'on' : ''}">${i + 1}</button>`; })).join('');
+  const pop = el.querySelector('.cal');
+  pop.innerHTML = `<div class="cal-h"><button type="button" data-m="-1" aria-label="Previous month">‹</button><b>${MON[m - 1]} ${y}</b><button type="button" data-m="1" aria-label="Next month">›</button></div>
+    <div class="cal-g">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<i>${d}</i>`).join('')}${cells}</div>`;
+  pop.dataset.y = y; pop.dataset.m = m;
+}
+function closePops(except) { for (const d of document.querySelectorAll('.dd')) if (d !== except) { d.querySelector('.pop').hidden = true; d.querySelector('.dd-btn').setAttribute('aria-expanded', 'false'); } }
+function wirePickers(onChange) {
+  for (const d of document.querySelectorAll('.dd')) {
+    const btn = d.querySelector('.dd-btn'), pop = d.querySelector('.pop');
+    btn.addEventListener('click', (e) => { e.stopPropagation(); const open = pop.hidden; closePops(d);
+      if (open && d.classList.contains('dp')) { const [y, m] = d.dataset.value.split('-').map(Number); drawCal(d, y, m); }
+      pop.hidden = !open; btn.setAttribute('aria-expanded', String(open)); });
+    pop.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const li = e.target.closest('li'), day = e.target.closest('[data-iso]'), mv = e.target.closest('[data-m]');
+      if (li) { d.dataset.value = li.dataset.v; btn.firstElementChild.textContent = li.textContent;
+        for (const o of pop.querySelectorAll('li')) o.setAttribute('aria-selected', String(o === li)); closePops(); onChange(); }
+      else if (day) { d.dataset.value = day.dataset.iso; btn.firstElementChild.textContent = shortY(fromISO(day.dataset.iso)); closePops(); onChange(); }
+      else if (mv) { let y = Number(pop.dataset.y), m = Number(pop.dataset.m) + Number(mv.dataset.m); if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } drawCal(d, y, m); }
+    });
+  }
+  document.addEventListener('click', () => closePops());
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePops(); });
 }
 
 function snapshot() { G.history.push(JSON.stringify({ state: G.state, rows: G.rows, path: G.path })); if (G.history.length > 200) G.history.shift(); }
