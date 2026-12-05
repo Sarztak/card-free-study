@@ -20,8 +20,8 @@ h1{font-size:clamp(28px,4vw,40px)}
 h2{font-size:20px;margin-bottom:10px}
 .sub{color:var(--sub);font-size:14px}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:18px}
-.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px}
-@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px 32px}
+.info{margin-top:24px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:16px;margin-bottom:18px}
 .fig-l{font-size:14px;color:var(--sub)}
 .fig-n{font-size:clamp(26px,3.4vw,36px);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -50,7 +50,7 @@ input[type=date]:focus{outline:none;border-color:var(--ink)}
 .money:focus-within{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .msg{min-height:1.5em;font-size:14px;margin:4px 0 14px}
 .msg.err{color:var(--red)}
-.time{border-top:1px solid var(--line);padding-top:14px}
+.time{min-width:0}
 .scroll{overflow-x:auto;max-height:520px;overflow-y:auto;border-top:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -254,7 +254,19 @@ function play() {
   $('app').innerHTML = `<div class="band">
     <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${t.rate}% a year ÷ ${t.dayBasis} = ${(E.dailyRate(t) * 100).toFixed(5)}% a day · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)}${t.minimumInterest ? ` · minimum interest ${money(t.minimumInterest)}` : ''}${t.creditCap === null ? '' : ` · credit cap ${money(t.creditCap)}`} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
       <div class="act" style="margin:0"><button id="undo" ${G.history.length ? '' : 'disabled'}>Undo</button><button id="new">New card</button></div></div>
-    <div class="grid"><div>
+    <div class="panel"><div class="controls">
+      <div>
+      <h2>Today</h2>
+      <div class="act"><label for="amt-buy">Buy</label><span class="money">$<input id="amt-buy" inputmode="decimal" value="50.00"></span><button class="go" id="buy">Buy</button></div>
+      <div class="act"><label for="amt-pay">Pay</label><span class="money">$<input id="amt-pay" inputmode="decimal" value="${(Math.max(0, Math.min(s.balance, 10000)) / 100).toFixed(2)}"></span><button id="pay">Pay</button><button id="payall" ${s.balance > 0 ? '' : 'disabled'}>Pay all ${money(Math.max(0, s.balance))}</button></div>
+      <p class="sub" style="margin:0 0 4px">You can pay more than you owe; the extra stays on the card as a credit${t.creditCap === null ? '' : `, up to ${money(t.creditCap)}`}.</p>
+      </div>
+      <div class="time"><h2>Time</h2><p class="sub" style="margin:0 0 10px">The statement closes at the end of ${short(s.nextClose)}.</p>
+        <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="dst">To the statement</button><button id="d365">+1 year</button></div></div>
+    </div>
+      <p style="margin:10px 0 0" class="msg ${note.err ? 'err' : ''}" id="msg">${esc(note.text)}</p>
+    </div>
+    <div class="info">
       <div class="figs">
         ${credit ? `<div><div class="fig-l">Credit on the card</div><div class="fig-n">${money(credit)}</div></div>` : `<div><div class="fig-l">Balance (what you owe)</div><div class="fig-n">${money(s.balance)}</div></div>`}
         <div><div class="fig-l">Available to borrow</div><div class="fig-n">${money(avail)}</div></div>
@@ -266,15 +278,6 @@ function play() {
       <p class="sub" style="margin:8px 0 0">Interest is worked out every day${t.compounding === 'daily' ? ' (on the balance plus the interest built up so far)' : ''} and charged once, on the statement. ${credit ? 'A credit earns no interest; new purchases use it up first. ' : ''}Paying the whole balance mid-period still leaves the interest built up so far to be charged.</p>
       <div class="chart" id="chart"></div>
     </div>
-    <div class="panel">
-      <h2>Today</h2>
-      <div class="act"><label for="amt-buy">Buy</label><span class="money">$<input id="amt-buy" inputmode="decimal" value="50.00"></span><button class="go" id="buy">Buy</button></div>
-      <div class="act"><label for="amt-pay">Pay</label><span class="money">$<input id="amt-pay" inputmode="decimal" value="${(Math.max(0, Math.min(s.balance, 10000)) / 100).toFixed(2)}"></span><button id="pay">Pay</button><button id="payall" ${s.balance > 0 ? '' : 'disabled'}>Pay all ${money(Math.max(0, s.balance))}</button></div>
-      <p class="sub" style="margin:0 0 4px">You can pay more than you owe; the extra stays on the card as a credit${t.creditCap === null ? '' : `, up to ${money(t.creditCap)}`}.</p>
-      <p class="msg ${note.err ? 'err' : ''}" id="msg">${esc(note.text)}</p>
-      <div class="time"><h2>Time</h2><p class="sub" style="margin:0 0 10px">The statement closes at the end of ${short(s.nextClose)}.</p>
-        <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="dst">To the statement</button><button id="d365">+1 year</button></div></div>
-    </div></div>
   </div>
   <div class="band" style="padding-top:0"><h2>Statements</h2>
     <div class="scroll" style="max-height:340px"><table><thead><tr><th>Period</th><th class="n">Opening</th><th class="n">Purchases</th><th class="n">Payments</th><th class="n">Interest</th><th class="n">Closing</th><th>Due</th></tr></thead><tbody>
