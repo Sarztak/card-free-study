@@ -11,14 +11,12 @@
     if (!DAYS[dayBasis]) problems.push('day_basis');
     return problems.length ? { problems } : { terms: { limit, rate, dayBasis, compounding } };
   }
-  function start(balance) {
-    return balance < 0 ? { problems: ['starting_balance_below_zero'] }
-      : { state: { day: 0, balance, unpaidInterest: 0, carry: 0, interestSoFar: 0 } };
-  }
+  // A negative starting balance is a credit already on the card.
+  const start = (balance) => ({ state: { day: 0, balance, unpaidInterest: 0, carry: 0, interestSoFar: 0 } });
 
   const available = (t, s) => Math.max(0, t.limit - s.balance);
-  const payable = (s) => s.balance;
-  const interestBase = (t, s) => t.compounding === 'daily' ? s.balance : s.balance - s.unpaidInterest;
+  // A credit (balance below zero) earns no interest and adds to what can be borrowed.
+  const interestBase = (t, s) => Math.max(0, t.compounding === 'daily' ? s.balance : s.balance - s.unpaidInterest);
   const dailyRate = (t) => t.rate / 100 / t.dayBasis;
 
   function borrow(t, s, a) {
@@ -29,7 +27,6 @@
   }
   function pay(s, a) {
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
-    if (a > payable(s)) return { refused: 'over_owed', limit: payable(s) };
     const n = { ...s, balance: s.balance - a, unpaidInterest: Math.max(0, s.unpaidInterest - a) };
     return { state: n, row: { day: s.day, what: 'paid', amount: a, balanceAfter: n.balance } };
   }
@@ -54,6 +51,6 @@
     return { state: e.state, rows, refused };
   }
 
-  const api = { makeTerms, start, available, payable, borrow, pay, endOfDay, runDay, dailyRate };
+  const api = { makeTerms, start, available, borrow, pay, endOfDay, runDay, dailyRate };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);

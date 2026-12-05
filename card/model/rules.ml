@@ -5,16 +5,15 @@
 
 open Card
 
-(* What can still be borrowed. Never below zero, even when interest has pushed the balance past the limit. *)
+(* What can still be borrowed: the limit minus the balance. Never below zero, even when interest has pushed the balance
+   past the limit. With a credit (balance below zero) it is the limit plus the credit; the limit itself doesn't change. *)
 let available (t : terms) (s : state) = max 0 (t.Terms.limit - s.balance)
 
-(* The most that can be paid: everything owed. Paying more isn't allowed at level 0 (no credit balance). *)
-let payable (s : state) = s.balance
-
-(* The balance interest is worked out on. With compounding, all of it; without, the part that isn't unpaid interest. *)
-let interest_base (t : terms) (s : state) = match t.Terms.compounding with
+(* The balance interest is worked out on. With compounding, all that is owed; without, the part that isn't unpaid interest.
+   Never below zero: a credit earns no interest. *)
+let interest_base (t : terms) (s : state) = max 0 (match t.Terms.compounding with
   | Compounded_daily -> s.balance
-  | Not_compounded -> s.balance - s.unpaid_interest
+  | Not_compounded -> s.balance - s.unpaid_interest)
 
 (* The daily rate: the yearly rate divided by the issuer's days in the year. *)
 let daily_rate (t : terms) = t.Terms.rate /. 100. /. float_of_int (days_in_year t.Terms.day_basis)
@@ -22,7 +21,6 @@ let daily_rate (t : terms) = t.Terms.rate /. 100. /. float_of_int (days_in_year 
 type refusal =
   | Amount_not_above_zero
   | Over_available of money            (* what could have been borrowed *)
-  | Over_owed of money                 (* what could have been paid *)
 
 (* Borrow: allowed up to what is available. Interest may take the balance past the limit, borrowing may not. *)
 let borrow (t : terms) (s : state) a =
@@ -31,12 +29,13 @@ let borrow (t : terms) (s : state) a =
   else let s' = { s with balance = s.balance + a } in
     Ok (s', { on_day = s.day; what = Borrowed; amount = a; balance_after = s'.balance })
 
-(* Pay: allowed up to what is owed. The payment clears unpaid interest first, then borrowed money. With compounding the
-   order changes nothing. Without compounding it matters; the real-world order is not yet confirmed (DEFAULTS.md). Every cent paid
-   frees the same amount of limit (interest used the limit too). *)
+(* Pay: any amount above zero. Paying more than is owed leaves a credit (balance below zero); there is no legal cap
+   (12 CFR 1026.11 expects such payments to be credited to the account). The payment clears unpaid interest first, then
+   borrowed money. With compounding the order changes nothing. Without compounding it matters; no rule sets it, and
+   clearing borrowed money first would leave the interest owed for ever at no cost, so the simulation clears interest first
+   (DEFAULTS.md). Every cent paid frees the same amount of limit (interest used the limit too). *)
 let pay (s : state) a =
   if a <= 0 then Error Amount_not_above_zero
-  else if a > payable s then Error (Over_owed (payable s))
   else let s' = { s with balance = s.balance - a; unpaid_interest = max 0 (s.unpaid_interest - a) } in
     Ok (s', { on_day = s.day; what = Paid; amount = a; balance_after = s'.balance })
 

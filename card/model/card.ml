@@ -23,7 +23,6 @@ type compounding = Compounded_daily | Not_compounded
 type problem =
   | Limit_not_above_zero                (* a card with nothing to borrow isn't a credit card *)
   | Rate_below_zero                     (* no upper limit: there is no general federal cap (CRS IF12861, Mar 2026) *)
-  | Starting_balance_below_zero
 
 (* The card's terms: fixed when the card is opened. *)
 module Terms : sig
@@ -39,15 +38,17 @@ type terms = Terms.t
 
 (* What is true at the start of a day.
    balance          what is owed, interest already added included. Can be above the limit (interest can push it there).
+                    Below zero is a credit: money the card holds for the person (12 CFR 1026.11: paying more than is owed
+                    creates a credit balance, which the creditor must credit to the account). A credit earns no interest.
    unpaid_interest  the part of the balance that is interest not yet paid off. Only matters without compounding,
-                    where it earns no interest. 0 <= unpaid_interest <= balance.
+                    where it earns no interest. 0 <= unpaid_interest <= the balance owed (0 when in credit).
    carry            interest worked out but smaller than a cent, kept for the next day so nothing is lost. 0 <= carry < 1 (cents).
    interest_so_far  all interest added since the start, for showing. *)
 type state = { day : int; balance : money; unpaid_interest : money; carry : float; interest_so_far : money }
 
-(* The starting point: day 0 and what is already owed (all of it treated as borrowed money, none as unpaid interest). *)
-let start ~balance = if balance < 0 then Error [ Starting_balance_below_zero ]
-  else Ok { day = 0; balance; unpaid_interest = 0; carry = 0.; interest_so_far = 0 }
+(* The starting point: day 0 and what is already owed (all of it treated as borrowed money, none as unpaid interest).
+   A negative starting balance is a credit already on the card. *)
+let start ~balance = { day = 0; balance; unpaid_interest = 0; carry = 0.; interest_so_far = 0 }
 
 (* What a person can do. *)
 type action = Borrow of money | Pay of money

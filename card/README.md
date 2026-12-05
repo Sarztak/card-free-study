@@ -17,7 +17,7 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 ## Levels
 | Level | Adds | Status |
 |---|---|---|
-| 0 | A limit, one yearly rate, interest every day (compounded, using the limit), borrow up to the limit, pay up to the balance | **Built** |
+| 0 | A limit, one yearly rate, interest every day (compounded, using the limit), borrow up to what's available, pay any amount (extra stays as a credit) | **Built** |
 | 1 | The monthly rhythm: statement, minimum, due date, late fee, penalty rate after 60 days late, charge-off | — |
 | 2 | Grace period | — |
 | 3 | Different kinds of balance on one card (purchases, cash advances, balance transfers) and where a payment goes | — |
@@ -25,7 +25,7 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 
 ## Level 0 in words
 - **Terms:** limit (more than $0), rate (0 % or more, no cap), day basis (360 or 365), compounding (daily or not).
-- **State:** day, balance (interest included), the part of it that is unpaid interest, interest below a cent carried, interest so far.
-- **Actions:** borrow an amount (up to what's available), pay an amount (up to the balance).
+- **State:** day, balance (interest included; below zero is a credit), the part of it that is unpaid interest, interest below a cent carried, interest so far.
+- **Actions:** borrow an amount (up to what's available: the limit minus the balance, so a credit adds to it), pay any amount (more than owed leaves a credit, 12 CFR 1026.11).
 - **Each day:** the actions in order, then interest = base × rate ÷ day basis; whole cents are added to the balance as a row.
-- **Consequences:** interest uses the limit, so paying it frees limit. Interest can push the balance past the limit; borrowing can't. Nothing makes the person pay: that's level 1.
+- **Consequences:** interest uses the limit, so paying it frees limit. Interest can push the balance past the limit; borrowing can't. A credit earns no interest. Nothing makes the person pay: that's level 1.
