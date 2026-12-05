@@ -2,7 +2,7 @@
 # Compiles the card model, runs its tests, then checks the game's engine prints exactly the same rows for the shared scenario.
 set -e
 cd "$(dirname "$0")/.."
-FILES="card.ml rules.ml invariants.ml"
+FILES="calendar.ml card.ml rules.ml invariants.ml"
 B=$(mktemp -d)
 cp $FILES tests/test_card.ml tests/scenario.ml "$B"/
 (cd "$B" && ocamlc -o test_card $FILES test_card.ml && ./test_card && ocamlc -o scenario $FILES scenario.ml && ./scenario > model.txt)
