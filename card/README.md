@@ -5,9 +5,9 @@ One engine for every card that lends money, built one level of rules at a time. 
 | Folder / file | What it is |
 |---|---|
 | `model/calendar.ml` | Months, dates, day-of-month rules (copied from the Money Life world model, without holidays) |
-| `model/card.ml` | What exists: terms, state, actions, rows, and the makers that refuse invalid values |
+| `model/card.ml` | What exists: terms, statement, state, row, each a private type built only through its maker, which refuses invalid values |
 | `model/rules.ml` | How things happen: one small function per rule |
-| `model/invariants.ml` | What must always hold, as identities |
+| `model/invariants.ml` | Second check over a whole run: what one value can't show (balance adds up over the rows, statements match the rows and follow on) |
 | `model/tests/` | Tests for each rule, hand-worked examples, invariants on good and broken data, and a shared scenario |
 | `DEFAULTS.md` | Which value to assume when the real one isn't known, and why |
 | `game/engine.js` | The same rules in JavaScript for the game; checked against the model by the shared scenario |
