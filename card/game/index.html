@@ -12,6 +12,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--sub:light-dark(#5b5b5b,#a8a8a8);--line:light-dark(#e3e3e3,#2a2a2a);--mint:light-dark(#b8f5d0,#2f8f5b);--mintInk:light-dark(#0f6b3a,#b8f5d0);--red:light-dark(#c4122f,#ff6b7f);--panel:light-dark(#f6f6f6,#151515)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
 h1,h2,.fig-n{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
@@ -43,7 +44,13 @@ svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font:13px Inter,sa
 button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
 button.go{background:var(--ink);color:var(--bg)}
 button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mintInk);outline-offset:2px}
+button:focus-visible,select:focus-visible,input[type=date]:focus-visible,input[type=checkbox]:focus-visible{outline:2px solid var(--mintInk);outline-offset:2px}
+.money input:focus,.money input:focus-visible{outline:none}
+.money:focus-within{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.day{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:flex-end}
+.day .money input{width:3em}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:15px;white-space:nowrap}
+.chk input{width:18px;height:18px;margin:0}
 .msg{min-height:1.5em;font-size:14px;margin:4px 0 14px}
 .msg.err{color:var(--red)}
 .time{border-top:1px solid var(--line);padding-top:14px}
@@ -54,7 +61,8 @@ th{position:sticky;top:0;background:var(--bg);font-weight:600;color:var(--sub);f
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.int td{color:var(--mintInk)}
 .start{max-width:560px}
-.start .f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.start .f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.start select{max-width:100%}
 .start select,.start input[type=date]{font:16px Inter,sans-serif;height:42px;padding:0 8px;border:1px solid var(--sub);border-radius:6px;background:var(--bg);color:var(--ink)}
 .terms{font-size:14px;color:var(--sub)}
 .period{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px;margin:0 0 12px}
@@ -197,7 +205,10 @@ const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const fmt = (n) => { const [y, m, d] = E.ymd(n); return `${WD[new Date(n * 86400000).getUTCDay()]}, ${MON[m - 1]} ${d}, ${y}`; };
 const short = (n) => { const [, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}`; };
 const shortY = (n) => { const [y, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}, ${y}`; };
-const dayOpts = (sel, withLast) => [...Array(28)].map((_, i) => `<option value="${i + 1}"${String(sel) === String(i + 1) ? ' selected' : ''}>${i + 1}</option>`).join('') + (withLast ? `<option value="last"${sel === 'last' ? ' selected' : ''}>Last day of the month</option>` : '');
+// A day of the month: a number from 1 to 28, or the last day of the month (29-31 don't exist in every month).
+const dayField = (id, sel) => `<span class="day"><span class="money">day <input id="${id}" inputmode="numeric" value="${sel === 'last' ? '' : esc(sel)}"${sel === 'last' ? ' disabled' : ''}></span><label class="chk"><input type="checkbox" id="${id}-last"${sel === 'last' ? ' checked' : ''}>Last day of the month</label></span>`;
+const dayValue = (id) => $(id + '-last').checked ? 'last' : $(id).value.trim();
+const dayOk = (v) => v === 'last' || /^([1-9]|1[0-9]|2[0-8])$/.test(v);
 const WHAT = { borrowed: 'Purchase', paid: 'Payment, thank you', interest: 'Interest charge' };
 const WHY = { amount_not_above_zero: 'Enter an amount above $0.', over_available: (l) => `Only ${money(l)} is available to borrow.`, over_credit_cap: (l) => `This card holds a credit of at most ${money(G.terms.creditCap)}, so you can pay up to ${money(l)} now.` };
 
@@ -229,21 +240,23 @@ function setup() {
     <div class="f"><label for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span></div>
     <div class="f"><label for="f-basis">Days in the year the bank uses</label><select id="f-basis"><option value="360"${s.basis === '360' ? ' selected' : ''}>360 (default)</option><option value="365"${s.basis === '365' ? ' selected' : ''}>365</option></select></div>
     <div class="f"><label for="f-comp">Interest on interest</label><select id="f-comp"><option value="daily"${s.comp === 'daily' ? ' selected' : ''}>Compounded daily (default)</option><option value="none"${s.comp === 'none' ? ' selected' : ''}>Not compounded</option></select></div>
-    <div class="f"><label for="f-due">Payment due on</label><select id="f-due">${dayOpts(s.due, true)}</select></div>
-    <div class="f"><label for="f-rule">Statement closes</label><select id="f-rule"><option value="before"${s.rule === 'before' ? ' selected' : ''}>A set number of days before the due date (default)</option><option value="fixed"${s.rule === 'fixed' ? ' selected' : ''}>On a fixed day each month</option></select></div>
+    <div class="f"><label for="f-due">Payment due on (1 to 28, or the last day)</label>${dayField('f-due', s.due)}</div>
+    <div class="f"><label for="f-rule">Statement closes</label><select id="f-rule"><option value="before"${s.rule === 'before' ? ' selected' : ''}>Days before the due date (default)</option><option value="fixed"${s.rule === 'fixed' ? ' selected' : ''}>On a fixed day each month</option></select></div>
     <div class="f" id="row-gap"><label for="f-gap">Days from statement to due date (21 or more)</label><span class="money"><input id="f-gap" inputmode="numeric" value="${esc(s.gap)}">days</span></div>
-    <div class="f" id="row-sday"><label for="f-sday">Statement closes on</label><select id="f-sday">${dayOpts(s.sday, true)}</select></div>
+    <div class="f" id="row-sday"><label for="f-sday">Statement closes on (1 to 28, or the last day)</label>${dayField('f-sday', s.sday)}</div>
     <div class="f"><label for="f-minint">Minimum interest charge (when any interest is charged)</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span></div>
     <div class="f"><label for="f-cap">Largest credit the card holds (empty = no cap)</label><span class="money">$<input id="f-cap" inputmode="decimal" value="${esc(s.cap || '')}"></span></div>
     <div class="f"><label for="f-balance">Already owed on the opening day (a minus amount is a credit)</label><span class="money">$<input id="f-balance" inputmode="decimal" value="${esc(s.balance)}"></span></div>
     <div class="f"><label for="f-date">Card opens on</label><input id="f-date" type="date" value="${esc(s.date)}"></div>
     <p class="msg" id="f-preview"></p>
     <div class="act"><button class="go" id="begin">Open this card</button>${G && G.terms ? '<button id="back">Back to my card</button>' : ''}</div></div>`;
-  const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').value, comp: $('f-comp').value, due: $('f-due').value,
-    rule: $('f-rule').value, gap: $('f-gap').value, sday: $('f-sday').value, date: $('f-date').value || todayISO(), balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value });
+  const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').value, comp: $('f-comp').value, due: dayValue('f-due'),
+    rule: $('f-rule').value, gap: $('f-gap').value, sday: dayValue('f-sday'), date: $('f-date').value || todayISO(), balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
-    const t = readTerms(r), out = $('f-preview');
+    const out = $('f-preview');
+    if (!dayOk(r.due) || (r.rule === 'fixed' && !dayOk(r.sday))) { out.className = 'msg err'; out.textContent = 'Pick a day from 1 to 28, or tick the last day of the month.'; return null; }
+    const t = readTerms(r);
     if (t.problems) {
       const general = t.problems.map(problemText).filter(Boolean);
       const months = t.problems.filter((p) => p.kind === 'due_under_21');
@@ -257,6 +270,7 @@ function setup() {
     return t;
   };
   for (const id of ['f-limit', 'f-rate', 'f-basis', 'f-comp', 'f-due', 'f-rule', 'f-gap', 'f-sday', 'f-date', 'f-minint', 'f-cap']) $(id).addEventListener('input', preview);
+  for (const id of ['f-due', 'f-sday']) $(id + '-last').addEventListener('change', () => { $(id).disabled = $(id + '-last').checked; preview(); });
   preview();
   $('begin').onclick = () => {
     const r = raw(), t = preview();
