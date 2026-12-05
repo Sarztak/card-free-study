@@ -38,6 +38,10 @@
   // Minimum payment rule (card.ml): base 'without' = without this statement's interest; 'whole' = the closing balance.
   const DEFAULT_MINIMUM = { floor: 3500, percent: 1, base: 'without', addInterest: true, rounding: 'up', addOverLimit: false };
   // Times of day are minutes after midnight in the issuer's time zone; the cut-off may not be earlier than 5 p.m.
+  // Time maker (Card.Clock): a time of day is whole minutes from 0:00 to 23:59; anything else is refused.
+  const clockProblems = (m) => Number.isInteger(m) && m >= 0 && m < 24 * 60 ? [] : ['time_outside_the_day'];
+  const makeClock = (hour, minute) => { const m = hour * 60 + minute;
+    return Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? { minutes: m } : { problems: ['time_outside_the_day'] }; };
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
   function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM }) {
     const problems = [];
@@ -52,7 +56,8 @@
     if (creditCap !== null && !(creditCap >= 0)) problems.push({ kind: 'credit_cap_below_zero' });
     if (!(minimum.floor >= 0)) problems.push({ kind: 'minimum_floor_below_zero' });
     if (!(minimum.percent >= 0 && minimum.percent <= 100)) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
-    if (!(cutoff >= FIVE_PM && cutoff < 24 * 60)) problems.push({ kind: 'cutoff_before_5pm' });
+    if (clockProblems(cutoff).length) problems.push({ kind: 'time_outside_the_day' });
+    else if (cutoff < FIVE_PM) problems.push({ kind: 'cutoff_before_5pm' });
     return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff } };
   }
 
@@ -133,6 +138,7 @@
     return { state: n, row: row({ on: s.today, what: 'paid', amount: a, balanceAfter: n.balance }) };
   }
   function pay(t, s, a, at = NOON) {
+    if (clockProblems(at).length) return { refused: 'time_outside_the_day' };   // the model can't even make such a time
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
     const most = payable(t, s);
     if (most !== null && a > most) return { refused: 'over_credit_cap', limit: most };
@@ -172,6 +178,6 @@
     return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };
   }
 
-  const api = { FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);
