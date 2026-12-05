@@ -80,7 +80,7 @@ const short = (n) => { const [, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}`; }
 const shortY = (n) => { const [y, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}, ${y}`; };
 const dayOpts = (sel, withLast) => [...Array(28)].map((_, i) => `<option value="${i + 1}"${String(sel) === String(i + 1) ? ' selected' : ''}>${i + 1}</option>`).join('') + (withLast ? `<option value="last"${sel === 'last' ? ' selected' : ''}>Last day of the month</option>` : '');
 const WHAT = { borrowed: 'Purchase', paid: 'Payment, thank you', interest: 'Interest charge' };
-const WHY = { amount_not_above_zero: 'Enter an amount above $0.', over_available: (l) => `Only ${money(l)} is available to borrow.` };
+const WHY = { amount_not_above_zero: 'Enter an amount above $0.', over_available: (l) => `Only ${money(l)} is available to borrow.`, over_credit_cap: (l) => `This card holds a credit of at most ${money(G.terms.creditCap)}, so you can pay up to ${money(l)} now.` };
 
 let G = null;            // game: { setup, terms, state, rows, path, history }
 let note = { text: '', err: false };
@@ -90,17 +90,20 @@ function start(saved) { if (saved && saved.G) { G = saved.G; play(); } else setu
 function readTerms(raw) {
   const dueDay = raw.due === 'last' ? 'last' : Number(raw.due);
   const statementRule = raw.rule === 'fixed' ? { kind: 'fixed', day: Number(raw.sday) } : { kind: 'before', days: Number(raw.gap) };
-  return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule });
+  const minimumInterest = cents(raw.minint || '0'), creditCap = String(raw.cap || '').trim() === '' ? null : cents(raw.cap);
+  return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule, minimumInterest, creditCap });
 }
 function problemText(p) {
   if (p.kind === 'limit_not_above_zero') return 'The limit must be above $0.';
   if (p.kind === 'rate_below_zero') return 'The rate can be 0% or more.';
   if (p.kind === 'gap_under_21') return 'The statement must close at least 21 days before the due date (Regulation Z).';
+  if (p.kind === 'minimum_interest_below_zero') return 'The minimum interest charge can be $0 or more.';
+  if (p.kind === 'credit_cap_below_zero') return 'The largest credit can be $0 or more, or left empty for no cap.';
   return null;
 }
 
 function setup() {
-  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0' };
+  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '' };
   $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
     <p class="sub">A limit, one yearly rate, interest every day, charged once a month on the statement. There's a due date, but no minimum payment yet, so nothing happens if it passes.</p>
     <div class="f"><label for="f-limit">Credit limit</label><span class="money">$<input id="f-limit" inputmode="decimal" value="${esc(s.limit)}"></span></div>
@@ -111,12 +114,14 @@ function setup() {
     <div class="f"><label for="f-rule">Statement closes</label><select id="f-rule"><option value="before"${s.rule === 'before' ? ' selected' : ''}>A set number of days before the due date (default)</option><option value="fixed"${s.rule === 'fixed' ? ' selected' : ''}>On a fixed day each month</option></select></div>
     <div class="f" id="row-gap"><label for="f-gap">Days from statement to due date (21 or more)</label><span class="money"><input id="f-gap" inputmode="numeric" value="${esc(s.gap)}">days</span></div>
     <div class="f" id="row-sday"><label for="f-sday">Statement closes on</label><select id="f-sday">${dayOpts(s.sday, true)}</select></div>
+    <div class="f"><label for="f-minint">Minimum interest charge (when any interest is charged)</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span></div>
+    <div class="f"><label for="f-cap">Largest credit the card holds (empty = no cap)</label><span class="money">$<input id="f-cap" inputmode="decimal" value="${esc(s.cap || '')}"></span></div>
     <div class="f"><label for="f-balance">Already owed on the opening day (a minus amount is a credit)</label><span class="money">$<input id="f-balance" inputmode="decimal" value="${esc(s.balance)}"></span></div>
     <div class="f"><label for="f-date">Card opens on</label><input id="f-date" type="date" value="${esc(s.date)}"></div>
     <p class="msg" id="f-preview"></p>
     <div class="act"><button class="go" id="begin">Open this card</button>${G && G.terms ? '<button id="back">Back to my card</button>' : ''}</div></div>`;
   const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').value, comp: $('f-comp').value, due: $('f-due').value,
-    rule: $('f-rule').value, gap: $('f-gap').value, sday: $('f-sday').value, date: $('f-date').value || todayISO(), balance: $('f-balance').value || '0' });
+    rule: $('f-rule').value, gap: $('f-gap').value, sday: $('f-sday').value, date: $('f-date').value || todayISO(), balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
     const t = readTerms(r), out = $('f-preview');
@@ -132,13 +137,15 @@ function setup() {
     out.className = 'msg'; out.textContent = `Statements: ${list.join(' · ')} …`;
     return t;
   };
-  for (const id of ['f-limit', 'f-rate', 'f-basis', 'f-comp', 'f-due', 'f-rule', 'f-gap', 'f-sday', 'f-date']) $(id).addEventListener('input', preview);
+  for (const id of ['f-limit', 'f-rate', 'f-basis', 'f-comp', 'f-due', 'f-rule', 'f-gap', 'f-sday', 'f-date', 'f-minint', 'f-cap']) $(id).addEventListener('input', preview);
   preview();
   $('begin').onclick = () => {
     const r = raw(), t = preview();
     if (!t) return;
     if (isNaN(cents(r.balance))) { $('f-preview').className = 'msg err'; $('f-preview').textContent = 'Enter what is already owed as an amount.'; return; }
-    const st = E.openCard(t.terms, fromISO(r.date), cents(r.balance));
+    const o = E.openCard(t.terms, fromISO(r.date), cents(r.balance));
+    if (o.problems) { $('f-preview').className = 'msg err'; $('f-preview').textContent = `The card can't start with a credit above ${money(t.terms.creditCap)}.`; return; }
+    const st = o.state;
     G = { setup: r, terms: t.terms, state: st, rows: [], path: [{ day: st.today, balance: st.balance }], history: [] };
     note = { text: 'Card opened. Buy something, pay, or let days pass.', err: false };
     play();
@@ -148,7 +155,7 @@ function setup() {
 
 function snapshot() { G.history.push(JSON.stringify({ state: G.state, rows: G.rows, path: G.path })); if (G.history.length > 200) G.history.shift(); }
 function today(a) {
-  const r = a[0] === 'borrow' ? E.borrow(G.terms, G.state, a[1]) : E.pay(G.state, a[1]);
+  const r = a[0] === 'borrow' ? E.borrow(G.terms, G.state, a[1]) : E.pay(G.terms, G.state, a[1]);
   if (r.refused) { note = { text: typeof WHY[r.refused] === 'function' ? WHY[r.refused](r.limit) : WHY[r.refused], err: true }; return; }
   snapshot(); G.state = r.state; G.rows.push(r.row);
   note = { text: `${a[0] === 'borrow' ? 'Bought' : 'Paid'} ${money(a[1])}. ${G.state.balance < 0 ? `The card holds a credit of ${money(-G.state.balance)}.` : `Balance ${money(G.state.balance)}.`}`, err: false };
@@ -171,7 +178,7 @@ function play() {
   const avail = E.available(t, s), interestPart = s.unpaidInterest, borrowedPart = Math.max(0, s.balance - interestPart), credit = Math.max(0, -s.balance);
   const last = s.statements[0];
   $('app').innerHTML = `<div class="band">
-    <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${t.rate}% a year ÷ ${t.dayBasis} = ${(E.dailyRate(t) * 100).toFixed(5)}% a day · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
+    <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${t.rate}% a year ÷ ${t.dayBasis} = ${(E.dailyRate(t) * 100).toFixed(5)}% a day · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)}${t.minimumInterest ? ` · minimum interest ${money(t.minimumInterest)}` : ''}${t.creditCap === null ? '' : ` · credit cap ${money(t.creditCap)}`} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
       <div class="act" style="margin:0"><button id="undo" ${G.history.length ? '' : 'disabled'}>Undo</button><button id="new">New card</button></div></div>
     <div class="grid"><div>
       <div class="figs">
@@ -189,7 +196,7 @@ function play() {
       <h2>Today</h2>
       <div class="act"><label for="amt-buy">Buy</label><span class="money">$<input id="amt-buy" inputmode="decimal" value="50.00"></span><button class="go" id="buy">Buy</button></div>
       <div class="act"><label for="amt-pay">Pay</label><span class="money">$<input id="amt-pay" inputmode="decimal" value="${(Math.max(0, Math.min(s.balance, 10000)) / 100).toFixed(2)}"></span><button id="pay">Pay</button><button id="payall" ${s.balance > 0 ? '' : 'disabled'}>Pay all ${money(Math.max(0, s.balance))}</button></div>
-      <p class="sub" style="margin:0 0 4px">You can pay more than you owe; the extra stays on the card as a credit.</p>
+      <p class="sub" style="margin:0 0 4px">You can pay more than you owe; the extra stays on the card as a credit${t.creditCap === null ? '' : `, up to ${money(t.creditCap)}`}.</p>
       <p class="msg ${note.err ? 'err' : ''}" id="msg">${esc(note.text)}</p>
       <div class="time"><h2>Time</h2><p class="sub" style="margin:0 0 10px">The statement closes at the end of ${short(s.nextClose)}.</p>
         <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="dst">To the statement</button><button id="d365">+1 year</button></div></div>

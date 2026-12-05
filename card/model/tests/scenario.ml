@@ -2,24 +2,28 @@
    run_tests.sh compares the two outputs line by line, so the game and the model can't drift apart. *)
 open Calendar
 open Card
+open Card.Statement
+open Card.State
+open Card.Row
 open Rules
 
 let money c = Printf.sprintf "%s%d.%02d" (if c < 0 then "-" else "") (abs c / 100) (abs c mod 100)
 let name = function Borrowed -> "borrowed" | Paid -> "paid" | Interest -> "interest"
 
+let ok = function Ok x -> x | Error _ -> failwith "bad scenario"
 let run label t script =
   Printf.printf "== %s\n" label;
   ignore (List.fold_left (fun s acts ->
     let s', rows, refused, st = run_day t s acts in
     List.iter (fun r -> Printf.printf "%s  %-9s %10s  balance %10s\n" (Date.to_string r.on_) (name r.what) (money r.amount) (money r.balance_after)) rows;
     List.iter (fun (_, why) -> Printf.printf "%s  refused   %s\n" (Date.to_string s.today) (match why with
-      | Amount_not_above_zero -> "amount not above zero" | Over_available m -> "over available " ^ money m)) refused;
+      | Amount_not_above_zero -> "amount not above zero" | Over_available m -> "over available " ^ money m
+      | Over_credit_cap m -> "over credit cap " ^ money m)) refused;
     Option.iter (fun x -> Printf.printf "statement %s..%s  opening %s  purchases %s  payments %s  interest %s  closing %s  due %s\n"
       (Date.to_string x.from_) (Date.to_string x.closed_on) (money x.opening) (money x.purchases) (money x.payments)
       (money x.interest) (money x.closing) (Date.to_string x.due)) st;
-    s') (open_card t ~on_:(date 2026 1 14) ~balance:12345) script)
+    s') (ok (open_card t ~on_:(date 2026 1 14) ~balance:12345)) script)
 
-let ok = function Ok x -> x | Error _ -> failwith "bad scenario"
 let day n = Option.get (Day_of_month.day n)
 let empty n = List.init n (fun _ -> [])
 let script = [ [ Borrow 50000 ] ] @ empty 9 @ [ [ Pay 20000; Borrow 60000 ] ] @ empty 19
@@ -27,5 +31,5 @@ let script = [ [ Borrow 50000 ] ] @ empty 9 @ [ [ Pay 20000; Borrow 60000 ] ] @ 
 
 let () =
   run "default terms (360, compounded, due 20th, statement 25 days before)" (ok (Terms.make ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) script;
-  run "365, not compounded, due last day, statement fixed on the 3rd"
-    (ok (Terms.make ~day_basis:Days_365 ~compounding:Not_compounded ~statement_rule:(Fixed_day (day 3)) ~limit:100000 ~rate:29.99 ~due_day:Day_of_month.last_day ())) script
+  run "365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500"
+    (ok (Terms.make ~day_basis:Days_365 ~compounding:Not_compounded ~statement_rule:(Fixed_day (day 3)) ~minimum_interest:200 ~credit_cap:(Some 50000) ~limit:100000 ~rate:29.99 ~due_day:Day_of_month.last_day ())) script

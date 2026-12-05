@@ -2,6 +2,7 @@
    RULES (layer 2): how things happen, one small function per rule, each tested on its own (tests/test_card.ml).
    A day runs in this order: the person's actions, in the order taken; then the day's interest is worked out; then,
    on a statement day, the period's interest is charged and the statement closes.
+   Every value is built through its maker (card.ml); a refusal there is an engine bug and stops the run.
    ============================================================================================================ *)
 
 open Calendar
@@ -16,8 +17,7 @@ let close_in (t : terms) y m = match t.Terms.statement_rule with
   | Days_before_due n -> add_days (due_in t y m) (-n)
   | Fixed_day d -> Option.get (Date.make y m (day_in y m d))
 
-(* The first statement date after day d. Closes rise month by month, so the first later one is found going forward
-   from d's month (no searching back and forth). *)
+(* The first statement date after day d. Closes rise month by month, so it is found going forward from d's month. *)
 let next_close_after (t : terms) (d : date) =
   let rec go y m = let c = close_in t y m in if Date.compare c d > 0 then c
     else let y', m' = next_month (Option.get (Date.make y m 1)) in go y' m' in
@@ -30,63 +30,75 @@ let due_after_close (t : terms) (close : date) = match t.Terms.statement_rule wi
     go (Date.next close)
 
 (* Opening the card: the first statement period runs from the opening day to the first statement date, so it can be
-   shorter than a month (comment 2(a)(4)-3 exempts the first cycle from the equal-length rule). A negative starting
-   balance is a credit already on the card. *)
+   shorter than a month (comment 2(a)(4)-3 exempts the first cycle). A negative starting balance is a credit; the
+   maker refuses one above the card's credit cap. *)
 let open_card (t : terms) ~(on_ : date) ~balance =
-  { today = on_; balance; unpaid_interest = 0; accrued = 0.; period_from = on_; period_opening = balance;
-    period_purchases = 0; period_payments = 0; next_close = next_close_after t on_; statements = []; interest_so_far = 0 }
+  State.make t ~today:on_ ~balance ~unpaid_interest:0 ~accrued:0. ~period_from:on_ ~period_opening:balance
+    ~period_purchases:0 ~period_payments:0 ~next_close:(next_close_after t on_) ~statements:[] ~interest_so_far:0
+
+let row ~on_ ~what ~amount ~balance_after = must "row" (Row.make ~on_ ~what ~amount ~balance_after)
 
 (* ---------- money ---------- *)
 (* What can still be borrowed: the limit minus the balance; never below zero; a credit adds to it. *)
-let available (t : terms) (s : state) = max 0 (t.Terms.limit - s.balance)
+let available (t : terms) (s : state) = max 0 (t.Terms.limit - s.State.balance)
+
+(* The most that can be paid: no limit, or up to the card's credit cap. *)
+let payable (t : terms) (s : state) = match t.Terms.credit_cap with None -> None | Some c -> Some (max 0 (s.balance + c))
 
 (* The daily rate: the yearly rate divided by the issuer's days in the year. *)
 let daily_rate (t : terms) = t.Terms.rate /. 100. /. float_of_int (days_in_year t.Terms.day_basis)
 
 (* The balance a day's interest is worked out on, in cents. With compounding: the balance plus the interest built up
-   since the last statement (the prior days' interest is in the daily balance). Without: the balance minus charged
-   interest not yet paid, and not the interest built up. Never below zero: a credit earns no interest. *)
+   since the last statement. Without: the balance minus charged interest not yet paid. Never below zero: a credit earns
+   no interest. *)
 let interest_base (t : terms) (s : state) = Float.max 0. (match t.Terms.compounding with
-  | Compounded_daily -> float_of_int s.balance +. s.accrued
-  | Not_compounded -> float_of_int (s.balance - s.unpaid_interest))
+  | Compounded_daily -> float_of_int s.State.balance +. s.State.accrued
+  | Not_compounded -> float_of_int (s.State.balance - s.State.unpaid_interest))
 
-type refusal = Amount_not_above_zero | Over_available of money
+type refusal = Amount_not_above_zero | Over_available of money | Over_credit_cap of money
 
 (* Borrow: allowed up to what is available. Interest may take the balance past the limit, borrowing may not. *)
 let borrow (t : terms) (s : state) a =
   if a <= 0 then Error Amount_not_above_zero
   else if a > available t s then Error (Over_available (available t s))
-  else let s' = { s with balance = s.balance + a; period_purchases = s.period_purchases + a } in
-    Ok (s', { on_ = s.today; what = Borrowed; amount = a; balance_after = s'.balance })
+  else let s' = must "state" (State.update t s ~balance:(s.State.balance + a) ~period_purchases:(s.State.period_purchases + a) ()) in
+    Ok (s', row ~on_:s.State.today ~what:Borrowed ~amount:a ~balance_after:s'.State.balance)
 
-(* Pay: any amount above zero; more than is owed leaves a credit (12 CFR 1026.11). The payment clears charged interest
-   first (no rule sets this; DEFAULTS.md). Interest built up but not yet charged isn't in the balance, so it can't be paid
-   yet: paying the whole balance mid-period still leaves that interest to be charged on the statement. *)
-let pay (s : state) a =
+(* Pay: any amount above zero; more than is owed leaves a credit (12 CFR 1026.11), up to the card's credit cap if it has
+   one. The payment clears charged interest first (no rule sets this; DEFAULTS.md). Interest built up but not yet charged
+   isn't in the balance, so paying the whole balance mid-period still leaves it to be charged on the statement. *)
+let pay (t : terms) (s : state) a =
   if a <= 0 then Error Amount_not_above_zero
-  else let s' = { s with balance = s.balance - a; unpaid_interest = max 0 (s.unpaid_interest - a); period_payments = s.period_payments + a } in
-    Ok (s', { on_ = s.today; what = Paid; amount = a; balance_after = s'.balance })
+  else match payable t s with
+    | Some most when a > most -> Error (Over_credit_cap most)
+    | _ -> let s' = must "state" (State.update t s ~balance:(s.State.balance - a) ~unpaid_interest:(max 0 (s.State.unpaid_interest - a))
+                                             ~period_payments:(s.State.period_payments + a) ()) in
+      Ok (s', row ~on_:s.State.today ~what:Paid ~amount:a ~balance_after:s'.State.balance)
 
-let act (t : terms) (s : state) = function Borrow a -> borrow t s a | Pay a -> pay s a
+let act (t : terms) (s : state) = function Borrow a -> borrow t s a | Pay a -> pay t s a
 
-(* End of the day: the day's interest is added to what has built up. On the statement day the built-up interest is
-   rounded to the cent and charged as one row (built up before a payment that left a credit, it is
-   covered by the credit), the statement closes with its due date, and the next period starts. *)
+(* The interest charged on a statement: the built-up interest rounded to the nearest cent (Citi: "You authorize us to
+   round interest charges to the nearest cent"); if any is charged, at least the card's minimum interest charge. *)
+let interest_charge (t : terms) accrued =
+  let c = int_of_float (Float.round accrued) in if c > 0 then max c t.Terms.minimum_interest else 0
+
+(* End of the day: the day's interest is added to what has built up. On the statement day it is charged as one row
+   (built up before a payment that left a credit, it is covered by the credit), the statement closes with its due date,
+   and the next period starts. *)
 let end_of_day (t : terms) (s : state) =
+  let open State in
   let accrued = s.accrued +. interest_base t s *. daily_rate t in
-  if Date.compare s.today s.next_close <> 0 then ({ s with accrued; today = Date.next s.today }, None, None)
+  if Date.compare s.today s.next_close <> 0 then (must "state" (update t s ~accrued ~today:(Date.next s.today) ()), None, None)
   else
-    let interest = int_of_float (Float.round accrued) in
+    let interest = interest_charge t accrued in
     let balance = s.balance + interest in
-    let st = { from_ = s.period_from; closed_on = s.today; opening = s.period_opening; purchases = s.period_purchases;
-               payments = s.period_payments; interest; closing = balance; due = due_after_close t s.today } in
-    (* Interest charged onto a credit is covered by the credit: only what is still owed counts as unpaid interest. *)
-    let s' = { today = Date.next s.today; balance; unpaid_interest = min (s.unpaid_interest + interest) (max 0 balance); accrued = 0.;
-               period_from = Date.next s.today; period_opening = balance; period_purchases = 0; period_payments = 0;
-               next_close = next_close_after t s.today; statements = st :: s.statements;
-               interest_so_far = s.interest_so_far + interest } in
-    let row = if interest > 0 then Some { on_ = s.today; what = Interest; amount = interest; balance_after = balance } else None in
-    (s', row, Some st)
+    let st = must "statement" (Statement.make ~from_:s.period_from ~closed_on:s.today ~opening:s.period_opening
+      ~purchases:s.period_purchases ~payments:s.period_payments ~interest ~closing:balance ~due:(due_after_close t s.today)) in
+    let s' = must "state" (make t ~today:(Date.next s.today) ~balance ~unpaid_interest:(min (s.unpaid_interest + interest) (max 0 balance))
+      ~accrued:0. ~period_from:(Date.next s.today) ~period_opening:balance ~period_purchases:0 ~period_payments:0
+      ~next_close:(next_close_after t s.today) ~statements:(st :: s.statements) ~interest_so_far:(s.interest_so_far + interest)) in
+    let r = if interest > 0 then Some (row ~on_:s.today ~what:Interest ~amount:interest ~balance_after:balance) else None in
+    (s', r, Some st)
 
 (* A whole day: the actions in order (a refused one changes nothing and is reported), then the end of the day. *)
 let run_day (t : terms) (s : state) (actions : action list) =

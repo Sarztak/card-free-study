@@ -2,7 +2,7 @@
 const E = require('./engine.js');
 const money = (c) => (c < 0 ? '-' : '') + Math.floor(Math.abs(c) / 100) + '.' + String(Math.abs(c) % 100).padStart(2, '0');
 const pad = (s, n) => String(s).padStart(n), padR = (s, n) => String(s).padEnd(n);
-const why = (r) => r.why === 'amount_not_above_zero' ? 'amount not above zero' : 'over available ' + money(r.limit);
+const why = (r) => r.why === 'amount_not_above_zero' ? 'amount not above zero' : r.why === 'over_credit_cap' ? 'over credit cap ' + money(r.limit) : 'over available ' + money(r.limit);
 
 const empty = (n) => Array.from({ length: n }, () => []);
 const script = [[['borrow', 50000]], ...empty(9), [['pay', 20000], ['borrow', 60000]], ...empty(19),
@@ -10,7 +10,7 @@ const script = [[['borrow', 50000]], ...empty(9), [['pay', 20000], ['borrow', 60
 
 function run(label, terms) {
   console.log('== ' + label);
-  let s = E.openCard(terms, E.dayNum(2026, 1, 14), 12345);
+  let s = E.openCard(terms, E.dayNum(2026, 1, 14), 12345).state;
   for (const acts of script) {
     const d = E.runDay(terms, s, acts);
     for (const r of d.rows) console.log(`${E.iso(r.on)}  ${padR(r.what, 9)} ${pad(money(r.amount), 10)}  balance ${pad(money(r.balanceAfter), 10)}`);
@@ -21,5 +21,5 @@ function run(label, terms) {
   }
 }
 run('default terms (360, compounded, due 20th, statement 25 days before)', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20 }).terms);
-run('365, not compounded, due last day, statement fixed on the 3rd',
-  E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 'last', dayBasis: 365, compounding: 'none', statementRule: { kind: 'fixed', day: 3 } }).terms);
+run('365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500',
+  E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 'last', dayBasis: 365, compounding: 'none', statementRule: { kind: 'fixed', day: 3 }, minimumInterest: 200, creditCap: 50000 }).terms);
