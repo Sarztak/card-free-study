@@ -26,3 +26,25 @@ The model (`model/`) works with whatever terms it's given. This file records whi
 - **Payment order within one balance: fees, then interest, then borrowed money.** Our assumption (decided 5 Dec), not a confirmed rule: the agreements read don't say. 12 CFR 1026.53 only covers splitting between balances with different rates (level 3); Citi applies payments up to the minimum "at our discretion". With daily compounding the order changes no amount, only how much of the borrowed money is shown as paid off. Without compounding, unpaid fees and unpaid interest earn no interest (HCU's disclosure subtracts "non-accruing fees, and unpaid finance charges"), so interest is worked out on the borrowed part only. The engine tracks unpaid interest now; unpaid fees join when fees arrive (level 1, step 3).
 - **Paying more than is owed is allowed, with no cap**, and leaves a credit (balance below $0). The law expects such payments to be credited to the account ([12 CFR 1026.11](https://www.consumerfinance.gov/rules-policy/regulations/1026/11/)); issuers may check very large ones for fraud, which isn't modelled. A credit earns no interest. What can be borrowed is the limit plus the credit; the limit doesn't change ([Capital One](https://www.capitalone.com/learn-grow/money-management/overpay-credit-card/)). Getting the credit back as money (within 7 business days of a written request; a good-faith refund after 6 months) needs business days and is left for the timing layer.
 - **A shop refund** creates a credit balance in the same way (1026.11: "amounts otherwise owed to or held for the benefit of the consumer"). As its own action and row it belongs to level 1, where it differs from a payment (it doesn't count toward the minimum).
+
+## Level 1, step 2: minimum payment (decided 5 Dec; all defaults, not rules)
+
+**Formula.** minimum = past due + the larger of (floor, percent x base + this statement's interest + fees), rounded; never more than the statement's closing balance; $0 when the statement closes at $0 or in credit.
+
+| Setting | Values | Default | Source |
+|---|---|---|---|
+| Floor | dollars | **$35** | Chase, Amex, Discover $35; Wells Fargo, Bank of America $25; U.S. Bank $30; Citi $27 (AllCards summary of agreements; Citi from its agreement) |
+| Percent | % | **1 %** | Most issuers; Discover 2 % (AllCards) |
+| What the percent is taken from (two methods) | **whole balance** (this statement's interest and fees included, then added again: they are counted twice) or **balance without this statement's interest and fees** (each dollar counted once) | **without** | Whole balance: Citi ("1% of the Calculated New Balance plus ... billed interest charges", agreement). Without: Bank of America ("excluding new interest and new late fee", AllCards). The others' base isn't stated in the summary |
+| Added in the percent part | interest; late fee; annual fee | **all three** | Citi adds interest, minimum interest charge, late fee |
+| Rounding | up to the dollar, down to the dollar, to the cent | **up to the dollar** | Citi and U.S. Bank up; Bank of America down |
+| Amount over the limit added | yes / no | **no** | U.S. Bank adds it |
+
+**Fees in the engine (default):** late fee and annual fee. Other fees (returned payment, over-limit, cash advance, balance transfer, foreign transaction) are left out.
+
+**What a payment counts toward.**
+- The money: the balance falls by the payment; within the balance it clears fees, then interest, then borrowed money (see above).
+- What's due: a payment made after a statement closes counts toward that statement's minimum, oldest unpaid amount first. A payment made before a statement closes doesn't count toward it (the minimum doesn't exist yet, and the payment already lowered the balance it is worked out from; Capital One: "you'll also need to make at least the minimum payment ... on your new bill").
+- What's left unpaid of a minimum becomes past due on the next statement.
+
+Not yet settled: shop refunds and credits; the deadline (due date, cut-off time, business days).
