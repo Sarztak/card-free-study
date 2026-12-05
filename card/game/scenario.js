@@ -5,8 +5,8 @@ const pad = (s, n) => String(s).padStart(n), padR = (s, n) => String(s).padEnd(n
 const why = (r) => r.why === 'amount_not_above_zero' ? 'amount not above zero' : r.why === 'over_credit_cap' ? 'over credit cap ' + money(r.limit) : 'over available ' + money(r.limit);
 
 const empty = (n) => Array.from({ length: n }, () => []);
-const script = [[['borrow', 50000]], ...empty(9), [['pay', 20000], ['borrow', 60000]], ...empty(19),
-  [['borrow', 5000], ['pay', 100000]], ...empty(5), [['pay', 0], ['borrow', 120000], ['borrow', 9000]], ...empty(30), [['pay', 1500]], ...empty(40)];
+const script = [[['borrow', 50000]], ...empty(9), [['pay', 20000, E.NOON], ['borrow', 60000]], ...empty(19),
+  [['borrow', 5000], ['pay', 100000, E.NOON]], ...empty(5), [['pay', 0, E.NOON], ['borrow', 120000], ['borrow', 9000]], ...empty(30), [['pay', 1500, E.NOON]], ...empty(9), [['pay', 700, E.FIVE_PM]], ...empty(30)];
 
 function run(label, terms) {
   console.log('== ' + label);
@@ -24,3 +24,8 @@ run('default terms (360, compounded, due 20th, statement 25 days before)', E.mak
 run('365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, minimum $25 / 2% of whole balance / to the cent / over-limit added',
   E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 'last', dayBasis: 365, compounding: 'none', statementRule: { kind: 'fixed', day: 3 }, minimumInterest: 200, creditCap: 50000,
     minimum: { floor: 2500, percent: 2, base: 'whole', addInterest: true, rounding: 'cent', addOverLimit: true } }).terms);
+// Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).
+for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {
+  const due = E.dayNum(y, m, d), dl = E.deadlineFor(due);
+  if (dl !== due) console.log(`deadline ${E.iso(due)} -> ${E.iso(dl)}`);
+}

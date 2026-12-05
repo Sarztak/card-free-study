@@ -26,11 +26,18 @@ let run label t script =
 
 let day n = Option.get (Day_of_month.day n)
 let empty n = List.init n (fun _ -> [])
-let script = [ [ Borrow 50000 ] ] @ empty 9 @ [ [ Pay 20000; Borrow 60000 ] ] @ empty 19
-             @ [ [ Borrow 5000; Pay 100000 ] ] @ empty 5 @ [ [ Pay 0; Borrow 120000; Borrow 9000 ] ] @ empty 30 @ [ [ Pay 1500 ] ] @ empty 40
+let script = [ [ Borrow 50000 ] ] @ empty 9 @ [ [ Pay (20000, noon); Borrow 60000 ] ] @ empty 19
+             @ [ [ Borrow 5000; Pay (100000, noon) ] ] @ empty 5 @ [ [ Pay (0, noon); Borrow 120000; Borrow 9000 ] ] @ empty 30 @ [ [ Pay (1500, noon) ] ] @ empty 9 @ [ [ Pay (700, five_pm) ] ] @ empty 30
 
 let () =
   run "default terms (360, compounded, due 20th, statement 25 days before)" (ok (Terms.make ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) script;
   run "365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, minimum $25 / 2% of whole balance / to the cent / over-limit added"
     (ok (Terms.make ~day_basis:Days_365 ~compounding:Not_compounded ~statement_rule:(Fixed_day (day 3)) ~minimum_interest:200 ~credit_cap:(Some 50000)
        ~minimum:{ floor = 2500; percent = 2.; base = Whole_balance; add_interest = true; rounding = To_cent; add_over_limit = true } ~limit:100000 ~rate:29.99 ~due_day:Day_of_month.last_day ())) script
+
+(* Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays). *)
+let () =
+  for y = 2026 to 2030 do for m = 1 to 12 do for d = 1 to 28 do
+    let due = date y m d in let dl = deadline_for due in
+    if Date.compare dl due <> 0 then Printf.printf "deadline %s -> %s\n" (Date.to_string due) (Date.to_string dl)
+  done done done

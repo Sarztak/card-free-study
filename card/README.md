@@ -4,7 +4,7 @@ One engine for every card that lends money, built one level of rules at a time. 
 
 | Folder / file | What it is |
 |---|---|
-| `model/calendar.ml` | Months, dates, day-of-month rules (copied from the Money Life world model, without holidays) |
+| `model/calendar.ml` | Months, dates, day-of-month rules, bank holidays and business days (copied from the Money Life world model) |
 | `model/card.ml` | What exists: terms, statement, state, row, each a private type built only through its maker, which refuses invalid values |
 | `model/rules.ml` | How things happen: one small function per rule |
 | `model/invariants.ml` | Second check over a whole run: what one value can't show (balance adds up over the rows, statements match the rows and follow on) |
@@ -27,7 +27,7 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 ## Level 1, step 2 in words
 - **Each statement has a minimum:** past due + the larger of (floor, percent x base + this statement's interest), rounded, never more than the closing balance; 0 at $0 or in credit. Settings and defaults in DEFAULTS.md.
 - **Amounts due:** each minimum leaves an amount due with its due date. Payments made after a statement closes count toward them, oldest first. What is left after its due date is past due and is part of the next statement's minimum.
-- **Missing a minimum has no other effect yet:** late fee, penalty rate and charge-off are steps 3-5. The deadline is the due date itself for now (the cut-off time and business days come next).
+- **Missing a minimum has no other effect yet:** late fee, penalty rate and charge-off are steps 3-5. The deadline: a payment counts that day if made before the card's cut-off (5 p.m. or later), else the next day; when the due date isn't a business day, the next business day is still on time.
 
 ## Level 1, step 1 in words
 - **Terms added:** due day (1-28 or last day of the month); statement rule (n >= 21 days before the due date, default 25; or a fixed day checked for 21 days in every month).

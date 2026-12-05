@@ -7,8 +7,9 @@
    Level 1, step 1: the card has dates. A statement closes once a month, the interest built up since the last one is
    charged on it as one row, and each statement has a due date.
    Level 1, step 2: each statement has a minimum payment. Payments made after it closes count toward it, oldest amount due
-   first; what is left after the due date is past due and is added to the next minimum. Nothing else happens yet when a
-   minimum is missed: the late fee, penalty rate and charge-off are the next steps (README.md).
+   first; what is left after the deadline is past due and is added to the next minimum. A payment counts on the day it is
+   made if made before the card's cut-off (not earlier than 5 p.m.), otherwise the next day; the deadline is the due date,
+   or the next business day when the due date isn't one. Nothing else happens yet when a minimum is missed: the late fee, penalty rate and charge-off are the next steps (README.md).
    Files: calendar.ml -> card.ml (what exists) -> rules.ml (how things happen) -> invariants.ml (what must always hold).
    Default values live in the makers (optional arguments) and are explained in DEFAULTS.md.
    ============================================================================================================ *)
@@ -50,6 +51,22 @@ type minimum_rule = { floor : money; percent : percent; base : percent_base; add
 let default_minimum = { floor = 3500; percent = 1.; base = Without_new_charges; add_interest = true; rounding = Up_to_dollar;
                         add_over_limit = false }
 
+(* ---------- a time of day ----------
+   The engine moves one day at a time; a time of day only decides which day a payment counts on (before or after the
+   card's cut-off). Minutes are enough. All times are in the issuer's time zone (time zones: timing layer). *)
+type clock_problem = Time_outside_the_day
+module Clock : sig
+  type t = private { hour : int; minute : int }
+  val make : hour:int -> minute:int -> (t, clock_problem list) result
+end = struct
+  type t = { hour : int; minute : int }
+  let make ~hour ~minute = if hour < 0 || hour > 23 || minute < 0 || minute > 59 then Error [ Time_outside_the_day ] else Ok { hour; minute }
+end
+type clock = Clock.t
+let clock_minutes (c : clock) = c.Clock.hour * 60 + c.Clock.minute
+let five_pm = match Clock.make ~hour:17 ~minute:0 with Ok c -> c | Error _ -> assert false
+let noon = match Clock.make ~hour:12 ~minute:0 with Ok c -> c | Error _ -> assert false
+
 (* ---------- terms ---------- *)
 type terms_problem =
   | Limit_not_above_zero                (* a card with nothing to borrow isn't a credit card *)
@@ -59,6 +76,7 @@ type terms_problem =
   | Minimum_interest_below_zero
   | Credit_cap_below_zero
   | Minimum_floor_below_zero
+  | Cutoff_before_5pm                   (* 12 CFR 1026.10(b)(2)(ii): a cut-off for payments may not be earlier than 5 p.m. *)
   | Minimum_percent_outside_0_to_100
 
 (* The card's terms: fixed when the card is opened.
@@ -69,16 +87,16 @@ type terms_problem =
 module Terms : sig
   type t = private { limit : money; rate : percent; day_basis : day_basis; compounding : compounding;
                      due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
-                     minimum : minimum_rule }
+                     minimum : minimum_rule; cutoff : clock }
   val make : ?day_basis:day_basis -> ?compounding:compounding -> ?statement_rule:statement_rule -> ?minimum_interest:money ->
-    ?credit_cap:money option -> ?minimum:minimum_rule -> limit:money -> rate:percent -> due_day:day_of_month -> unit ->
+    ?credit_cap:money option -> ?minimum:minimum_rule -> ?cutoff:clock -> limit:money -> rate:percent -> due_day:day_of_month -> unit ->
     (t, terms_problem list) result
 end = struct
   type t = { limit : money; rate : percent; day_basis : day_basis; compounding : compounding;
              due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
-             minimum : minimum_rule }
+             minimum : minimum_rule; cutoff : clock }
   let make ?(day_basis = Days_360) ?(compounding = Compounded_daily) ?(statement_rule = Days_before_due 25)
-      ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ~limit ~rate ~due_day () =
+      ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ?(cutoff = five_pm) ~limit ~rate ~due_day () =
     let dates = match statement_rule with
       | Days_before_due n -> if n < 21 then [ Gap_under_21_days n ] else []
       | Fixed_day statement_day ->            (* every month of a leap year and a common year *)
@@ -89,8 +107,9 @@ end = struct
              @ (if minimum_interest < 0 then [ Minimum_interest_below_zero ] else [])
              @ (match credit_cap with Some c when c < 0 -> [ Credit_cap_below_zero ] | _ -> [])
              @ (if minimum.floor < 0 then [ Minimum_floor_below_zero ] else [])
-             @ (if minimum.percent < 0. || minimum.percent > 100. then [ Minimum_percent_outside_0_to_100 ] else []) in
-    if ps = [] then Ok { limit; rate; day_basis; compounding; due_day; statement_rule; minimum_interest; credit_cap; minimum } else Error ps
+             @ (if minimum.percent < 0. || minimum.percent > 100. then [ Minimum_percent_outside_0_to_100 ] else [])
+             @ (if clock_minutes cutoff < clock_minutes five_pm then [ Cutoff_before_5pm ] else []) in
+    if ps = [] then Ok { limit; rate; day_basis; compounding; due_day; statement_rule; minimum_interest; credit_cap; minimum; cutoff } else Error ps
 end
 type terms = Terms.t
 
@@ -126,17 +145,20 @@ type statement = Statement.t
 
 (* ---------- an amount due ----------
    What a statement's minimum leaves to be paid, by its due date. Payments made after the statement closes count toward
-   it, oldest amount due first; what is left after the due date is past due. *)
-type due_problem = Due_amount_not_above_zero | Due_not_after_statement
+   it, oldest amount due first; what is left after the deadline is past due.
+   deadline  the due date, or the next business day when the due date isn't one (12 CFR 1026.10(d): a payment received
+             on the next business day is not late). The due date itself never moves. *)
+type due_problem = Due_amount_not_above_zero | Due_not_after_statement | Deadline_not_next_business_day
 module Due : sig
-  type t = private { statement_closed : date; due_on : date; left : money }
-  val make : statement_closed:date -> due_on:date -> left:money -> (t, due_problem list) result
+  type t = private { statement_closed : date; due_on : date; deadline : date; left : money }
+  val make : statement_closed:date -> due_on:date -> deadline:date -> left:money -> (t, due_problem list) result
 end = struct
-  type t = { statement_closed : date; due_on : date; left : money }
-  let make ~statement_closed ~due_on ~left =
+  type t = { statement_closed : date; due_on : date; deadline : date; left : money }
+  let make ~statement_closed ~due_on ~deadline ~left =
     let ps = (if left <= 0 then [ Due_amount_not_above_zero ] else [])
-             @ (if Date.compare due_on statement_closed <= 0 then [ Due_not_after_statement ] else []) in
-    if ps = [] then Ok { statement_closed; due_on; left } else Error ps
+             @ (if Date.compare due_on statement_closed <= 0 then [ Due_not_after_statement ] else [])
+             @ (if Date.compare deadline (next_business_day due_on) <> 0 then [ Deadline_not_next_business_day ] else []) in
+    if ps = [] then Ok { statement_closed; due_on; deadline; left } else Error ps
 end
 type due = Due.t
 
@@ -149,6 +171,7 @@ type state_problem =
   | Credit_over_cap
   | Amounts_due_above_balance           (* what is due can't be more than what is owed *)
   | Amounts_due_out_of_order            (* oldest first *)
+  | Pending_payment_not_above_zero
 
 (* What is true at the start of a day.
    today            the date
@@ -159,23 +182,24 @@ type state_problem =
    period_*         what happened since the last statement, for the next statement.
    next_close       the day the current statement period ends.
    statements       all statements so far, newest first.
-   dues             minimum amounts still to be paid, oldest first (each with its due date).
+   dues             minimum amounts still to be paid, oldest first (each with its due date and deadline).
+   pending          payments made after the cut-off today: they count tomorrow (posted at the start of the next day).
    interest_so_far  all interest charged since the start. *)
 module State : sig
   type t = private { today : date; balance : money; unpaid_interest : money; accrued : float;
                      period_from : date; period_opening : money; period_purchases : money; period_payments : money;
-                     next_close : date; statements : statement list; interest_so_far : money; dues : due list }
+                     next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list }
   val make : terms -> today:date -> balance:money -> unpaid_interest:money -> accrued:float -> period_from:date ->
     period_opening:money -> period_purchases:money -> period_payments:money -> next_close:date -> statements:statement list ->
-    interest_so_far:money -> dues:due list -> (t, state_problem list) result
+    interest_so_far:money -> dues:due list -> pending:money list -> (t, state_problem list) result
   (* The same state with some values changed, checked again. *)
   val update : terms -> t -> ?today:date -> ?balance:money -> ?unpaid_interest:money -> ?accrued:float -> ?period_from:date ->
     ?period_opening:money -> ?period_purchases:money -> ?period_payments:money -> ?next_close:date -> ?statements:statement list ->
-    ?interest_so_far:money -> ?dues:due list -> unit -> (t, state_problem list) result
+    ?interest_so_far:money -> ?dues:due list -> ?pending:money list -> unit -> (t, state_problem list) result
 end = struct
   type t = { today : date; balance : money; unpaid_interest : money; accrued : float;
              period_from : date; period_opening : money; period_purchases : money; period_payments : money;
-             next_close : date; statements : statement list; interest_so_far : money; dues : due list }
+             next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list }
   let check (t : terms) f =
     let ps = (if f.unpaid_interest < 0 || f.unpaid_interest > max 0 f.balance then [ Unpaid_interest_outside_balance ] else [])
              @ (if f.accrued < 0. then [ Built_up_interest_below_zero ] else [])
@@ -184,23 +208,24 @@ end = struct
              @ (match t.Terms.credit_cap with Some c when f.balance < -c -> [ Credit_over_cap ] | _ -> [])
              @ (if List.fold_left (fun a (d : due) -> a + d.left) 0 f.dues > max 0 f.balance then [ Amounts_due_above_balance ] else [])
              @ (let rec ok = function (a : due) :: ((b : due) :: _ as tl) -> Date.compare a.due_on b.due_on <= 0 && ok tl | _ -> true in
-                if ok f.dues then [] else [ Amounts_due_out_of_order ]) in
+                if ok f.dues then [] else [ Amounts_due_out_of_order ])
+             @ (if List.exists (fun a -> a <= 0) f.pending then [ Pending_payment_not_above_zero ] else []) in
     if ps = [] then Ok f else Error ps
   let make t ~today ~balance ~unpaid_interest ~accrued ~period_from ~period_opening ~period_purchases ~period_payments
-      ~next_close ~statements ~interest_so_far ~dues =
+      ~next_close ~statements ~interest_so_far ~dues ~pending =
     check t { today; balance; unpaid_interest; accrued; period_from; period_opening; period_purchases; period_payments;
-              next_close; statements; interest_so_far; dues }
+              next_close; statements; interest_so_far; dues; pending }
   let update t s ?(today = s.today) ?(balance = s.balance) ?(unpaid_interest = s.unpaid_interest) ?(accrued = s.accrued)
       ?(period_from = s.period_from) ?(period_opening = s.period_opening) ?(period_purchases = s.period_purchases)
       ?(period_payments = s.period_payments) ?(next_close = s.next_close) ?(statements = s.statements)
-      ?(interest_so_far = s.interest_so_far) ?(dues = s.dues) () =
+      ?(interest_so_far = s.interest_so_far) ?(dues = s.dues) ?(pending = s.pending) () =
     check t { today; balance; unpaid_interest; accrued; period_from; period_opening; period_purchases; period_payments;
-              next_close; statements; interest_so_far; dues }
+              next_close; statements; interest_so_far; dues; pending }
 end
 type state = State.t
 
 (* ---------- actions and rows ---------- *)
-type action = Borrow of money | Pay of money
+type action = Borrow of money | Pay of money * clock     (* a payment at a time of day *)
 
 type what = Borrowed | Paid | Interest
 type row_problem = Row_amount_not_above_zero
