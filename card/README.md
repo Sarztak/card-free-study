@@ -4,6 +4,7 @@ One engine for every card that lends money, built one level of rules at a time. 
 
 | Folder / file | What it is |
 |---|---|
+| `model/calendar.ml` | Months, dates, day-of-month rules (copied from the Money Life world model, without holidays) |
 | `model/card.ml` | What exists: terms, state, actions, rows, and the makers that refuse invalid values |
 | `model/rules.ml` | How things happen: one small function per rule |
 | `model/invariants.ml` | What must always hold, as identities |
@@ -18,10 +19,15 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 | Level | Adds | Status |
 |---|---|---|
 | 0 | A limit, one yearly rate, interest every day (compounded, using the limit), borrow up to what's available, pay any amount (extra stays as a credit) | **Built** |
-| 1 | The monthly rhythm: statement, minimum, due date, late fee, penalty rate after 60 days late, charge-off | — |
+| 1 | The monthly rhythm. Step 1: statement, interest charged on it, due date. Then: the minimum, late fee, penalty rate after 60 days late, charge-off. The due date only matters once all of these are in | **Step 1 built** |
 | 2 | Grace period | — |
 | 3 | Different kinds of balance on one card (purchases, cash advances, balance transfers) and where a payment goes | — |
 | 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | — |
+
+## Level 1, step 1 in words
+- **Terms added:** due day (1-28 or last day of the month); statement rule (n >= 21 days before the due date, default 25; or a fixed day checked for 21 days in every month).
+- **Each day:** interest is worked out and built up; on the statement day it is rounded and charged as one row, and the statement closes (opening, purchases, payments, interest, closing, due date).
+- **The due date has no effect yet:** there is no minimum, so nothing happens when it passes.
 
 ## Level 0 in words
 - **Terms:** limit (more than $0), rate (0 % or more, no cap), day basis (360 or 365), compounding (daily or not).

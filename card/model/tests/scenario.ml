@@ -1,24 +1,31 @@
-(* One fixed scenario printed as rows. The game's engine prints the same scenario (card/game/scenario.js);
+(* One fixed scenario printed as rows and statements. The game's engine prints the same scenario (card/game/scenario.js);
    run_tests.sh compares the two outputs line by line, so the game and the model can't drift apart. *)
+open Calendar
 open Card
 open Rules
 
 let money c = Printf.sprintf "%s%d.%02d" (if c < 0 then "-" else "") (abs c / 100) (abs c mod 100)
 let name = function Borrowed -> "borrowed" | Paid -> "paid" | Interest -> "interest"
 
-let run label t start script =
+let run label t script =
   Printf.printf "== %s\n" label;
   ignore (List.fold_left (fun s acts ->
-    let s', rows, refused = run_day t s acts in
-    List.iter (fun r -> Printf.printf "day %3d  %-9s %10s  balance %10s\n" r.on_day (name r.what) (money r.amount) (money r.balance_after)) rows;
-    List.iter (fun (_, why) -> Printf.printf "day %3d  refused   %s\n" s.day (match why with
+    let s', rows, refused, st = run_day t s acts in
+    List.iter (fun r -> Printf.printf "%s  %-9s %10s  balance %10s\n" (Date.to_string r.on_) (name r.what) (money r.amount) (money r.balance_after)) rows;
+    List.iter (fun (_, why) -> Printf.printf "%s  refused   %s\n" (Date.to_string s.today) (match why with
       | Amount_not_above_zero -> "amount not above zero" | Over_available m -> "over available " ^ money m)) refused;
-    s') start script)
+    Option.iter (fun x -> Printf.printf "statement %s..%s  opening %s  purchases %s  payments %s  interest %s  closing %s  due %s\n"
+      (Date.to_string x.from_) (Date.to_string x.closed_on) (money x.opening) (money x.purchases) (money x.payments)
+      (money x.interest) (money x.closing) (Date.to_string x.due)) st;
+    s') (open_card t ~on_:(date 2026 1 14) ~balance:12345) script)
 
 let ok = function Ok x -> x | Error _ -> failwith "bad scenario"
-let script = [ [ Borrow 50000 ] ] @ List.init 9 (fun _ -> []) @ [ [ Pay 20000; Borrow 60000 ] ] @ List.init 19 (fun _ -> [])
-             @ [ [ Borrow 5000; Pay 100000 ] ] @ List.init 5 (fun _ -> []) @ [ [ Pay 0; Borrow 120000; Borrow 9000 ] ] @ List.init 3 (fun _ -> [])
+let day n = Option.get (Day_of_month.day n)
+let empty n = List.init n (fun _ -> [])
+let script = [ [ Borrow 50000 ] ] @ empty 9 @ [ [ Pay 20000; Borrow 60000 ] ] @ empty 19
+             @ [ [ Borrow 5000; Pay 100000 ] ] @ empty 5 @ [ [ Pay 0; Borrow 120000; Borrow 9000 ] ] @ empty 70
 
 let () =
-  run "default terms (360, compounded)" (ok (Terms.make ~limit:100000 ~rate:29.99 ())) (start ~balance:12345) script;
-  run "365, not compounded" (ok (Terms.make ~day_basis:Days_365 ~compounding:Not_compounded ~limit:100000 ~rate:29.99 ())) (start ~balance:12345) script
+  run "default terms (360, compounded, due 20th, statement 25 days before)" (ok (Terms.make ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) script;
+  run "365, not compounded, due last day, statement fixed on the 3rd"
+    (ok (Terms.make ~day_basis:Days_365 ~compounding:Not_compounded ~statement_rule:(Fixed_day (day 3)) ~limit:100000 ~rate:29.99 ~due_day:Day_of_month.last_day ())) script

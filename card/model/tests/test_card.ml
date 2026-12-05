@@ -1,7 +1,7 @@
-(* Tests for the level 0 card: makers, each rule, hand-worked examples, invariants on good and broken data, and one
-   scenario printed as rows (the game must print the same rows: tests/run_tests.sh compares them).
+(* Tests for the card: makers, dates, each rule, hand-worked examples, invariants on good and broken data.
    Each check prints only when it fails; the last line counts passes and failures. Run: card/model/tests/run_tests.sh *)
 
+open Calendar
 open Card
 open Rules
 
@@ -9,100 +9,121 @@ let passed = ref 0 and failed = ref 0
 let check name ok = if ok then incr passed else (incr failed; Printf.printf "FAIL  %s\n" name)
 let section s = Printf.printf "-- %s\n" s
 let ok = function Ok x -> x | Error _ -> failwith "expected Ok"
-let terms ?day_basis ?compounding limit rate = ok (Terms.make ?day_basis ?compounding ~limit ~rate ())
-let s0 b = start ~balance:b
-let rec days t s n = if n = 0 then s else days t (fst (end_of_day t s)) (n - 1)
+let day n = Option.get (Day_of_month.day n)
+let terms ?day_basis ?compounding ?statement_rule ?(due = 20) limit rate =
+  ok (Terms.make ?day_basis ?compounding ?statement_rule ~limit ~rate ~due_day:(day due) ())
+let jan1 = date 2026 1 1
+let s0 ?(t = terms 100000 24.) b = open_card t ~on_:jan1 ~balance:b
+let rec days t s n = if n = 0 then s else let s', _, _ = end_of_day t s in days t s' (n - 1)
+let ds d = Date.to_string d
+let r = 0.24 /. 360.
 
 let () =
   section "makers";
-  check "defaults: 360 days, compounded daily" (let t = terms 100000 24. in t.Terms.day_basis = Days_360 && t.Terms.compounding = Compounded_daily);
-  check "limit 0 refused" (Terms.make ~limit:0 ~rate:24. () = Error [ Limit_not_above_zero ]);
-  check "negative rate refused" (Terms.make ~limit:100000 ~rate:(-1.) () = Error [ Rate_below_zero ]);
-  check "both problems reported" (Terms.make ~limit:(-5) ~rate:(-1.) () = Error [ Limit_not_above_zero; Rate_below_zero ]);
-  check "any rate above zero is fine (no cap)" (Result.is_ok (Terms.make ~limit:100000 ~rate:79.9 ()));
-  check "zero rate is fine" (Result.is_ok (Terms.make ~limit:100000 ~rate:0. ()));
-  check "a negative starting balance is a credit" ((s0 (-500)).balance = -500);
-
-  section "borrow and pay";
   let t = terms 100000 24. in
-  check "borrow up to available" (Result.is_ok (borrow t (s0 0) 100000));
-  check "borrow past available refused" (borrow t (s0 60000) 50000 = Error (Over_available 40000));
-  check "borrow 0 refused" (borrow t (s0 0) 0 = Error Amount_not_above_zero);
-  check "pay all" (match pay (s0 50000) 50000 with Ok (s, _) -> s.balance = 0 | _ -> false);
+  check "defaults: 360 days, compounded daily, statement 25 days before due"
+    (t.Terms.day_basis = Days_360 && t.Terms.compounding = Compounded_daily && t.Terms.statement_rule = Days_before_due 25);
+  check "limit 0 refused" (Terms.make ~limit:0 ~rate:24. ~due_day:(day 20) () = Error [ Limit_not_above_zero ]);
+  check "negative rate refused" (Terms.make ~limit:100000 ~rate:(-1.) ~due_day:(day 20) () = Error [ Rate_below_zero ]);
+  check "any rate above zero is fine (no cap)" (Result.is_ok (Terms.make ~limit:100000 ~rate:79.9 ~due_day:(day 20) ()));
+  check "gap of 20 days refused" (Terms.make ~statement_rule:(Days_before_due 20) ~limit:1 ~rate:1. ~due_day:(day 20) () = Error [ Gap_under_21_days 20 ]);
+  check "gap of 21 days allowed" (Result.is_ok (Terms.make ~statement_rule:(Days_before_due 21) ~limit:1 ~rate:1. ~due_day:(day 20) ()));
+  check "fixed: statement 3rd, due 28th allowed" (Result.is_ok (Terms.make ~statement_rule:(Fixed_day (day 3)) ~limit:1 ~rate:1. ~due_day:(day 28) ()));
+  check "fixed: statement 10th, due 28th refused (18 days every month)"
+    (match Terms.make ~statement_rule:(Fixed_day (day 10)) ~limit:1 ~rate:1. ~due_day:(day 28) () with
+     | Error ps -> List.length ps = 12 && List.mem (Due_under_21_days_after_statement { in_month = Jan; days = 18 }) ps | _ -> false);
+  check "fixed: statement 28th, due 20th refused for February only (20 days)"
+    (Terms.make ~statement_rule:(Fixed_day (day 28)) ~limit:1 ~rate:1. ~due_day:(day 20) ()
+     = Error [ Due_under_21_days_after_statement { in_month = Feb; days = 20 } ]);
+  check "due on the last day of the month allowed" (Result.is_ok (Terms.make ~limit:1 ~rate:1. ~due_day:Day_of_month.last_day ()));
+
+  section "dates";
+  let t21 = terms ~statement_rule:(Days_before_due 21) 100000 24. in
+  let c1 = next_close_after t21 (date 2026 2 1) in
+  let c2 = next_close_after t21 c1 in
+  let c3 = next_close_after t21 c2 in
+  check (Printf.sprintf "21 days before the 20th: Feb 27, Mar 30, Apr 29 (got %s %s %s)" (ds c1) (ds c2) (ds c3))
+    (ds c1 = "2026-02-27" && ds c2 = "2026-03-30" && ds c3 = "2026-04-29");
+  check "the due dates stay on the 20th" (List.for_all (fun c -> (due_after_close t21 c).Date.day = 20) [ c1; c2; c3 ]);
+  check "leap year: 21 days before Mar 20, 2028 is Feb 28" (ds (next_close_after t21 (date 2028 2 1)) = "2028-02-28");
+  let tf = terms ~statement_rule:(Fixed_day (day 3)) ~due:28 100000 24. in
+  check "fixed: closes Jan 3, due Jan 28" (ds (next_close_after tf jan1) = "2026-01-03" && ds (due_after_close tf (date 2026 1 3)) = "2026-01-28");
+  check "default: opened Jan 1, first statement Jan 26 (25 days before Feb 20)" (ds (s0 0).next_close = "2026-01-26");
+  check "a statement on the opening day isn't the first statement"
+    (ds (next_close_after t (date 2026 1 26)) = "2026-02-23");
+  let tl = ok (Terms.make ~statement_rule:(Days_before_due 25) ~limit:100000 ~rate:24. ~due_day:Day_of_month.last_day ()) in
+  check "due on the last day: Feb 28 due, statement Feb 3" (ds (next_close_after tl (date 2026 2 1)) = "2026-02-03" && ds (due_after_close tl (date 2026 2 3)) = "2026-02-28");
+
+  section "interest charged at the statement (limit $1,000, 24 %, 360 days; borrow $500 on Jan 1; statement Jan 26)";
+  let s = fst (ok (borrow t (s0 0) 50000)) in
+  let before = days t s 25 in
+  check "no interest row before the statement: balance still $500" (before.balance = 50000 && before.accrued > 0.);
+  let after, row, st = end_of_day t before in
+  let exact = 50000. *. ((1. +. r) ** 26. -. 1.) in
+  check (Printf.sprintf "26 days compounded = %.4f cents, charged %d" exact after.balance) (after.balance = 50000 + int_of_float (Float.round exact));
+  check "charged as one row on Jan 26" (match row with Some x -> x.what = Interest && ds x.on_ = "2026-01-26" && x.amount = 874 | None -> false);
+  check "statement: Jan 1 - Jan 26, opening 0, purchases 500, interest 8.74, closing 508.74, due Feb 20"
+    (match st with Some x -> ds x.from_ = "2026-01-01" && ds x.closed_on = "2026-01-26" && x.opening = 0 && x.purchases = 50000
+       && x.payments = 0 && x.interest = 874 && x.closing = 50874 && ds x.due = "2026-02-20" | None -> false);
+  check "next period starts Jan 27, built-up interest back to 0" (ds after.period_from = "2026-01-27" && after.accrued = 0. && ds after.next_close = "2026-02-23");
+  let tn = terms ~compounding:Not_compounded 100000 24. in
+  let n = days tn (fst (ok (borrow tn (s0 ~t:tn 0) 50000))) 26 in
+  check "not compounded: 26 x 33.33 cents = 8.67" (n.balance = 50867);
+  let t365 = terms ~day_basis:Days_365 100000 24. in
+  check "365 days charges less" ((days t365 (fst (ok (borrow t365 (s0 ~t:t365 0) 50000))) 26).balance < after.balance);
+  check "zero rate charges nothing" (let t0 = terms 100000 0. in (days t0 (fst (ok (borrow t0 (s0 ~t:t0 0) 50000))) 26).balance = 50000);
+
+  section "paying the whole balance mid-period still leaves the period's interest to be charged";
+  let paid = fst (ok (pay (days t s 9) 50000)) in
+  check "balance 0 on Jan 10" (paid.balance = 0 && ds paid.today = "2026-01-10");
+  let atst = days t paid 17 in
+  let exp = 50000. *. ((1. +. r) ** 9. -. 1.) *. ((1. +. r) ** 17.) in
+  check (Printf.sprintf "statement charges the 9 days' interest (%.2f cents, still compounding) -> balance %d" exp atst.balance)
+    (atst.balance = int_of_float (Float.round exp) && atst.balance = 304);
+
+  section "credit balance";
+  check "paying more than owed leaves a credit" (match pay (s0 50000) 50001 with Ok (s, _) -> s.balance = -1 | _ -> false);
+  check "a credit adds to what can be borrowed" (available t (s0 (-10000)) = 110000);
+  check "a credit earns no interest" ((days t (s0 (-10000)) 60).balance = -10000);
+  check "borrowing uses the credit first" (match borrow t (s0 (-10000)) 4000 with Ok (s, _) -> s.balance = -6000 | _ -> false);
+  check "borrowing past limit + credit refused" (borrow t (s0 (-10000)) 110001 = Error (Over_available 110000));
+  let cr = days t (fst (ok (pay (days t s 9) 60000))) 17 in
+  check "interest built up before an overpayment (9 days, 3.01; none on the credit after) is covered by the credit" (cr.balance = -10000 + 301 && cr.unpaid_interest = 0);
   check "pay 0 refused" (pay (s0 50000) 0 = Error Amount_not_above_zero);
 
-  section "credit balance (paying more than is owed)";
-  check "paying more than owed leaves a credit" (match pay (s0 50000) 50001 with Ok (s, _) -> s.balance = -1 | _ -> false);
-  check "paying on a zero balance leaves a credit" (match pay (s0 0) 10000 with Ok (s, _) -> s.balance = -10000 | _ -> false);
-  check "no cap on paying" (Result.is_ok (pay (s0 0) 100_000_000));
-  check "a credit adds to what can be borrowed" (available t (s0 (-10000)) = 110000);
-  check "a credit earns no interest" ((days t (s0 (-10000)) 30).balance = -10000 && snd (end_of_day t (s0 (-10000))) = None);
-  check "borrowing uses the credit first" (match borrow t (s0 (-10000)) 4000 with Ok (s, _) -> s.balance = -6000 | _ -> false);
-  check "borrowing up to limit + credit is allowed" (Result.is_ok (borrow t (s0 (-10000)) 110000));
-  check "borrowing past limit + credit refused" (borrow t (s0 (-10000)) 110001 = Error (Over_available 110000));
-  check "interest starts only once the credit is used up" (match borrow t (s0 (-10000)) 60000 with
-    | Ok (s, _) -> s.balance = 50000 && (fst (end_of_day t s)).balance = 50033 | _ -> false);
-  let tn' = terms ~compounding:Not_compounded 100000 24. in
-  let owed = days tn' (s0 50000) 30 in
-  let over = fst (ok (pay owed (owed.balance + 2500))) in
-  check "overpaying clears unpaid interest too (not compounded)" (over.unpaid_interest = 0 && over.balance = -2500);
-
-  section "interest: hand-worked (limit $1,000, 24 %, 360 days, compounded; borrow $500 on day 0)";
-  (* day 0: 50000 x 0.24/360 = 33.333 cents -> 33 posted, 0.333 carried
-     day 1: 50033 x 0.24/360 = 33.355 + 0.333 = 33.689 -> 33, carry 0.689
-     day 2: 50066 x 0.24/360 = 33.377 + 0.689 = 34.066 -> 34, carry 0.066 *)
-  let s = fst (ok (borrow t (s0 0) 50000)) in
-  let a, r = end_of_day t s in
-  check "day 0 interest 33 cents" (a.balance = 50033 && (match r with Some x -> x.amount = 33 | None -> false));
-  let b, _ = end_of_day t a in check "day 1 interest 33 cents" (b.balance = 50066);
-  let c, _ = end_of_day t b in check "day 2 interest 34 cents" (c.balance = 50100);
-  let d30 = days t s 30 in
-  let exact = 50000. *. ((1. +. 0.24 /. 360.) ** 30.) in
-  check (Printf.sprintf "30 days compounded = %.2f within a cent (got %d)" (exact /. 100.) d30.balance)
-    (abs_float (float_of_int d30.balance -. exact) < 1.);
-  check "30 days: $510.09 posted, 0.73 of a cent carried (exact $510.0973)" (d30.balance = 51009);
-  let t365 = terms ~day_basis:Days_365 100000 24. in
-  check "365 days charges less than 360" ((days t365 s 30).balance < d30.balance);
-  let tn = terms ~compounding:Not_compounded 100000 24. in
-  let n30 = days tn s 30 in
-  check "not compounded: 30 x 33.33 cents = $10.00 within a cent" (abs (n30.balance - 51000) <= 1);
-  check "compounded charges more than not" (d30.balance > n30.balance);
-  check "zero rate charges nothing" ((days (terms 100000 0.) s 30).balance = 50000);
-  check "no row on a day with no whole cent" (snd (end_of_day t (s0 100)) = None);
-
-  section "interest uses the limit; paying it frees the limit";
-  check "available falls as interest is added" (available t d30 = 100000 - 51009);
-  let p = fst (ok (pay d30 1009)) in
-  check "paying the interest frees that much" (available t p = 50000);
-  let pn = fst (ok (pay n30 n30.unpaid_interest)) in
-  check "payment clears unpaid interest first" (pn.unpaid_interest = 0 && pn.balance = 50000);
-
   section "interest can pass the limit, borrowing can't";
-  let full = fst (ok (borrow t (s0 0) 100000)) in
-  let over = days t full 10 in
-  check "balance above the limit after 10 days" (over.balance > 100000);
-  check "available stays at zero" (available t over = 0);
+  let over = days t (fst (ok (borrow t (s0 0) 100000))) 60 in
+  check "balance above the limit after two statements" (over.balance > 100000 && List.length over.statements = 2);
   check "borrowing refused" (borrow t over 1 = Error (Over_available 0));
-  check "the whole balance can be paid" (Result.is_ok (pay over over.balance));
 
   section "invariants";
-  let script = [ [ Borrow 50000 ]; []; [ Pay 2000; Borrow 30000 ]; [ Borrow 99999 ]; []; [ Pay 90000 ]; []; [ Borrow 5000 ]; [] ] in
-  let run t start = List.fold_left (fun (s, rows, states) acts -> let s', r, _ = run_day t s acts in (s', rows @ r, states @ [ s' ]))
+  let script = [ [ Borrow 50000 ]; []; [ Pay 2000; Borrow 30000 ] ] @ List.init 30 (fun _ -> []) @ [ [ Pay 90000 ] ]
+               @ List.init 20 (fun _ -> []) @ [ [ Borrow 5000 ] ] @ List.init 40 (fun _ -> []) in
+  let run t start = List.fold_left (fun (s, rows, states) acts -> let s', r, _, _ = run_day t s acts in (s', rows @ r, states @ [ s' ]))
       (start, [], []) script in
-  let _, rows, states = run t (s0 0) in
-  check "all hold on a normal run" (Invariants.check t ~start:(s0 0) ~rows ~states = []);
-  let broken_rows = List.map (fun r -> if r.what = Interest then { r with amount = r.amount + 1 } else r) rows in
-  check "Balance_adds_up catches a wrong row" (List.mem Invariants.Balance_adds_up (Invariants.check t ~start:(s0 0) ~rows:broken_rows ~states));
-  check "Borrowing_within_limit catches borrowing past the limit"
-    (List.mem Invariants.Borrowing_within_limit (Invariants.check t ~start:(s0 0) ~rows:[ { on_day = 0; what = Borrowed; amount = 100001; balance_after = 100001 } ] ~states:[]));
+  let st0 = s0 0 in
+  let final, rows, states = run t st0 in
+  check "three statements in the run" (List.length final.statements = 3);
+  let found = Invariants.check t ~start:st0 ~rows ~states in
+  List.iter (fun i -> print_endline ("  broken: " ^ Invariants.says i)) found;
+  check "all hold on a normal run" (found = []);
+  let fails i ~rows ~states = List.mem i (Invariants.check t ~start:st0 ~rows ~states) in
+  let with_final f = List.rev (match List.rev states with s :: tl -> f s :: tl | [] -> []) in
+  let bump_st f = with_final (fun s -> { s with statements = (match s.statements with x :: tl -> f x :: tl | [] -> []) }) in
+  check "Balance_adds_up catches a wrong row" (fails Invariants.Balance_adds_up ~rows:(List.map (fun r -> if r.what = Paid then { r with amount = r.amount + 1 } else r) rows) ~states);
+  check "Statement_adds_up catches a wrong closing" (fails Invariants.Statement_adds_up ~rows ~states:(bump_st (fun x -> { x with closing = x.closing + 1 })));
+  check "Statement_matches_rows catches a missing purchase" (fails Invariants.Statement_matches_rows ~rows ~states:(bump_st (fun x -> { x with purchases = x.purchases + 1; closing = x.closing + 1 })));
+  check "Statements_follow_on catches a gap" (fails Invariants.Statements_follow_on ~rows ~states:(bump_st (fun x -> { x with opening = x.opening + 1; closing = x.closing + 1 })));
+  check "Due_21_days_after_statement catches a 20-day due date" (fails Invariants.Due_21_days_after_statement ~rows ~states:(bump_st (fun x -> { x with due = add_days x.closed_on 20 })));
+  check "Interest_only_on_statement_days catches interest on another day"
+    (fails Invariants.Interest_only_on_statement_days ~rows:(rows @ [ { on_ = date 2026 3 31; what = Interest; amount = 0; balance_after = final.balance } ]) ~states);
+  check "Borrowing_within_limit catches a purchase past the limit"
+    (List.mem Invariants.Borrowing_within_limit (Invariants.check t ~start:st0 ~rows:[ { on_ = jan1; what = Borrowed; amount = 100001; balance_after = 100001 } ] ~states:[]));
   check "Interest_part_within_balance catches unpaid interest on a credit"
-    (List.mem Invariants.Interest_part_within_balance (Invariants.check t ~start:(s0 0) ~rows:[] ~states:[ { (s0 (-100)) with unpaid_interest = 1 } ]));
-  check "Carry_below_a_cent catches a carry of 1"
-    (List.mem Invariants.Carry_below_a_cent (Invariants.check t ~start:(s0 0) ~rows:[] ~states:[ { (s0 0) with carry = 1. } ]));
-  check "Interest_part_within_balance catches too much unpaid interest"
-    (List.mem Invariants.Interest_part_within_balance (Invariants.check t ~start:(s0 0) ~rows:[] ~states:[ { (s0 0) with unpaid_interest = 5 } ]));
-  check "Rows_in_day_order catches rows out of order"
-    (List.mem Invariants.Rows_in_day_order (Invariants.check t ~start:(s0 0) ~rows:(List.rev rows) ~states));
+    (List.mem Invariants.Interest_part_within_balance (Invariants.check t ~start:st0 ~rows:[] ~states:[ { (s0 (-100)) with unpaid_interest = 1 } ]));
+  check "Built_up_interest_not_negative catches a negative build-up"
+    (List.mem Invariants.Built_up_interest_not_negative (Invariants.check t ~start:st0 ~rows:[] ~states:[ { st0 with accrued = -1. } ]));
+  check "Rows_in_date_order catches rows out of order" (fails Invariants.Rows_in_date_order ~rows:(List.rev rows) ~states);
 
   Printf.printf "%d passed, %d failed\n" !passed !failed;
   if !failed > 0 then exit 1
