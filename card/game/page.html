@@ -69,6 +69,7 @@ tr.int td{color:var(--mintInk)}
 .dd{position:relative}
 .dd-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .act .dd{width:9.5em}
+.act .dd .pop{min-width:17em}
 .at{color:var(--sub)}
 .dd-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid var(--sub);border-radius:6px;background:var(--card);font:400 16px Inter,sans-serif;text-align:left}
 .dd-btn[aria-expanded=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
@@ -227,7 +228,8 @@ function wirePickers(onChange) {
     const btn = d.querySelector('.dd-btn'), pop = d.querySelector('.pop');
     btn.addEventListener('click', (e) => { e.stopPropagation(); const open = pop.hidden; closePops(d);
       if (open && d.classList.contains('dp')) { const [y, m] = d.dataset.value.split('-').map(Number); drawCal(d, y, m); }
-      pop.hidden = !open; btn.setAttribute('aria-expanded', String(open)); });
+      pop.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+      const sel = open && pop.querySelector('li[aria-selected="true"]'); if (sel) pop.scrollTop = sel.offsetTop - pop.clientHeight / 2; });
     pop.addEventListener('click', (e) => {
       e.stopPropagation();
       const li = e.target.closest('li'), day = e.target.closest('[data-iso]'), mv = e.target.closest('[data-m]');
@@ -322,7 +324,10 @@ function play() {
 // What is due now: the minimum still to pay by the next due date, and anything past due.
 const clockText = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${(h + 11) % 12 + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const CUTOFFS = [17, 18, 19, 20, 21, 22, 23].map((h) => [String(h * 60), clockText(h * 60) + (h === 17 ? ' (default)' : '')]).concat([[String(23 * 60 + 59), '11:59 PM']]);
-const PAYTIMES = (cut) => [9 * 60, 12 * 60, cut - 1, cut, cut + 60 < 24 * 60 ? cut + 60 : 23 * 60 + 59].filter((v, i, a) => v >= 0 && a.indexOf(v) === i).map((m) => [String(m), clockText(m)]);
+// Payment times: every 15 minutes through the day, plus the last minute before the cut-off, in time order; the ones at or
+// after the cut-off are marked, since they count the next day.
+const PAYTIMES = (cut) => [...new Set([...Array(96)].map((_, i) => i * 15).concat([cut - 1, cut]))].sort((a, b) => a - b)
+  .map((m) => [String(m), clockText(m) + (m === cut ? ' (cut-off: counts tomorrow)' : m === cut - 1 ? ' (last minute today)' : m > cut ? ' (counts tomorrow)' : '')]);
 function dueLine(s) {
   if (!s.dues.length && !s.pending.length) return s.statements.length ? '<div class="period"><span>Minimum payment: <b>nothing due</b></span></div>' : '';
   const past = E.pastDueOn(s, s.today), upcoming = s.dues.filter((d) => d.deadline >= s.today);
