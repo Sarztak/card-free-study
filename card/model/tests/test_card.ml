@@ -102,7 +102,13 @@ let () =
 
   section "makers of statement, state and row";
   let mk ?(from_ = jan1) ?(closed_on = date 2026 1 26) ?(opening = 0) ?(purchases = 50000) ?(payments = 0) ?(interest = 874)
-      ?(closing = 50874) ?(due = date 2026 2 20) () = Statement.make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~closing ~due in
+      ?(closing = 50874) ?(due = date 2026 2 20) ?(past_due = 0) ?(minimum = 3500) () =
+    Statement.make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~closing ~due ~past_due ~minimum in
+  check "statement: minimum above the closing balance refused" (mk ~minimum:50875 () = Error [ Minimum_outside_0_to_closing ]);
+  check "statement: past due above the minimum refused" (mk ~past_due:3600 () = Error [ Past_due_above_minimum ]);
+  check "due: amount 0 refused" (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~left:0 = Error [ Due_amount_not_above_zero ]);
+  let d1 = ok (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~left:500) in
+  check "state: amounts due above the balance refused" (State.update t (s0 400) ~dues:[ d1 ] () = Error [ Amounts_due_above_balance ]);
   check "a correct statement is accepted" (Result.is_ok (mk ()));
   check "statement: closing that doesn't add up refused" (mk ~closing:50875 () = Error [ Closing_does_not_add_up ]);
   check "statement: due 20 days after close refused" (mk ~due:(date 2026 2 15) () = Error [ Due_under_21_days_after_close ]);
@@ -130,6 +136,40 @@ let () =
   check "cap 0: no credit allowed" (pay t0 (s0 ~t:t0 50000) 50001 = Error (Over_credit_cap 50000));
   check "opening with a credit above the cap refused" (open_card tc ~on_:jan1 ~balance:(-100001) = Error [ Credit_over_cap ]);
 
+  section "minimum payment: formula";
+  let tm ?(floor = 0) ?(base = Without_new_charges) ?(rounding = Up_to_dollar) ?(over = false) () =
+    ok (Terms.make ~minimum:{ default_minimum with floor; base; rounding; add_over_limit = over } ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+  (* closing $1,000.00 including $20.50 of this statement's interest *)
+  check "without new charges: 1% of 979.50 + 20.50 = 30.295 -> up to $31" (new_minimum (tm ()) ~closing:100000 ~interest:2050 = 3100);
+  check "whole balance (Citi): 1% of 1,000 + 20.50 = 30.50 -> up to $31" (new_minimum (tm ~base:Whole_balance ()) ~closing:100000 ~interest:2050 = 3100);
+  check "rounded down: $30" (new_minimum (tm ~rounding:Down_to_dollar ()) ~closing:100000 ~interest:2050 = 3000);
+  check "to the cent: $30.30" (new_minimum (tm ~rounding:To_cent ()) ~closing:100000 ~interest:2050 = 3030);
+  check "the two methods differ: whole balance to the cent $30.50" (new_minimum (tm ~base:Whole_balance ~rounding:To_cent ()) ~closing:100000 ~interest:2050 = 3050);
+  check "the floor wins when larger: $35" (new_minimum (tm ~floor:3500 ()) ~closing:100000 ~interest:2050 = 3500);
+  check "over the limit added: $1,200 owed on a $1,000 limit -> + $200" (new_minimum (tm ~over:true ()) ~closing:120000 ~interest:0 = 1200 + 20000);
+
+  section "minimum payment: on statements (default: $35 floor; borrow $500 Jan 1; statement Jan 26, due Feb 20)";
+  let st1 = days t s 26 in
+  let first = List.hd st1.statements in
+  check "Jan 26 statement: minimum $35 (1% of 500 + 8.74 = 13.74 -> $14 is under the floor)" (first.minimum = 3500 && first.past_due = 0);
+  check "one amount due: $35 by Feb 20" (match st1.dues with [ d ] -> d.left = 3500 && ds d.due_on = "2026-02-20" | _ -> false);
+  let small = days t (fst (ok (borrow t (s0 0) 1200))) 26 in
+  check "closing $12.00 (under the floor): minimum $12.00" ((List.hd small.statements).minimum = (List.hd small.statements).closing);
+  let none = days t (s0 (-500)) 26 in
+  check "closing in credit: minimum $0, nothing due" ((List.hd none.statements).minimum = 0 && none.dues = []);
+  let early = days t (fst (ok (pay t (days t s 19) 5000))) 7 in
+  check "a payment before the statement closes doesn't count toward it: minimum still $35" ((List.hd early.statements).minimum = 3500 && (List.hd early.dues).left = 3500);
+  let part = fst (ok (pay t (days t st1 6) 1000)) in
+  check "paying $10 after the statement: $25 left of the $35" ((List.hd part.dues).left = 2500);
+  let feb = days t part 23 in
+  let second = List.hd feb.statements in
+  check (Printf.sprintf "Feb 23 statement: past due $25, minimum $25 + $35 = $60 (got %d, %d)" second.past_due second.minimum)
+    (ds second.closed_on = "2026-02-23" && second.past_due = 2500 && second.minimum = 6000);
+  check "two amounts due, oldest first" (match feb.dues with [ a; b ] -> a.left = 2500 && b.left = 3500 && Date.compare a.due_on b.due_on < 0 | _ -> false);
+  let paid40 = fst (ok (pay t feb 4000)) in
+  check "paying $40: the $25 past due is cleared first, $20 left of the $35" (match paid40.dues with [ b ] -> b.left = 2000 && ds b.due_on = "2026-03-20" | _ -> false);
+  check "paying everything clears all amounts due" ((fst (ok (pay t feb feb.balance))).dues = []);
+
   section "invariants (second check over a run)";
   let script = [ [ Borrow 50000 ]; []; [ Pay 2000; Borrow 30000 ] ] @ List.init 30 (fun _ -> []) @ [ [ Pay 90000 ] ]
                @ List.init 20 (fun _ -> []) @ [ [ Borrow 5000 ] ] @ List.init 40 (fun _ -> []) in
@@ -146,7 +186,7 @@ let () =
   check "Statement_matches_rows catches a missing row" (fails Invariants.Statement_matches_rows ~rows:(rows_without first_purchase) ~final);
   let shifted = ok (State.update t final ~statements:(match final.statements with
     | x :: tl -> ok (Statement.make ~from_:x.from_ ~closed_on:x.closed_on ~opening:(x.opening + 1) ~purchases:x.purchases ~payments:x.payments
-                       ~interest:x.interest ~closing:(x.closing + 1) ~due:x.due) :: tl | [] -> []) ()) in
+                       ~interest:x.interest ~closing:(x.closing + 1) ~due:x.due ~past_due:x.past_due ~minimum:x.minimum) :: tl | [] -> []) ()) in
   check "Statements_follow_on catches a statement that doesn't open with the last closing" (fails Invariants.Statements_follow_on ~rows ~final:shifted);
   let extra = ok (Row.make ~on_:(date 2026 3 31) ~what:Interest ~amount:1 ~balance_after:final.balance) in
   check "Interest_only_on_statement_days catches interest on another day" (fails Invariants.Interest_only_on_statement_days ~rows:(rows @ [ extra ]) ~final);

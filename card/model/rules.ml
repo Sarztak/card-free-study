@@ -34,7 +34,7 @@ let due_after_close (t : terms) (close : date) = match t.Terms.statement_rule wi
    maker refuses one above the card's credit cap. *)
 let open_card (t : terms) ~(on_ : date) ~balance =
   State.make t ~today:on_ ~balance ~unpaid_interest:0 ~accrued:0. ~period_from:on_ ~period_opening:balance
-    ~period_purchases:0 ~period_payments:0 ~next_close:(next_close_after t on_) ~statements:[] ~interest_so_far:0
+    ~period_purchases:0 ~period_payments:0 ~next_close:(next_close_after t on_) ~statements:[] ~interest_so_far:0 ~dues:[]
 
 let row ~on_ ~what ~amount ~balance_after = must "row" (Row.make ~on_ ~what ~amount ~balance_after)
 
@@ -55,6 +55,30 @@ let interest_base (t : terms) (s : state) = Float.max 0. (match t.Terms.compound
   | Compounded_daily -> float_of_int s.State.balance +. s.State.accrued
   | Not_compounded -> float_of_int (s.State.balance - s.State.unpaid_interest))
 
+(* ---------- minimum payment ---------- *)
+(* Payments count toward what is due, oldest amount due first; fully paid amounts drop off. *)
+let count_toward_dues (dues : due list) a =
+  let rec go a = function
+    | [] -> []
+    | (d : due) :: tl -> if a >= d.left then go (a - d.left) tl
+      else must "due" (Due.make ~statement_closed:d.statement_closed ~due_on:d.due_on ~left:(d.left - a)) :: tl in
+  go a dues
+
+(* What is past due on a day: what is left of amounts whose due date is before that day. *)
+let past_due_on (s : state) (d : date) = List.fold_left (fun a (x : due) -> if Date.compare x.Due.due_on d < 0 then a + x.left else a) 0 s.State.dues
+
+(* The new part of a statement's minimum: the larger of the floor and percent x base (+ this statement's interest),
+   rounded, plus any amount over the limit if the card adds it. *)
+let round_cents (r : rounding) (x : float) = match r with
+  | Up_to_dollar -> 100 * int_of_float (Float.ceil (x /. 100. -. 1e-9))
+  | Down_to_dollar -> 100 * int_of_float (Float.floor (x /. 100. +. 1e-9))
+  | To_cent -> int_of_float (Float.round x)
+let new_minimum (t : terms) ~closing ~interest =
+  let m = t.Terms.minimum in
+  let base = max 0 (match m.base with Whole_balance -> closing | Without_new_charges -> closing - interest) in
+  let pct = round_cents m.rounding (m.percent /. 100. *. float_of_int base +. (if m.add_interest then float_of_int interest else 0.)) in
+  max m.floor pct + (if m.add_over_limit then max 0 (closing - t.Terms.limit) else 0)
+
 type refusal = Amount_not_above_zero | Over_available of money | Over_credit_cap of money
 
 (* Borrow: allowed up to what is available. Interest may take the balance past the limit, borrowing may not. *)
@@ -72,7 +96,7 @@ let pay (t : terms) (s : state) a =
   else match payable t s with
     | Some most when a > most -> Error (Over_credit_cap most)
     | _ -> let s' = must "state" (State.update t s ~balance:(s.State.balance - a) ~unpaid_interest:(max 0 (s.State.unpaid_interest - a))
-                                             ~period_payments:(s.State.period_payments + a) ()) in
+                                             ~period_payments:(s.State.period_payments + a) ~dues:(count_toward_dues s.State.dues a) ()) in
       Ok (s', row ~on_:s.State.today ~what:Paid ~amount:a ~balance_after:s'.State.balance)
 
 let act (t : terms) (s : state) = function Borrow a -> borrow t s a | Pay a -> pay t s a
@@ -92,11 +116,19 @@ let end_of_day (t : terms) (s : state) =
   else
     let interest = interest_charge t accrued in
     let balance = s.balance + interest in
+    let due_on = due_after_close t s.today in
+    (* The minimum: past due + the new part, never more than the balance owed; the new part is also kept within what is owed
+       beyond amounts already due (some may not be due yet). 0 when the statement closes at 0 or in credit. *)
+    let past_due = past_due_on s (Date.next s.today) in
+    let already = List.fold_left (fun a (x : due) -> a + x.Due.left) 0 s.dues in
+    let fresh = if balance <= 0 then 0 else min (new_minimum t ~closing:balance ~interest) (max 0 (balance - already)) in
+    let minimum = past_due + fresh in
+    let dues = if fresh > 0 then s.dues @ [ must "due" (Due.make ~statement_closed:s.today ~due_on ~left:fresh) ] else s.dues in
     let st = must "statement" (Statement.make ~from_:s.period_from ~closed_on:s.today ~opening:s.period_opening
-      ~purchases:s.period_purchases ~payments:s.period_payments ~interest ~closing:balance ~due:(due_after_close t s.today)) in
+      ~purchases:s.period_purchases ~payments:s.period_payments ~interest ~closing:balance ~due:due_on ~past_due ~minimum) in
     let s' = must "state" (make t ~today:(Date.next s.today) ~balance ~unpaid_interest:(min (s.unpaid_interest + interest) (max 0 balance))
       ~accrued:0. ~period_from:(Date.next s.today) ~period_opening:balance ~period_purchases:0 ~period_payments:0
-      ~next_close:(next_close_after t s.today) ~statements:(st :: s.statements) ~interest_so_far:(s.interest_so_far + interest)) in
+      ~next_close:(next_close_after t s.today) ~statements:(st :: s.statements) ~interest_so_far:(s.interest_so_far + interest) ~dues) in
     let r = if interest > 0 then Some (row ~on_:s.today ~what:Interest ~amount:interest ~balance_after:balance) else None in
     (s', r, Some st)
 

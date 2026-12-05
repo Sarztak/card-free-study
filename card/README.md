@@ -19,10 +19,15 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 | Level | Adds | Status |
 |---|---|---|
 | 0 | A limit, one yearly rate, interest every day (compounded, using the limit), borrow up to what's available, pay any amount (extra stays as a credit) | **Built** |
-| 1 | The monthly rhythm. Step 1: statement, interest charged on it, due date. Then: the minimum, late fee, penalty rate after 60 days late, charge-off. The due date only matters once all of these are in | **Step 1 built** |
+| 1 | The monthly rhythm. Step 1: statement, interest charged on it, due date. Then: the minimum, late fee, penalty rate after 60 days late, charge-off. The due date only matters once all of these are in | **Steps 1-2 built** |
 | 2 | Grace period | — |
 | 3 | Different kinds of balance on one card (purchases, cash advances, balance transfers) and where a payment goes | — |
 | 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | — |
+
+## Level 1, step 2 in words
+- **Each statement has a minimum:** past due + the larger of (floor, percent x base + this statement's interest), rounded, never more than the closing balance; 0 at $0 or in credit. Settings and defaults in DEFAULTS.md.
+- **Amounts due:** each minimum leaves an amount due with its due date. Payments made after a statement closes count toward them, oldest first. What is left after its due date is past due and is part of the next statement's minimum.
+- **Missing a minimum has no other effect yet:** late fee, penalty rate and charge-off are steps 3-5. The deadline is the due date itself for now (the cut-off time and business days come next).
 
 ## Level 1, step 1 in words
 - **Terms added:** due day (1-28 or last day of the month); statement rule (n >= 21 days before the due date, default 25; or a fixed day checked for 21 days in every month).

@@ -110,7 +110,9 @@ tr.int td{color:var(--mintInk)}
     if (dSame > s) return dSame - s;
     const [y2, m2] = nextMonth(y, m); return daysIn(y, m) - s + dayIn(y2, m2, dDay);
   }
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null }) {
+  // Minimum payment rule (card.ml): base 'without' = without this statement's interest; 'whole' = the closing balance.
+  const DEFAULT_MINIMUM = { floor: 3500, percent: 1, base: 'without', addInterest: true, rounding: 'up', addOverLimit: false };
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM }) {
     const problems = [];
     if (!(limit > 0)) problems.push({ kind: 'limit_not_above_zero' });
     if (!(rate >= 0)) problems.push({ kind: 'rate_below_zero' });
@@ -121,7 +123,9 @@ tr.int td{color:var(--mintInk)}
     }
     if (!(minimumInterest >= 0)) problems.push({ kind: 'minimum_interest_below_zero' });
     if (creditCap !== null && !(creditCap >= 0)) problems.push({ kind: 'credit_cap_below_zero' });
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap } };
+    if (!(minimum.floor >= 0)) problems.push({ kind: 'minimum_floor_below_zero' });
+    if (!(minimum.percent >= 0 && minimum.percent <= 100)) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -143,6 +147,8 @@ tr.int td{color:var(--mintInk)}
     if (f.periodPurchases < 0 || f.periodPayments < 0 || f.interestSoFar < 0) ps.push('period_totals_below_zero');
     if (f.periodFrom > f.nextClose || f.today > f.nextClose) ps.push('next_statement_not_ahead');
     if (t.creditCap !== null && f.balance < -t.creditCap) ps.push('credit_over_cap');
+    if (f.dues.reduce((a, d) => a + d.left, 0) > Math.max(0, f.balance)) ps.push('amounts_due_above_balance');
+    if (f.dues.some((d, i) => i > 0 && f.dues[i - 1].dueOn > d.dueOn)) ps.push('amounts_due_out_of_order');
     return ps;
   }
   function statementProblems(f) {
@@ -151,14 +157,17 @@ tr.int td{color:var(--mintInk)}
     if (f.purchases < 0 || f.payments < 0 || f.interest < 0) ps.push('amount_below_zero');
     if (f.closing !== f.opening + f.purchases - f.payments + f.interest) ps.push('closing_does_not_add_up');
     if (f.due - f.closedOn < 21) ps.push('due_under_21_days_after_close');
+    if (f.minimum < 0 || f.minimum > Math.max(0, f.closing)) ps.push('minimum_outside_0_to_closing');
+    if (f.pastDue < 0 || f.pastDue > f.minimum) ps.push('past_due_above_minimum');
     return ps;
   }
   const must = (what, ps, v) => { if (ps.length) throw new Error(`engine bug: ${what} ${ps.join(', ')}`); return v; };
   const state = (t, f) => must('state', stateProblems(t, f), f);
   const row = (f) => must('row', f.amount > 0 ? [] : ['row_amount_not_above_zero'], f);
+  const due = (f) => must('due', [...(f.left > 0 ? [] : ['due_amount_not_above_zero']), ...(f.dueOn > f.statementClosed ? [] : ['due_not_after_statement'])], f);
   function openCard(t, on, balance) {
     const f = { today: on, balance, unpaidInterest: 0, accrued: 0, periodFrom: on, periodOpening: balance,
-      periodPurchases: 0, periodPayments: 0, nextClose: nextCloseAfter(t, on), statements: [], interestSoFar: 0 };
+      periodPurchases: 0, periodPayments: 0, nextClose: nextCloseAfter(t, on), statements: [], interestSoFar: 0, dues: [] };
     const ps = stateProblems(t, f); return ps.length ? { problems: ps } : { state: f };
   }
 
@@ -167,6 +176,20 @@ tr.int td{color:var(--mintInk)}
   const payable = (t, s) => t.creditCap === null ? null : Math.max(0, s.balance + t.creditCap);
   const dailyRate = (t) => t.rate / 100 / t.dayBasis;
   const interestBase = (t, s) => Math.max(0, t.compounding === 'daily' ? s.balance + s.accrued : s.balance - s.unpaidInterest);
+
+  // ---------- minimum payment ----------
+  function countTowardDues(dues, a) {
+    const out = [];
+    for (const d of dues) { if (a >= d.left) { a -= d.left; continue; } out.push(due({ ...d, left: d.left - a })); a = 0; }
+    return out;
+  }
+  const pastDueOn = (s, d) => s.dues.reduce((a, x) => a + (x.dueOn < d ? x.left : 0), 0);
+  const roundCents = (r, x) => r === 'up' ? 100 * Math.ceil(x / 100 - 1e-9) : r === 'down' ? 100 * Math.floor(x / 100 + 1e-9) : Math.round(x);
+  function newMinimum(t, closing, interest) {
+    const m = t.minimum, base = Math.max(0, m.base === 'whole' ? closing : closing - interest);
+    const pct = roundCents(m.rounding, m.percent / 100 * base + (m.addInterest ? interest : 0));
+    return Math.max(m.floor, pct) + (m.addOverLimit ? Math.max(0, closing - t.limit) : 0);
+  }
 
   function borrow(t, s, a) {
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
@@ -178,7 +201,7 @@ tr.int td{color:var(--mintInk)}
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
     const most = payable(t, s);
     if (most !== null && a > most) return { refused: 'over_credit_cap', limit: most };
-    const n = state(t, { ...s, balance: s.balance - a, unpaidInterest: Math.max(0, s.unpaidInterest - a), periodPayments: s.periodPayments + a });
+    const n = state(t, { ...s, balance: s.balance - a, unpaidInterest: Math.max(0, s.unpaidInterest - a), periodPayments: s.periodPayments + a, dues: countTowardDues(s.dues, a) });
     return { state: n, row: row({ on: s.today, what: 'paid', amount: a, balanceAfter: n.balance }) };
   }
   const act = (t, s, [kind, a]) => kind === 'borrow' ? borrow(t, s, a) : pay(t, s, a);
@@ -187,13 +210,16 @@ tr.int td{color:var(--mintInk)}
   function endOfDay(t, s) {
     const accrued = s.accrued + interestBase(t, s) * dailyRate(t);
     if (s.today !== s.nextClose) return { state: state(t, { ...s, accrued, today: s.today + 1 }), row: null, statement: null };
-    const interest = interestCharge(t, accrued), balance = s.balance + interest;
+    const interest = interestCharge(t, accrued), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
+    const pastDue = pastDueOn(s, s.today + 1), already = s.dues.reduce((a, x) => a + x.left, 0);
+    const fresh = balance <= 0 ? 0 : Math.min(newMinimum(t, balance, interest), Math.max(0, balance - already));
+    const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, left: fresh })] : s.dues;
     const st = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases,
-      payments: s.periodPayments, interest, closing: balance, due: dueAfterClose(t, s.today) };
+      payments: s.periodPayments, interest, closing: balance, due: dueOn, pastDue, minimum: pastDue + fresh };
     must('statement', statementProblems(st), st);
     const n = state(t, { today: s.today + 1, balance, unpaidInterest: Math.min(s.unpaidInterest + interest, Math.max(0, balance)), accrued: 0,
       periodFrom: s.today + 1, periodOpening: balance, periodPurchases: 0, periodPayments: 0, nextClose: nextCloseAfter(t, s.today),
-      statements: [st, ...s.statements], interestSoFar: s.interestSoFar + interest });
+      statements: [st, ...s.statements], interestSoFar: s.interestSoFar + interest, dues });
     return { state: n, row: interest > 0 ? row({ on: s.today, what: 'interest', amount: interest, balanceAfter: balance }) : null, statement: st };
   }
 
@@ -208,7 +234,7 @@ tr.int td{color:var(--mintInk)}
     return { state: e.state, rows, refused, statement: e.statement };
   }
 
-  const api = { makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);
 
@@ -236,22 +262,25 @@ function readTerms(raw) {
   const dueDay = raw.due === 'last' ? 'last' : Number(raw.due);
   const statementRule = raw.rule === 'fixed' ? { kind: 'fixed', day: Number(raw.sday) } : { kind: 'before', days: Number(raw.gap) };
   const minimumInterest = cents(raw.minint || '0'), creditCap = String(raw.cap || '').trim() === '' ? null : cents(raw.cap);
-  return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule, minimumInterest, creditCap });
+  const minimum = { floor: cents(raw.mfloor || '0'), percent: parseFloat(raw.mpct), base: raw.mbase, addInterest: true, rounding: raw.mround, addOverLimit: raw.mover === 'yes' };
+  return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule, minimumInterest, creditCap, minimum });
 }
 function problemText(p) {
   if (p.kind === 'limit_not_above_zero') return 'The limit must be above $0.';
   if (p.kind === 'rate_below_zero') return 'The rate can be 0% or more.';
   if (p.kind === 'gap_under_21') return 'The statement must close at least 21 days before the due date (Regulation Z).';
   if (p.kind === 'minimum_interest_below_zero') return 'The minimum interest charge can be $0 or more.';
+  if (p.kind === 'minimum_floor_below_zero') return 'The minimum payment floor can be $0 or more.';
+  if (p.kind === 'minimum_percent_outside_0_to_100') return 'The minimum payment percent must be between 0% and 100%.';
   if (p.kind === 'credit_cap_below_zero') return 'The largest credit can be $0 or more, or left empty for no cap.';
   return null;
 }
 
 function setup() {
-  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '' };
+  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no' };
   const DAYS = [...Array(28)].map((_, i) => [String(i + 1), `${i + 1}${ordinal(i + 1)}`]).concat([['last', 'Last day of the month']]);
   $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
-    <p class="sub">A limit, one yearly rate, interest every day, charged once a month on the statement. There's a due date, but no minimum payment yet, so nothing happens if it passes.</p>
+    <p class="sub">A limit, one yearly rate, interest every day, charged once a month on the statement. Each statement has a minimum payment and a due date. Anything left unpaid becomes past due and is added to the next minimum; there are no late fees yet.</p>
     <div class="form">
     <section class="card"><h2>Borrowing and interest</h2><div class="fields">
       <div class="fld"><label class="lab" for="f-limit">Credit limit</label><span class="money">$<input id="f-limit" inputmode="decimal" value="${esc(s.limit)}"></span></div>
@@ -267,6 +296,13 @@ function setup() {
       <div class="fld" id="row-gap"><label class="lab" for="f-gap">Days from statement to due date</label><span class="money"><input id="f-gap" inputmode="numeric" value="${esc(s.gap)}">days</span><div class="hint">21 or more (Regulation Z).</div></div>
       <div class="fld" id="row-sday"><span class="lab">Statement closes on</span>${dropdown('f-sday', DAYS, String(s.sday))}</div>
     </div></section>
+    <section class="card"><h2>Minimum payment</h2><div class="fields">
+      <div class="fld"><label class="lab" for="f-mfloor">Floor</label><span class="money">$<input id="f-mfloor" inputmode="decimal" value="${esc(s.mfloor ?? '35')}"></span><div class="hint">Below it, the whole balance is the minimum.</div></div>
+      <div class="fld"><label class="lab" for="f-mpct">Percent of the balance</label><span class="money"><input id="f-mpct" inputmode="decimal" value="${esc(s.mpct ?? '1')}">%</span><div class="hint">Plus this statement's interest.</div></div>
+      <div class="fld"><span class="lab">Percent taken from</span>${dropdown('f-mbase', [['without', 'Balance without this statement\'s interest (default)'], ['whole', 'Whole balance (interest counted twice)']], s.mbase ?? 'without')}</div>
+      <div class="fld"><span class="lab">Rounding</span>${dropdown('f-mround', [['up', 'Up to the dollar (default)'], ['down', 'Down to the dollar'], ['cent', 'To the cent']], s.mround ?? 'up')}</div>
+      <div class="fld"><span class="lab">Amount over the limit added</span>${dropdown('f-mover', [['no', 'No (default)'], ['yes', 'Yes']], s.mover ?? 'no')}</div>
+    </div></section>
     <section class="card"><h2>Starting point</h2><div class="fields">
       <div class="fld"><label class="lab" for="f-balance">Already owed on the opening day</label><span class="money">$<input id="f-balance" inputmode="decimal" value="${esc(s.balance)}"></span><div class="hint">A minus amount is a credit.</div></div>
       <div class="fld"><label class="lab" for="f-cap">Largest credit the card holds</label><span class="money">$<input id="f-cap" inputmode="decimal" value="${esc(s.cap || '')}"></span><div class="hint">Empty means no cap.</div></div>
@@ -276,7 +312,8 @@ function setup() {
     <div class="act"><button class="go" id="begin">Open this card</button>${G && G.terms ? '<button id="back">Back to my card</button>' : ''}</div></div>`;
   const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').dataset.value, comp: $('f-comp').dataset.value,
     due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
-    date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value });
+    date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value,
+    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
     const t = readTerms(r), out = $('f-preview');
@@ -293,7 +330,7 @@ function setup() {
     out.className = 'msg preview'; out.textContent = `First statements: ${list.join(' · ')} …`;
     return t;
   };
-  for (const id of ['f-limit', 'f-rate', 'f-gap', 'f-minint', 'f-cap', 'f-balance']) $(id).addEventListener('input', preview);
+  for (const id of ['f-limit', 'f-rate', 'f-gap', 'f-minint', 'f-cap', 'f-balance', 'f-mfloor', 'f-mpct']) $(id).addEventListener('input', preview);
   wirePickers(preview);
   preview();
   $('begin').onclick = () => {
@@ -350,8 +387,10 @@ function snapshot() { G.history.push(JSON.stringify({ state: G.state, rows: G.ro
 function today(a) {
   const r = a[0] === 'borrow' ? E.borrow(G.terms, G.state, a[1]) : E.pay(G.terms, G.state, a[1]);
   if (r.refused) { note = { text: typeof WHY[r.refused] === 'function' ? WHY[r.refused](r.limit) : WHY[r.refused], err: true }; return; }
+  const dueBefore = G.state.dues.reduce((x, d) => x + d.left, 0);
   snapshot(); G.state = r.state; G.rows.push(r.row);
-  note = { text: `${a[0] === 'borrow' ? 'Bought' : 'Paid'} ${money(a[1])}. ${G.state.balance < 0 ? `The card holds a credit of ${money(-G.state.balance)}.` : `Balance ${money(G.state.balance)}.`}`, err: false };
+  const counted = dueBefore - G.state.dues.reduce((x, d) => x + d.left, 0);
+  note = { text: `${a[0] === 'borrow' ? 'Bought' : 'Paid'} ${money(a[1])}.${a[0] === 'pay' && dueBefore ? ` ${money(counted)} counted toward the minimum due${G.state.dues.length ? `; ${money(G.state.dues.reduce((x, d) => x + d.left, 0))} still due` : ', which is now paid'}.` : ''} ${G.state.balance < 0 ? `The card holds a credit of ${money(-G.state.balance)}.` : `Balance ${money(G.state.balance)}.`}`, err: false };
 }
 function endDays(n, untilStatement) {
   snapshot();
@@ -379,7 +418,8 @@ function play() {
         <div><div class="fig-l">Available to borrow</div><div class="fig-n">${money(avail)}</div></div>
         <div><div class="fig-l">Interest building up, charged ${short(s.nextClose)}</div><div class="fig-n" style="color:var(--mintInk)">${money(Math.round(s.accrued))}</div></div>
       </div>
-      <div class="period"><span>This statement period: <b>${short(s.periodFrom)} – ${short(s.nextClose)}</b></span>${last ? `<span>Last statement ${short(last.closedOn)}: <b>${money(last.closing)}</b>, due <b>${shortY(last.due)}</b></span>` : '<span>No statement yet</span>'}</div>
+      <div class="period"><span>This statement period: <b>${short(s.periodFrom)} – ${short(s.nextClose)}</b></span>${last ? `<span>Last statement ${short(last.closedOn)}: <b>${money(last.closing)}</b></span>` : '<span>No statement yet</span>'}</div>
+      ${dueLine(s)}
       <div class="bar" id="bar" role="img" aria-label="Limit used"></div>
       <div class="legend"><span><i style="background:var(--ink)"></i>Borrowed ${money(borrowedPart)}</span><span><i style="background:var(--mint)"></i>Charged interest not yet paid off ${money(interestPart)}</span><span><i style="background:var(--panel);border:1px solid var(--line)"></i>Available ${money(avail)}${credit ? ` (limit ${money(t.limit)} + credit ${money(credit)})` : ''}</span>${s.balance > t.limit ? `<span style="color:var(--red)"><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>Past the limit ${money(s.balance - t.limit)}</span>` : ''}</div>
       <p class="sub" style="margin:8px 0 0">Interest is worked out every day${t.compounding === 'daily' ? ' (on the balance plus the interest built up so far)' : ''} and charged once, on the statement. ${credit ? 'A credit earns no interest; new purchases use it up first. ' : ''}Paying the whole balance mid-period still leaves the interest built up so far to be charged.</p>
@@ -399,8 +439,8 @@ function play() {
     </div>
   </div>
   <div class="band" style="padding-top:0"><h2>Statements</h2>
-    <div class="scroll" style="max-height:340px"><table><thead><tr><th>Period</th><th class="n">Opening</th><th class="n">Purchases</th><th class="n">Payments</th><th class="n">Interest</th><th class="n">Closing</th><th>Due</th></tr></thead><tbody>
-    ${s.statements.length ? s.statements.map((x) => `<tr><td>${short(x.from)} – ${shortY(x.closedOn)}</td><td class="n">${money(x.opening)}</td><td class="n">${money(x.purchases)}</td><td class="n">${money(x.payments)}</td><td class="n" style="color:var(--mintInk)">${money(x.interest)}</td><td class="n"><b>${money(x.closing)}</b></td><td>${shortY(x.due)}</td></tr>`).join('') : `<tr><td colspan="7" class="sub">The first statement closes on ${shortY(s.nextClose)}.</td></tr>`}
+    <div class="scroll" style="max-height:340px"><table><thead><tr><th>Period</th><th class="n">Opening</th><th class="n">Purchases</th><th class="n">Payments</th><th class="n">Interest</th><th class="n">Closing</th><th class="n">Past due</th><th class="n">Minimum</th><th>Due</th></tr></thead><tbody>
+    ${s.statements.length ? s.statements.map((x) => `<tr><td>${short(x.from)} – ${shortY(x.closedOn)}</td><td class="n">${money(x.opening)}</td><td class="n">${money(x.purchases)}</td><td class="n">${money(x.payments)}</td><td class="n" style="color:var(--mintInk)">${money(x.interest)}</td><td class="n"><b>${money(x.closing)}</b></td><td class="n" style="${x.pastDue ? 'color:var(--red)' : ''}">${money(x.pastDue)}</td><td class="n"><b>${money(x.minimum)}</b></td><td>${shortY(x.due)}</td></tr>`).join('') : `<tr><td colspan="9" class="sub">The first statement closes on ${shortY(s.nextClose)}.</td></tr>`}
     </tbody></table></div></div>
   <div class="band" style="padding-top:0"><h2>Card rows</h2>
     <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>
@@ -416,6 +456,13 @@ function play() {
   $('d365').onclick = () => { endDays(365); play(); };
   $('undo').onclick = () => { const h = JSON.parse(G.history.pop()); Object.assign(G, h); note = { text: 'Undone.', err: false }; play(); };
   $('new').onclick = setup;
+}
+// What is due now: the minimum still to pay by the next due date, and anything past due.
+function dueLine(s) {
+  if (!s.dues.length) return s.statements.length ? '<div class="period"><span>Minimum payment: <b>nothing due</b></span></div>' : '';
+  const past = E.pastDueOn(s, s.today), upcoming = s.dues.filter((d) => d.dueOn >= s.today);
+  const next = upcoming[0];
+  return `<div class="period">${next ? `<span>Minimum still to pay: <b>${money(upcoming.reduce((a, d) => a + d.left, 0))}</b> by <b>${shortY(next.dueOn)}</b></span>` : ''}${past ? `<span style="color:var(--red)">Past due: <b>${money(past)}</b> (unpaid from an earlier minimum; pay it first)</span>` : ''}</div>`;
 }
 function ordinal(n) { return n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'; }
 

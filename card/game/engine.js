@@ -16,7 +16,9 @@
     if (dSame > s) return dSame - s;
     const [y2, m2] = nextMonth(y, m); return daysIn(y, m) - s + dayIn(y2, m2, dDay);
   }
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null }) {
+  // Minimum payment rule (card.ml): base 'without' = without this statement's interest; 'whole' = the closing balance.
+  const DEFAULT_MINIMUM = { floor: 3500, percent: 1, base: 'without', addInterest: true, rounding: 'up', addOverLimit: false };
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM }) {
     const problems = [];
     if (!(limit > 0)) problems.push({ kind: 'limit_not_above_zero' });
     if (!(rate >= 0)) problems.push({ kind: 'rate_below_zero' });
@@ -27,7 +29,9 @@
     }
     if (!(minimumInterest >= 0)) problems.push({ kind: 'minimum_interest_below_zero' });
     if (creditCap !== null && !(creditCap >= 0)) problems.push({ kind: 'credit_cap_below_zero' });
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap } };
+    if (!(minimum.floor >= 0)) problems.push({ kind: 'minimum_floor_below_zero' });
+    if (!(minimum.percent >= 0 && minimum.percent <= 100)) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -49,6 +53,8 @@
     if (f.periodPurchases < 0 || f.periodPayments < 0 || f.interestSoFar < 0) ps.push('period_totals_below_zero');
     if (f.periodFrom > f.nextClose || f.today > f.nextClose) ps.push('next_statement_not_ahead');
     if (t.creditCap !== null && f.balance < -t.creditCap) ps.push('credit_over_cap');
+    if (f.dues.reduce((a, d) => a + d.left, 0) > Math.max(0, f.balance)) ps.push('amounts_due_above_balance');
+    if (f.dues.some((d, i) => i > 0 && f.dues[i - 1].dueOn > d.dueOn)) ps.push('amounts_due_out_of_order');
     return ps;
   }
   function statementProblems(f) {
@@ -57,14 +63,17 @@
     if (f.purchases < 0 || f.payments < 0 || f.interest < 0) ps.push('amount_below_zero');
     if (f.closing !== f.opening + f.purchases - f.payments + f.interest) ps.push('closing_does_not_add_up');
     if (f.due - f.closedOn < 21) ps.push('due_under_21_days_after_close');
+    if (f.minimum < 0 || f.minimum > Math.max(0, f.closing)) ps.push('minimum_outside_0_to_closing');
+    if (f.pastDue < 0 || f.pastDue > f.minimum) ps.push('past_due_above_minimum');
     return ps;
   }
   const must = (what, ps, v) => { if (ps.length) throw new Error(`engine bug: ${what} ${ps.join(', ')}`); return v; };
   const state = (t, f) => must('state', stateProblems(t, f), f);
   const row = (f) => must('row', f.amount > 0 ? [] : ['row_amount_not_above_zero'], f);
+  const due = (f) => must('due', [...(f.left > 0 ? [] : ['due_amount_not_above_zero']), ...(f.dueOn > f.statementClosed ? [] : ['due_not_after_statement'])], f);
   function openCard(t, on, balance) {
     const f = { today: on, balance, unpaidInterest: 0, accrued: 0, periodFrom: on, periodOpening: balance,
-      periodPurchases: 0, periodPayments: 0, nextClose: nextCloseAfter(t, on), statements: [], interestSoFar: 0 };
+      periodPurchases: 0, periodPayments: 0, nextClose: nextCloseAfter(t, on), statements: [], interestSoFar: 0, dues: [] };
     const ps = stateProblems(t, f); return ps.length ? { problems: ps } : { state: f };
   }
 
@@ -73,6 +82,20 @@
   const payable = (t, s) => t.creditCap === null ? null : Math.max(0, s.balance + t.creditCap);
   const dailyRate = (t) => t.rate / 100 / t.dayBasis;
   const interestBase = (t, s) => Math.max(0, t.compounding === 'daily' ? s.balance + s.accrued : s.balance - s.unpaidInterest);
+
+  // ---------- minimum payment ----------
+  function countTowardDues(dues, a) {
+    const out = [];
+    for (const d of dues) { if (a >= d.left) { a -= d.left; continue; } out.push(due({ ...d, left: d.left - a })); a = 0; }
+    return out;
+  }
+  const pastDueOn = (s, d) => s.dues.reduce((a, x) => a + (x.dueOn < d ? x.left : 0), 0);
+  const roundCents = (r, x) => r === 'up' ? 100 * Math.ceil(x / 100 - 1e-9) : r === 'down' ? 100 * Math.floor(x / 100 + 1e-9) : Math.round(x);
+  function newMinimum(t, closing, interest) {
+    const m = t.minimum, base = Math.max(0, m.base === 'whole' ? closing : closing - interest);
+    const pct = roundCents(m.rounding, m.percent / 100 * base + (m.addInterest ? interest : 0));
+    return Math.max(m.floor, pct) + (m.addOverLimit ? Math.max(0, closing - t.limit) : 0);
+  }
 
   function borrow(t, s, a) {
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
@@ -84,7 +107,7 @@
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
     const most = payable(t, s);
     if (most !== null && a > most) return { refused: 'over_credit_cap', limit: most };
-    const n = state(t, { ...s, balance: s.balance - a, unpaidInterest: Math.max(0, s.unpaidInterest - a), periodPayments: s.periodPayments + a });
+    const n = state(t, { ...s, balance: s.balance - a, unpaidInterest: Math.max(0, s.unpaidInterest - a), periodPayments: s.periodPayments + a, dues: countTowardDues(s.dues, a) });
     return { state: n, row: row({ on: s.today, what: 'paid', amount: a, balanceAfter: n.balance }) };
   }
   const act = (t, s, [kind, a]) => kind === 'borrow' ? borrow(t, s, a) : pay(t, s, a);
@@ -93,13 +116,16 @@
   function endOfDay(t, s) {
     const accrued = s.accrued + interestBase(t, s) * dailyRate(t);
     if (s.today !== s.nextClose) return { state: state(t, { ...s, accrued, today: s.today + 1 }), row: null, statement: null };
-    const interest = interestCharge(t, accrued), balance = s.balance + interest;
+    const interest = interestCharge(t, accrued), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
+    const pastDue = pastDueOn(s, s.today + 1), already = s.dues.reduce((a, x) => a + x.left, 0);
+    const fresh = balance <= 0 ? 0 : Math.min(newMinimum(t, balance, interest), Math.max(0, balance - already));
+    const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, left: fresh })] : s.dues;
     const st = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases,
-      payments: s.periodPayments, interest, closing: balance, due: dueAfterClose(t, s.today) };
+      payments: s.periodPayments, interest, closing: balance, due: dueOn, pastDue, minimum: pastDue + fresh };
     must('statement', statementProblems(st), st);
     const n = state(t, { today: s.today + 1, balance, unpaidInterest: Math.min(s.unpaidInterest + interest, Math.max(0, balance)), accrued: 0,
       periodFrom: s.today + 1, periodOpening: balance, periodPurchases: 0, periodPayments: 0, nextClose: nextCloseAfter(t, s.today),
-      statements: [st, ...s.statements], interestSoFar: s.interestSoFar + interest });
+      statements: [st, ...s.statements], interestSoFar: s.interestSoFar + interest, dues });
     return { state: n, row: interest > 0 ? row({ on: s.today, what: 'interest', amount: interest, balanceAfter: balance }) : null, statement: st };
   }
 
@@ -114,6 +140,6 @@
     return { state: e.state, rows, refused, statement: e.statement };
   }
 
-  const api = { makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);
