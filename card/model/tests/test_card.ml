@@ -266,6 +266,12 @@ let () =
   check "... but nothing went 60 days late: the Dec 6 review is clean, the rate returns 45 days later (Jan 20, 2027)"
     (late10.stage = Normal && (match (play ~late:[ ("2026-08-20", 10) ] t start (days_between start.today (date 2027 1 19))).stage with
        | Penalty p -> p.lower_on = Some (date 2027 1 20) | _ -> false));
+  (* the review decided on Dec 6 (return Jan 20, 2027); then payments stop: the Dec 20 minimum is never paid *)
+  let decided = play ~late:[ ("2026-08-20", 10) ] t start (days_between start.today (date 2026 12 7)) in
+  let after = fun d -> days t decided (days_between (date 2026 12 7) d) in
+  check "a miss during the 45-day wait doesn't cancel the decided return: normal on Jan 20, 2027" ((after (date 2027 1 20)).stage = Normal);
+  check "the Dec 20 minimum's clock ran through the wait: Feb 18 (day 60) still normal" ((after (date 2027 2 18)).stage = Normal);
+  check "Feb 19 (day 61): notice again, penalty from Apr 5, 2027" ((after (date 2027 2 19)).stage = Notice_given (date 2027 4 5));
   let stopped = days t (upto (date 2026 8 1) start) (days_between (date 2026 8 1) (date 2027 6 30)) in
   check "payments stop after July: more than 60 days late, the Dec 6 and Jun 6 reviews fail, still penalty"
     (match stopped.stage with Penalty p -> p.lower_on = None && not p.streak_alive | _ -> false);
