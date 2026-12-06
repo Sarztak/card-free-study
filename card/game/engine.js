@@ -28,6 +28,9 @@
   const isBusinessDay = (n) => { const w = weekday(n); return w !== 0 && w !== 6 && !closedDays(ymd(n)[0]).includes(n); };
   const nextBusinessDay = (n) => { while (!isBusinessDay(n)) n++; return n; };
   const deadlineFor = (dueOn) => nextBusinessDay(dueOn);
+  // Months later, same day (the last day if the month is shorter): six-monthly reviews.
+  function addMonths(n, k) { const [y, m, d] = ymd(n); const total = y * 12 + (m - 1) + k, y2 = Math.floor(total / 12), m2 = total % 12 + 1;
+    return dayNum(y2, m2, Math.min(d, daysIn(y2, m2))); }
 
   // Same refusals as Card.Terms.make; fixed-day cards are checked in every month of a leap and a common year.
   function fixedGap(y, m, sDay, dDay) {
@@ -45,7 +48,7 @@
   const makeClock = (hour, minute) => { const m = hour * 60 + minute;
     return Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? { minutes: m } : { problems: ['time_outside_the_day'] }; };
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, afterAMiss = 'restart' }) {
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate }) {
     // Penalty rate (card.ml): default 29.99%, none when the card's rate is already that high; null = no penalty rate.
     if (penaltyRate === undefined) penaltyRate = rate < 29.99 ? 29.99 : null;
     const problems = [];
@@ -66,7 +69,7 @@
     if (lateFeeFirst > SAFE_HARBOR_FIRST || lateFeeRepeat > SAFE_HARBOR_REPEAT) problems.push({ kind: 'late_fee_above_safe_harbor' });
     if (4 * annualFee > limit) problems.push({ kind: 'annual_fee_above_quarter_of_limit' });
     if (penaltyRate !== null && penaltyRate < rate) problems.push({ kind: 'penalty_rate_below_rate' });
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, afterAMiss } };
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -177,19 +180,27 @@
     return Math.min(repeat ? t.lateFeeRepeat : t.lateFeeFirst, d.statementMinimum);
   }
   // Penalty rate stage (rules.ml, update_stage): checked as each day starts, after late fees.
+  // { kind: 'normal' } | { kind: 'notice', start } | { kind: 'penalty', since, onTime, streakAlive, nextReview, clean, lowerOn }
   function updateStage(t, s, ended) {
     const today = s.today, st = s.stage;
-    const missedNow = s.dues.some((d) => d.deadline === ended && d.left > 0);
+    const over60 = s.dues.some((d) => d.left > 0 && today - d.dueOn > 60);
+    const earliest = (a, b) => (a !== null && a <= b ? a : b);
     let stage = st;
-    if (st.kind === 'penalty') {
-      const counted = s.statements.some((x) => x.minimum - x.pastDue > 0 && nextBusinessDay(x.due) === ended && x.due >= st.since);
-      if (counted) {
-        if (missedNow) stage = t.afterAMiss === 'restart' ? { ...st, onTime: 0 } : { ...st, onTime: 0, returnOwed: false };
-        else if (st.returnOwed && st.onTime + 1 >= 6) stage = { kind: 'normal' };
-        else stage = { ...st, onTime: st.returnOwed ? st.onTime + 1 : 0 };
+    if (st.kind === 'normal') { if (t.penaltyRate !== null && over60) stage = { kind: 'notice', start: today + 45 }; }
+    else if (st.kind === 'notice') { if (st.start <= today) stage = { kind: 'penalty', since: st.start, onTime: 0, streakAlive: true, nextReview: addMonths(st.start, 6), clean: true, lowerOn: null }; }
+    else {
+      let p = { ...st };
+      const missedNow = s.dues.some((d) => d.deadline === ended && d.left > 0);
+      const counted = s.statements.some((x) => x.minimum - x.pastDue > 0 && nextBusinessDay(x.due) === ended && x.due >= p.since);
+      if (counted && p.streakAlive) {
+        if (missedNow) p.streakAlive = false;
+        else if (p.onTime + 1 >= 6) { p.onTime = 5; p.lowerOn = earliest(p.lowerOn, s.nextClose + 1); }
+        else p.onTime += 1;
       }
-    } else if (st.kind === 'notice' && st.start <= today) stage = { kind: 'penalty', since: st.start, onTime: 0, returnOwed: true };
-    else if (st.kind === 'normal' && t.penaltyRate !== null && s.dues.some((d) => d.left > 0 && today - d.dueOn > 60)) stage = { kind: 'notice', start: today + 45 };
+      if (over60) p.clean = false;
+      if (p.nextReview === today) { if (p.clean) p.lowerOn = earliest(p.lowerOn, today + 45); p.nextReview = addMonths(p.nextReview, 6); p.clean = true; }
+      stage = p.lowerOn !== null && p.lowerOn <= today ? { kind: 'normal' } : p;
+    }
     return state(t, { ...s, stage });
   }
 

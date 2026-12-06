@@ -25,7 +25,7 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 | 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | — |
 
 ## Level 1, step 4 in words
-- **Penalty rate:** when a minimum is more than 60 days past its due date, notice is given and the penalty rate (default 29.99 %) starts 45 days later, on the whole balance. Six on-time minimums in a row bring the normal rate back; a miss restarts the count (setting).
+- **Penalty rate:** when a minimum is more than 60 days past its due date, notice is given and the penalty rate (default 29.99 %) starts 45 days later, on the whole balance. It returns from the next statement period after six on-time minimums in a row (law), or 45 days after a six-monthly review that finds no minimum more than 60 days late since the last review (law sets the reviews; the outcome rule is our assumption).
 - **Rate stage** in the state: normal, notice given, or penalty (with the count).
 
 ## Level 1, step 3 in words

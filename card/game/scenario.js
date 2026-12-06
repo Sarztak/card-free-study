@@ -18,13 +18,13 @@ function run(label, terms) {
     const x = d.statement;
     if (x) console.log(`statement ${E.iso(x.from)}..${E.iso(x.closedOn)}  opening ${money(x.opening)}  purchases ${money(x.purchases)}  payments ${money(x.payments)}  interest ${money(x.interest)}  late fees ${money(x.lateFees)}  annual fee ${money(x.annualFees)}  closing ${money(x.closing)}  due ${E.iso(x.due)}  past due ${money(x.pastDue)}  minimum ${money(x.minimum)}`);
     const a = s.stage, b = d.state.stage;
-    if (JSON.stringify(a) !== JSON.stringify(b)) console.log(`${E.iso(d.state.today)}  rate stage ${b.kind === 'normal' ? 'normal' : b.kind === 'notice' ? 'notice, penalty from ' + E.iso(b.start) : `penalty since ${E.iso(b.since)}, on time ${b.onTime}${b.returnOwed ? '' : ', return not owed'}`}`);
+    if (JSON.stringify(a) !== JSON.stringify(b)) console.log(`${E.iso(d.state.today)}  rate stage ${b.kind === 'normal' ? 'normal' : b.kind === 'notice' ? 'notice, penalty from ' + E.iso(b.start) : `penalty since ${E.iso(b.since)}, on time ${b.onTime}${b.streakAlive ? '' : ' (streak broken)'}, next review ${E.iso(b.nextReview)}, ${b.clean ? 'clean' : 'not clean'}${b.lowerOn !== null ? ', returns ' + E.iso(b.lowerOn) : ''}`}`);
     s = d.state;
   }
 }
 run('default terms (360, compounded, due 20th, statement 25 days before)', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20 }).terms);
-run('365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, annual fee $95, late fees $25/$35, penalty 35% (stay after a miss), minimum $25 / 2% of whole balance / to the cent / over-limit added',
-  E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 'last', dayBasis: 365, compounding: 'none', statementRule: { kind: 'fixed', day: 3 }, minimumInterest: 200, creditCap: 50000, annualFee: 9500, lateFeeFirst: 2500, lateFeeRepeat: 3500, penaltyRate: 35, afterAMiss: 'stay',
+run('365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, annual fee $95, late fees $25/$35, penalty 35%, minimum $25 / 2% of whole balance / to the cent / over-limit added',
+  E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 'last', dayBasis: 365, compounding: 'none', statementRule: { kind: 'fixed', day: 3 }, minimumInterest: 200, creditCap: 50000, annualFee: 9500, lateFeeFirst: 2500, lateFeeRepeat: 3500, penaltyRate: 35,
     minimum: { floor: 2500, percent: 2, base: 'whole', addInterest: true, addLateFees: true, addAnnualFee: false, rounding: 'cent', addOverLimit: true } }).terms);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).
 for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {

@@ -20,7 +20,7 @@ check('annual fee above 25% of the limit refused', E.makeTerms({ limit: 100000, 
 check('negative fee refused', E.makeTerms({ limit: 100000, rate: 1, dueDay: 20, annualFee: -1 }).problems[0].kind === 'fee_below_zero');
 check('penalty rate below the rate refused', E.makeTerms({ limit: 1, rate: 24, dueDay: 20, penaltyRate: 20 }).problems[0].kind === 'penalty_rate_below_rate');
 check('default penalty 29.99, none when the rate is higher', E.makeTerms({ limit: 1, rate: 24, dueDay: 20 }).terms.penaltyRate === 29.99 && E.makeTerms({ limit: 1, rate: 31, dueDay: 20 }).terms.penaltyRate === null);
-// same story as the model's test: never pay until Jun 6, 2026, then pay each amount due on its deadline -> back to normal by Nov 24
+// same story as the model's test: never pay until Jun 6, 2026, then pay each amount due on its deadline -> back to normal on Nov 26
 {
   const tt = E.makeTerms({ limit: 100000, rate: 24, dueDay: 20 }).terms;
   let s2 = E.borrow(tt, E.openCard(tt, E.dayNum(2026, 1, 1), 0).state, 50000).state;
@@ -29,11 +29,11 @@ check('default penalty 29.99, none when the rate is higher', E.makeTerms({ limit
   check('Apr 22: notice, penalty from Jun 6', stageOn['2026-04-22'].kind === 'notice' && E.iso(stageOn['2026-04-22'].start) === '2026-06-06');
   check('Jun 6: penalty at 29.99%', s2.stage.kind === 'penalty' && E.rateNow(tt, s2) === 29.99);
   s2 = E.pay(tt, s2, s2.dues.reduce((a, d) => a + d.left, 0), E.NOON).state;
-  for (let i = 0; i < 170; i++) {
+  while (s2.today < E.dayNum(2026, 11, 26)) {
     for (const d of s2.dues) if (d.deadline === s2.today) s2 = E.pay(tt, s2, d.left, E.NOON).state;
     s2 = E.endOfDay(tt, s2).state;
   }
-  check('six on-time minimums: back to normal', s2.stage.kind === 'normal' && E.rateNow(tt, s2) === 24);
+  check('six on-time minimums: back to normal on Nov 26', s2.stage.kind === 'normal' && E.rateNow(tt, s2) === 24 && E.iso(s2.today) === '2026-11-26');
 }
 console.log(`game engine makers: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

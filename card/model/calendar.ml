@@ -143,3 +143,9 @@ let is_business_day d =
 let rec next_business_day d = if is_business_day d then d else next_business_day (Date.next d)   (* d itself if open *)
 let rec prev_business_day d = if is_business_day d then d else prev_business_day (Date.prev d)
 let rec business_days_after d n = if n = 0 then d else business_days_after (next_business_day (Date.next d)) (n - 1)
+
+(* Months later, same day of the month (the last day if the month is shorter): for six-monthly reviews. *)
+let add_months (d : date) n =
+  let total = d.Date.year * 12 + (month_number d.Date.month - 1) + n in
+  let y = total / 12 and m = month_of_number (total mod 12 + 1) in
+  Option.get (Date.make y m (min d.Date.day (days_in y m)))

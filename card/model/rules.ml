@@ -156,30 +156,41 @@ let interest_charge (t : terms) accrued =
   let c = int_of_float (Float.round accrued) in if c > 0 then max c t.Terms.minimum_interest else 0
 
 (* ---------- the penalty rate ----------
-   Checked as each new day starts, after late fees:
-   - a deadline that just passed: if that statement's minimum is due on or after the day the penalty started, it counts
-     toward the six (paid in full: +1; not: the count restarts, or the return is no longer owed, by the card's setting);
-     six in a row: back to normal;
-   - in the notice stage, the day the penalty starts: penalty;
-   - in the normal stage, a minimum still unpaid more than 60 days after its due date: notice, penalty in 45 days. *)
+   Checked as each new day starts, after late fees.
+   Normal: a minimum still unpaid more than 60 days after its due date -> notice; the penalty starts 45 days later
+     (12 CFR 1026.55(b)(4), 1026.9(g)).
+   Notice given: on its day -> penalty; first review six months later.
+   Penalty:
+   - six-payment path (law, 1026.55(b)(4)(ii)): each statement minimum due on or after the day the penalty started counts
+     when its deadline passes: paid in full -> +1, not -> the path closes. At six, the rate returns from the next statement
+     period (comment 55(b)(4)-3: the issuer may wait until then).
+   - review path (law sets the timing, 1026.59; the outcome rule is the engine's assumption): any amount due more than 60 days
+     past its due date marks the period since the last review as not clean. On a review day: clean -> the rate returns 45
+     days later (1026.59(a)(2)(i): within 45 days); not clean -> next review in six months.
+   - on the return day: normal. *)
 let update_stage (t : terms) (s : state) ~(ended : date) =
   let today = s.State.today in
-  let missed_now = List.exists (fun (d : due) -> Date.compare d.deadline ended = 0 && d.left > 0) s.State.dues in
+  let over_60 = List.exists (fun (d : due) -> d.left > 0 && days_between d.due_on today > 60) s.State.dues in
+  let earliest a b = match a with Some x when Date.compare x b <= 0 -> Some x | _ -> Some b in
   let stage = match s.State.stage with
+    | Normal when t.Terms.penalty_rate <> None && over_60 -> Notice_given (add_days today 45)
+    | Notice_given start when Date.compare start today <= 0 ->
+      Penalty { since = start; on_time = 0; streak_alive = true; next_review = add_months start 6; clean = true; lower_on = None }
     | Penalty p ->
+      let missed_now = List.exists (fun (d : due) -> Date.compare d.deadline ended = 0 && d.left > 0) s.State.dues in
       let counted = List.exists (fun (st : statement) -> st.minimum - st.past_due > 0
           && Date.compare (next_business_day st.due) ended = 0 && Date.compare st.due p.since >= 0) s.State.statements in
-      if not counted then s.State.stage
-      else if missed_now then
-        (match t.Terms.after_a_miss with
-         | Count_starts_again -> Penalty { p with on_time = 0 }
-         | Stay_at_penalty -> Penalty { p with on_time = 0; return_owed = false })
-      else if p.return_owed && p.on_time + 1 >= 6 then Normal
-      else Penalty { p with on_time = (if p.return_owed then p.on_time + 1 else 0) }
-    | Notice_given start when Date.compare start today <= 0 -> Penalty { since = start; on_time = 0; return_owed = true }
-    | Normal when t.Terms.penalty_rate <> None
-                  && List.exists (fun (d : due) -> d.left > 0 && days_between d.due_on today > 60) s.State.dues ->
-      Notice_given (add_days today 45)
+      let p = if counted && p.streak_alive then
+          if missed_now then { p with streak_alive = false }
+          else if p.on_time + 1 >= 6 then { p with on_time = 5; lower_on = earliest p.lower_on (Date.next s.State.next_close) }
+          else { p with on_time = p.on_time + 1 }
+        else p in
+      let p = if over_60 then { p with clean = false } else p in
+      let p = if Date.compare p.next_review today = 0 then
+          { p with next_review = add_months p.next_review 6; clean = true;
+                   lower_on = (if p.clean then earliest p.lower_on (add_days today 45) else p.lower_on) }
+        else p in
+      (match p.lower_on with Some d when Date.compare d today <= 0 -> Normal | _ -> Penalty p)
     | st -> st in
   must "state" (state t s ~stage ())
 
