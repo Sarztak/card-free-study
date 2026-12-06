@@ -752,7 +752,9 @@ function dueLine(s) {
   const oldest = s.dues.find((d) => d.left > 0 && d.dueOn < s.today);
   const lateLine = oldest ? (() => { const n = s.today - oldest.dueOn, d180 = oldest.dueOn + 180, [y, m] = E.ymd(d180);
     const monthEnd = (m === 12 ? E.dayNum(y + 1, 1, 1) : E.dayNum(y, m + 1, 1)) - 1;
-    return `<div class="period" style="color:var(--red)"><span>The oldest unpaid minimum (due ${shortY(oldest.dueOn)}) is <b>${n} ${n === 1 ? 'day' : 'days'} past due</b>. If it is still unpaid at 180 days (${shortY(d180)}), the card is charged off on <b>${shortY(monthEnd)}</b>.</span></div>`; })() : '';
+    const notice = G.terms.penaltyRate !== null && s.stage.kind === 'normal' && n <= 60
+      ? ` If it is still unpaid at 61 days (<b>${shortY(oldest.dueOn + 61)}</b>), notice is given and the penalty rate ${G.terms.penaltyRate}% starts 45 days later (${shortY(oldest.dueOn + 61 + 45)}).` : '';
+    return `<div class="period" style="color:var(--red)"><span>The oldest unpaid minimum (due ${shortY(oldest.dueOn)}) is <b>${n} ${n === 1 ? 'day' : 'days'} past due</b>.${notice} If it is still unpaid at 180 days (${shortY(d180)}), the card is charged off on <b>${shortY(monthEnd)}</b>.</span></div>`; })() : '';
   return lateLine + `<div class="period" style="font-size:1.05em">${total ? `<span>Minimum to pay: <b>${money(total)}</b> ${next ? `by <b>${shortY(next.dueOn)}</b>${next.deadline !== next.dueOn ? ` (not a business day: on time until <b>${shortY(next.deadline)}</b>)` : ''}, before ${clockText(G.terms.cutoff)}` : '<b>now</b>'}${past ? ` <span style="color:var(--red)">· includes <b>${money(past)}</b> past due</span>` : ''}</span>` : ''}${pend ? `<span>Counts tomorrow: <b>${money(pend)}</b> paid after the cut-off</span>` : ''}</div>`;
 }
 function ordinal(n) { return n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'; }
