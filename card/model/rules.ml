@@ -35,7 +35,7 @@ let due_after_close (t : terms) (close : date) = match t.Terms.statement_rule wi
 let open_card (t : terms) ~(on_ : date) ~balance =
   State.make t ~opened_on:on_ ~today:on_ ~balance ~unpaid_fees:0 ~unpaid_interest:0 ~accrued:0. ~period_from:on_ ~period_opening:balance
     ~period_purchases:0 ~period_payments:0 ~period_late_fees:0 ~period_annual_fees:0 ~next_close:(next_close_after t on_)
-    ~statements:[] ~interest_so_far:0 ~dues:[] ~pending:[] ~cycles:0 ~last_late_cycle:None
+    ~statements:[] ~interest_so_far:0 ~dues:[] ~pending:[] ~cycles:0 ~last_late_cycle:None ~stage:Normal
 
 let row ~on_ ~what ~amount ~balance_after = must "row" (Row.make ~on_ ~what ~amount ~balance_after)
 let state t (s : state) = State.update t s
@@ -51,8 +51,13 @@ let payable (t : terms) (s : state) = match t.Terms.credit_cap with
 (* Whether a payment made at this time counts today: before the card's cut-off. At or after it, it counts tomorrow. *)
 let counts_today (t : terms) (at : clock) = clock_minutes at < clock_minutes t.Terms.cutoff
 
-(* The daily rate: the yearly rate divided by the issuer's days in the year. *)
-let daily_rate (t : terms) = t.Terms.rate /. 100. /. float_of_int (days_in_year t.Terms.day_basis)
+(* The rate that applies today: the penalty rate while in the penalty stage, otherwise the card's rate. *)
+let rate_now (t : terms) (s : state) = match s.State.stage, t.Terms.penalty_rate with
+  | Penalty _, Some p -> p
+  | _ -> t.Terms.rate
+
+(* The daily rate: today's yearly rate divided by the issuer's days in the year. *)
+let daily_rate (t : terms) (s : state) = rate_now t s /. 100. /. float_of_int (days_in_year t.Terms.day_basis)
 
 (* The balance a day's interest is worked out on, in cents. With compounding: the balance plus the interest built up
    since the last statement (fees in the balance earn interest too). Without: the borrowed part only (unpaid fees and
@@ -150,6 +155,34 @@ let late_fee_for (t : terms) (s : state) (d : due) =
 let interest_charge (t : terms) accrued =
   let c = int_of_float (Float.round accrued) in if c > 0 then max c t.Terms.minimum_interest else 0
 
+(* ---------- the penalty rate ----------
+   Checked as each new day starts, after late fees:
+   - a deadline that just passed: if that statement's minimum is due on or after the day the penalty started, it counts
+     toward the six (paid in full: +1; not: the count restarts, or the return is no longer owed, by the card's setting);
+     six in a row: back to normal;
+   - in the notice stage, the day the penalty starts: penalty;
+   - in the normal stage, a minimum still unpaid more than 60 days after its due date: notice, penalty in 45 days. *)
+let update_stage (t : terms) (s : state) ~(ended : date) =
+  let today = s.State.today in
+  let missed_now = List.exists (fun (d : due) -> Date.compare d.deadline ended = 0 && d.left > 0) s.State.dues in
+  let stage = match s.State.stage with
+    | Penalty p ->
+      let counted = List.exists (fun (st : statement) -> st.minimum - st.past_due > 0
+          && Date.compare (next_business_day st.due) ended = 0 && Date.compare st.due p.since >= 0) s.State.statements in
+      if not counted then s.State.stage
+      else if missed_now then
+        (match t.Terms.after_a_miss with
+         | Count_starts_again -> Penalty { p with on_time = 0 }
+         | Stay_at_penalty -> Penalty { p with on_time = 0; return_owed = false })
+      else if p.return_owed && p.on_time + 1 >= 6 then Normal
+      else Penalty { p with on_time = (if p.return_owed then p.on_time + 1 else 0) }
+    | Notice_given start when Date.compare start today <= 0 -> Penalty { since = start; on_time = 0; return_owed = true }
+    | Normal when t.Terms.penalty_rate <> None
+                  && List.exists (fun (d : due) -> d.left > 0 && days_between d.due_on today > 60) s.State.dues ->
+      Notice_given (add_days today 45)
+    | st -> st in
+  must "state" (state t s ~stage ())
+
 (* ---------- the end of a day ----------
    1. The day's interest is added to what has built up.
    2. On the opening day or an anniversary, the annual fee is charged.
@@ -157,7 +190,7 @@ let interest_charge (t : terms) accrued =
    4. The next day starts. For each amount due whose deadline was the day that ended and that is not fully paid, a late fee
       is charged (dated the new day). Payments made after yesterday's cut-off then count (they were late). *)
 let end_of_day (t : terms) (s : state) =
-  let accrued = s.State.accrued +. interest_base t s *. daily_rate t in
+  let accrued = s.State.accrued +. interest_base t s *. daily_rate t s in
   let s = must "state" (state t s ~accrued ()) in
   let s, fee_rows = if t.Terms.annual_fee > 0 && anniversary s.State.opened_on s.State.today
     then let s, r = charge_fee t s Annual_fee t.Terms.annual_fee in (s, [ r ]) else (s, []) in
@@ -194,6 +227,7 @@ let end_of_day (t : terms) (s : state) =
           (must "state" (state t s ~last_late_cycle:(Some s.State.cycles) ()), acc @ [ r ])
         else (s, acc)
       else (s, acc)) (s, []) s.State.dues in
+  let s = update_stage t s ~ended in
   let s, posted = List.fold_left (fun (s, acc) a -> let s', r = post t s a in (s', acc @ [ r ])) (s, []) pending in
   (s, rows @ late_rows @ posted, st)
 

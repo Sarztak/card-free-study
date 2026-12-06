@@ -22,17 +22,20 @@ let run label t script =
     Option.iter (fun x -> Printf.printf "statement %s..%s  opening %s  purchases %s  payments %s  interest %s  late fees %s  annual fee %s  closing %s  due %s  past due %s  minimum %s\n"
       (Date.to_string x.from_) (Date.to_string x.closed_on) (money x.opening) (money x.purchases) (money x.payments)
       (money x.interest) (money x.late_fees) (money x.annual_fees) (money x.closing) (Date.to_string x.due) (money x.past_due) (money x.minimum)) st;
+    if s'.stage <> s.stage then Printf.printf "%s  rate stage %s\n" (Date.to_string s'.today) (match s'.stage with
+      | Normal -> "normal" | Notice_given d -> "notice, penalty from " ^ Date.to_string d
+      | Penalty p -> Printf.sprintf "penalty since %s, on time %d%s" (Date.to_string p.since) p.on_time (if p.return_owed then "" else ", return not owed"));
     s') (ok (open_card t ~on_:(date 2026 1 14) ~balance:12345)) script)
 
 let day n = Option.get (Day_of_month.day n)
 let empty n = List.init n (fun _ -> [])
 let script = [ [ Borrow 50000 ] ] @ empty 9 @ [ [ Pay (20000, noon); Borrow 60000 ] ] @ empty 19
-             @ [ [ Borrow 5000; Pay (100000, noon) ] ] @ empty 5 @ [ [ Pay (0, noon); Borrow 120000; Borrow 9000 ] ] @ empty 30 @ [ [ Pay (1500, noon) ] ] @ empty 9 @ [ [ Pay (700, five_pm) ] ] @ empty 30
+             @ [ [ Borrow 5000; Pay (100000, noon) ] ] @ empty 5 @ [ [ Pay (0, noon); Borrow 120000; Borrow 9000 ] ] @ empty 30 @ [ [ Pay (1500, noon) ] ] @ empty 9 @ [ [ Pay (700, five_pm) ] ] @ empty 150 @ [ [ Pay (150000, noon) ] ] @ empty 200
 
 let () =
   run "default terms (360, compounded, due 20th, statement 25 days before)" (ok (Terms.make ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) script;
-  run "365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, annual fee $95, late fees $25/$35, minimum $25 / 2% of whole balance / to the cent / over-limit added"
-    (ok (Terms.make ~day_basis:Days_365 ~compounding:Not_compounded ~statement_rule:(Fixed_day (day 3)) ~minimum_interest:200 ~credit_cap:(Some 50000) ~annual_fee:9500 ~late_fee_first:2500 ~late_fee_repeat:3500
+  run "365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, annual fee $95, late fees $25/$35, penalty 35% (stay after a miss), minimum $25 / 2% of whole balance / to the cent / over-limit added"
+    (ok (Terms.make ~day_basis:Days_365 ~compounding:Not_compounded ~statement_rule:(Fixed_day (day 3)) ~minimum_interest:200 ~credit_cap:(Some 50000) ~annual_fee:9500 ~late_fee_first:2500 ~late_fee_repeat:3500 ~penalty_rate:(Some 35.) ~after_a_miss:Stay_at_penalty
        ~minimum:{ floor = 2500; percent = 2.; base = Whole_balance; add_interest = true; add_late_fees = true; add_annual_fee = false; rounding = To_cent; add_over_limit = true } ~limit:100000 ~rate:29.99 ~due_day:Day_of_month.last_day ())) script
 
 (* Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays). *)
