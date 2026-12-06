@@ -14,8 +14,9 @@
    within the next six statement periods; never more than the safe harbor or that statement's minimum), and an annual fee
    on the opening day and each anniversary. Fees are added to the balance and cleared first by payments.
    Level 1, step 4: the penalty rate. When a minimum is more than 60 days past its due date, notice is given and the
-   penalty rate starts 45 days later; after six consecutive on-time minimums the rate returns to normal. Charge-off is
-   the next step (README.md).
+   penalty rate starts 45 days later. It returns to normal from the next statement period after six consecutive on-time
+   minimums, or 45 days after a six-monthly review that finds no minimum more than 60 days late since the last one.
+   Charge-off is the next step (README.md).
    Files: calendar.ml -> card.ml (what exists) -> rules.ml (how things happen) -> invariants.ml (what must always hold).
    Default values live in the makers (optional arguments) and are explained in DEFAULTS.md.
    ============================================================================================================ *)
@@ -70,14 +71,22 @@ let safe_harbor_repeat = 4100
    12 CFR 1026.55(b)(4): the rate on money already owed may rise only when a minimum is not received within 60 days after
    its due date, after 45 days' notice (1026.9(g)); it must come back down after six consecutive on-time minimums, counted
    from the first one due after the increase (1026.55(b)(4)(ii)). If one of the six is missed the law no longer requires
-   it; what then is an issuer setting. *)
-type after_a_miss = Count_starts_again | Stay_at_penalty
+   it. The issuer must also review the increase at least every six months (1026.59) and lower it "as appropriate" within
+   45 days; the outcome of a review is the issuer's judgment, so the engine assumes one rule (DEFAULTS.md): a review lowers
+   the rate if no minimum went more than 60 days late since the last review. *)
 
-(* The card's rate stage: always exactly one. *)
+(* The card's rate stage: always exactly one.
+   Penalty: since           the day the penalty rate started
+            on_time         on-time minimums in a row since then (0-5)
+            streak_alive    false once one of those minimums was missed (the six-payment path is then closed)
+            next_review     the next six-monthly review
+            clean           no minimum more than 60 days late since the last review
+            lower_on        the day the rate goes back to normal, once decided *)
+type penalty = { since : date; on_time : int; streak_alive : bool; next_review : date; clean : bool; lower_on : date option }
 type rate_stage =
   | Normal
   | Notice_given of date                                     (* the penalty rate starts on this day *)
-  | Penalty of { since : date; on_time : int; return_owed : bool }  (* on-time minimums in a row (0-5) *)
+  | Penalty of penalty
 
 (* ---------- a time of day ----------
    The engine moves one day at a time; a time of day only decides which day a payment counts on (before or after the
@@ -120,21 +129,21 @@ module Terms : sig
   type t = private { limit : money; rate : percent; day_basis : day_basis; compounding : compounding;
                      due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
                      minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
-                     penalty_rate : percent option; after_a_miss : after_a_miss }
+                     penalty_rate : percent option }
   val make : ?day_basis:day_basis -> ?compounding:compounding -> ?statement_rule:statement_rule -> ?minimum_interest:money ->
     ?credit_cap:money option -> ?minimum:minimum_rule -> ?cutoff:clock -> ?late_fee_first:money -> ?late_fee_repeat:money ->
-    ?annual_fee:money -> ?penalty_rate:percent option -> ?after_a_miss:after_a_miss -> limit:money -> rate:percent ->
+    ?annual_fee:money -> ?penalty_rate:percent option -> limit:money -> rate:percent ->
     due_day:day_of_month -> unit ->
     (t, terms_problem list) result
 end = struct
   type t = { limit : money; rate : percent; day_basis : day_basis; compounding : compounding;
              due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
              minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
-             penalty_rate : percent option; after_a_miss : after_a_miss }
+             penalty_rate : percent option }
   let make ?(day_basis = Days_360) ?(compounding = Compounded_daily) ?(statement_rule = Days_before_due 25)
       ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ?(cutoff = five_pm)
       ?(late_fee_first = safe_harbor_first) ?(late_fee_repeat = safe_harbor_repeat) ?(annual_fee = 0)
-      ?penalty_rate ?(after_a_miss = Count_starts_again) ~limit ~rate ~due_day () =
+      ?penalty_rate ~limit ~rate ~due_day () =
     (* default: 29.99 % (Bankrate: penalty rates are often "a whopping 29.99 percent"); none when the card's own rate is
        already that high *)
     let penalty_rate = match penalty_rate with Some p -> p | None -> if rate < 29.99 then Some 29.99 else None in
@@ -155,7 +164,7 @@ end = struct
              @ (if 4 * annual_fee > limit then [ Annual_fee_above_quarter_of_limit ] else [])
              @ (match penalty_rate with Some p when p < rate -> [ Penalty_rate_below_rate ] | _ -> []) in
     if ps = [] then Ok { limit; rate; day_basis; compounding; due_day; statement_rule; minimum_interest; credit_cap; minimum; cutoff;
-                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate; after_a_miss } else Error ps
+                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate } else Error ps
 end
 type terms = Terms.t
 
@@ -271,7 +280,7 @@ end = struct
              @ (if List.exists (fun a -> a <= 0) f.pending then [ Pending_payment_not_above_zero ] else [])
              @ (match f.stage, t.Terms.penalty_rate with
                 | (Notice_given _ | Penalty _), None -> [ Penalty_stage_invalid ]
-                | Penalty { on_time; _ }, _ when on_time < 0 || on_time > 5 -> [ Penalty_stage_invalid ]
+                | Penalty p, _ when p.on_time < 0 || p.on_time > 5 -> [ Penalty_stage_invalid ]
                 | _ -> []) in
     if ps = [] then Ok f else Error ps
   let make t ~opened_on ~today ~balance ~unpaid_fees ~unpaid_interest ~accrued ~period_from ~period_opening ~period_purchases ~period_payments

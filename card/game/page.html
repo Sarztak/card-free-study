@@ -136,7 +136,7 @@ function readTerms(raw) {
   const minimum = { floor: cents(raw.mfloor || '0'), percent: parseFloat(raw.mpct), base: raw.mbase, addInterest: true, addLateFees: true, addAnnualFee: true, rounding: raw.mround, addOverLimit: raw.mover === 'yes' };
   return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule, minimumInterest, creditCap, minimum, cutoff: Number(raw.cutoff ?? E.FIVE_PM),
     lateFeeFirst: cents(raw.lf1 ?? '30'), lateFeeRepeat: cents(raw.lf2 ?? '41'), annualFee: cents(raw.af || '0'),
-    penaltyRate: String(raw.pen ?? '').trim() === '' ? null : parseFloat(raw.pen), afterAMiss: raw.pmiss || 'restart' });
+    penaltyRate: String(raw.pen ?? '').trim() === '' ? null : parseFloat(raw.pen) });
 }
 function problemText(p) {
   if (p.kind === 'limit_not_above_zero') return 'The limit must be above $0.';
@@ -154,7 +154,7 @@ function problemText(p) {
 }
 
 function setup() {
-  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', pmiss: 'restart' };
+  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99' };
   const DAYS = [...Array(28)].map((_, i) => [String(i + 1), `${i + 1}${ordinal(i + 1)}`]).concat([['last', 'Last day of the month']]);
   $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
     <p class="sub">A limit, one yearly rate, interest every day, charged once a month on the statement. Each statement has a minimum payment and a due date. A payment counts that day if made before the cut-off, otherwise the next day; when the due date isn't a business day, the next business day is still on time. Anything left unpaid becomes past due and is added to the next minimum, and a late fee is charged the day after the deadline.</p>
@@ -185,7 +185,6 @@ function setup() {
       <div class="fld"><label class="lab" for="f-lf1">Late fee</label><span class="money">$<input id="f-lf1" inputmode="decimal" value="${esc(s.lf1 ?? '30')}"></span><div class="hint">$0 to $30 (the legal safe harbor). Never more than the minimum missed.</div></div>
       <div class="fld"><label class="lab" for="f-lf2">Late fee again within 6 statements</label><span class="money">$<input id="f-lf2" inputmode="decimal" value="${esc(s.lf2 ?? '41')}"></span><div class="hint">$0 to $41.</div></div>
       <div class="fld"><label class="lab" for="f-pen">Penalty rate</label><span class="money"><input id="f-pen" inputmode="decimal" value="${esc(s.pen ?? '29.99')}">%</span><div class="hint">Empty = none. Starts 45 days after notice, once a minimum is over 60 days late.</div></div>
-      <div class="fld"><span class="lab">After a missed minimum during the penalty</span>${dropdown('f-pmiss', [['restart', 'Count of six starts again (default)'], ['stay', 'Stays at the penalty rate']], s.pmiss ?? 'restart')}</div>
       <div class="fld"><label class="lab" for="f-af">Annual fee</label><span class="money">$<input id="f-af" inputmode="decimal" value="${esc(s.af ?? '0')}"></span><div class="hint">On the opening day and each anniversary. At most 25% of the limit.</div></div>
     </div></section>
     <section class="card"><h2>Starting point</h2><div class="fields">
@@ -198,7 +197,7 @@ function setup() {
   const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').dataset.value, comp: $('f-comp').dataset.value,
     due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
     date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value,
-    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, pmiss: $('f-pmiss').dataset.value });
+    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
     const t = readTerms(r), out = $('f-preview');
@@ -389,7 +388,7 @@ const PAYTIMES = (cut) => [...new Set([...Array(96)].map((_, i) => i * 15).conca
 function stageLine(s) {
   const t = G.terms, st = s.stage;
   if (st.kind === 'notice') return `<div class="period" style="color:var(--red)"><span>Notice given: a minimum is over 60 days late. The penalty rate <b>${t.penaltyRate}%</b> starts <b>${shortY(st.start)}</b>.</span></div>`;
-  if (st.kind === 'penalty') return `<div class="period" style="color:var(--red)"><span>Penalty rate <b>${t.penaltyRate}%</b> since ${shortY(st.since)}. ${st.returnOwed ? `On-time minimums in a row: <b>${st.onTime} of 6</b>; at 6 the rate goes back to ${t.rate}%.` : 'A minimum was missed, so this card keeps the penalty rate.'}</span></div>`;
+  if (st.kind === 'penalty') return `<div class="period" style="color:var(--red)"><span>Penalty rate <b>${t.penaltyRate}%</b> since ${shortY(st.since)}. ${st.lowerOn !== null ? `It goes back to ${t.rate}% on <b>${shortY(st.lowerOn)}</b>.` : st.streakAlive ? `On-time minimums in a row: <b>${st.onTime} of 6</b>; at 6 it goes back to ${t.rate}% from the next statement period.` : `A minimum was missed, so six in a row no longer applies.`} Next review ${shortY(st.nextReview)}: back to ${t.rate}% 45 days later if no minimum is more than 60 days late by then.</span></div>`;
   return '';
 }
 function dueLine(s) {

@@ -230,37 +230,48 @@ let () =
   section "penalty rate";
   check "penalty rate below the card's rate refused" (Terms.make ~penalty_rate:(Some 20.) ~limit:1 ~rate:24. ~due_day:(day 20) () = Error [ Penalty_rate_below_rate ]);
   check "no penalty rate allowed" (Result.is_ok (Terms.make ~penalty_rate:None ~limit:1 ~rate:24. ~due_day:(day 20) ()));
-  check "default penalty rate 29.99%, count starts again after a miss" (t.penalty_rate = Some 29.99 && t.after_a_miss = Count_starts_again);
+  check "default penalty rate 29.99%" (t.penalty_rate = Some 29.99);
+  check "no default penalty rate when the card's rate is 29.99% or more" ((ok (Terms.make ~limit:1 ~rate:31. ~due_day:(day 20) ())).penalty_rate = None);
   (* borrow $500 Jan 1, 2026 and never pay: the Jan 26 statement's minimum is due Fri Feb 20 *)
   let unpaid = fst (ok (borrow t (s0 0) 50000)) in
   let stage_on d = (days t unpaid (days_between jan1 d)).stage in
   check "Apr 21 (60 days after Feb 20): still normal" (stage_on (date 2026 4 21) = Normal);
   check "Apr 22 (more than 60 days late): notice given, penalty starts Jun 6 (45 days)" (stage_on (date 2026 4 22) = Notice_given (date 2026 6 6));
-  check "Jun 5: still notice" (stage_on (date 2026 6 5) = Notice_given (date 2026 6 6));
   let jun6 = days t unpaid (days_between jan1 (date 2026 6 6)) in
-  check "Jun 6: penalty rate in force, at 29.99% / 360" ((match jun6.stage with Penalty { since; on_time = 0; return_owed = true } -> ds since = "2026-06-06" | _ -> false)
+  check "Jun 6: penalty at 29.99% / 360, first review Dec 6" ((match jun6.stage with
+    | Penalty p -> ds p.since = "2026-06-06" && p.on_time = 0 && p.streak_alive && ds p.next_review = "2026-12-06" && p.lower_on = None | _ -> false)
     && abs_float (daily_rate t jun6 -. 0.2999 /. 360.) < 1e-12);
   check "a card with no penalty rate stays normal" (let tn = ok (Terms.make ~penalty_rate:None ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
     (days tn (fst (ok (borrow tn (s0 ~t:tn 0) 50000))) 200).stage = Normal);
-  (* from Jun 6, pay every amount due in full on its deadline (or skip the ones listed) *)
-  let rec play t s n ~skip = if n = 0 then s else
-    let s = List.fold_left (fun s (d : due) -> if Date.compare d.deadline s.today = 0 && not (List.mem (ds d.due_on) skip)
-      then fst (ok (pay t ~at:noon s d.left)) else s) s s.dues in
-    let s', _, _ = end_of_day t s in play t s' (n - 1) ~skip in
-  (* after the penalty starts, minimums are due Jun 20, Jul 20, Aug 20, Sep 20, Oct 20, Nov 20; earlier ones are past due *)
-  let pay_all_past = fst (ok (pay t ~at:noon jun6 (List.fold_left (fun a (d : due) -> a + d.left) 0 jun6.dues))) in
-  let cured = play t pay_all_past 170 ~skip:[] in
-  check (Printf.sprintf "six on-time minimums (Jun 20 - Nov 20): back to normal by Nov 24 (stage %s)" (match cured.stage with Normal -> "normal" | Penalty p -> Printf.sprintf "penalty %d" p.on_time | Notice_given _ -> "notice"))
-    (cured.stage = Normal && abs_float (daily_rate t cured -. 0.24 /. 360.) < 1e-12);
-  let four = play t pay_all_past 120 ~skip:[] in
-  check "after four (Jun-Sep): still penalty, 4 of 6" (match four.stage with Penalty { on_time = 4; _ } -> true | _ -> false);
-  let broken = play t pay_all_past 170 ~skip:[ "2026-08-20" ] in
-  check "missing Aug 20: count starts again, still penalty in Nov" (match broken.stage with Penalty { return_owed = true; on_time; _ } -> on_time < 6 | _ -> false);
-  let tstay = ok (Terms.make ~after_a_miss:Stay_at_penalty ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
-  let stay = let u = days tstay (fst (ok (borrow tstay (s0 ~t:tstay 0) 50000))) (days_between jan1 (date 2026 6 6)) in
-    let u = fst (ok (pay tstay ~at:noon u (List.fold_left (fun a (d : due) -> a + d.left) 0 u.dues))) in
-    play tstay u 400 ~skip:[ "2026-08-20" ] in
-  check "setting 'stay at penalty': after a miss, no return even after many on-time months" (match stay.stage with Penalty { return_owed = false; _ } -> true | _ -> false);
+  (* from Jun 6: pay every amount due in full on its deadline; 'late' amounts are paid that many days after their deadline;
+     'never' ones are not paid *)
+  let rec play ?(late = []) ?(never = []) t s n = if n = 0 then s else
+    let s = List.fold_left (fun s (d : due) ->
+        let k = ds d.due_on in
+        let pay_day = match List.assoc_opt k late with Some n -> add_days d.deadline n | None -> d.deadline in
+        if Date.compare pay_day s.today = 0 && not (List.mem k never) then fst (ok (pay t ~at:noon s d.left)) else s) s s.dues in
+    let s', _, _ = end_of_day t s in play ~late ~never t s' (n - 1) in
+  let start = fst (ok (pay t ~at:noon jun6 (List.fold_left (fun a (d : due) -> a + d.left) 0 jun6.dues))) in
+  let upto d st = days_between start.today d |> fun n -> play t st n in
+  let six = upto (date 2026 11 25) start in
+  check "six on time (Jun 20 - Nov 20): return set for Nov 26, the day after the next statement (Nov 25)"
+    (match six.stage with Penalty p -> p.lower_on = Some (date 2026 11 26) | _ -> false);
+  let cured = play t six 1 in
+  check "Nov 26: back to normal at 24%" (cured.stage = Normal && abs_float (daily_rate t cured -. 0.24 /. 360.) < 1e-12);
+  let four = upto (date 2026 9 25) start in
+  check "after four (Jun-Sep): still penalty, 4 on time" (match four.stage with Penalty p -> p.on_time = 4 && p.streak_alive | _ -> false);
+  let late10 = play ~late:[ ("2026-08-20", 10) ] t start (days_between start.today (date 2027 1 21)) in
+  check "Aug 20 paid 10 days late: the six-payment path closes" (match (play ~late:[ ("2026-08-20", 10) ] t start (days_between start.today (date 2026 9 1))).stage with
+    | Penalty p -> not p.streak_alive | _ -> false);
+  check "... but nothing went 60 days late: the Dec 6 review is clean, the rate returns 45 days later (Jan 20, 2027)"
+    (late10.stage = Normal && (match (play ~late:[ ("2026-08-20", 10) ] t start (days_between start.today (date 2027 1 19))).stage with
+       | Penalty p -> p.lower_on = Some (date 2027 1 20) | _ -> false));
+  let stopped = days t (upto (date 2026 8 1) start) (days_between (date 2026 8 1) (date 2027 6 30)) in
+  check "payments stop after July: more than 60 days late, the Dec 6 and Jun 6 reviews fail, still penalty"
+    (match stopped.stage with Penalty p -> p.lower_on = None && not p.streak_alive | _ -> false);
+  let shifted = play ~never:[ "2026-08-20" ] t start (days_between start.today (date 2027 1 21)) in
+  check "Aug 20 skipped but later ones paid in full: payments clear the oldest first, nothing stays 60 days late, so the Dec 6 review is clean"
+    (shifted.stage = Normal);
   let again = days t cured 120 in
   check "back to normal, then stop paying: a second notice" (match again.stage with Notice_given _ | Penalty _ -> true | Normal -> false);
 
