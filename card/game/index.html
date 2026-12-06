@@ -59,6 +59,7 @@ th{position:sticky;top:0;background:var(--bg);font-weight:600;color:var(--sub);f
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tr.int td,tr.fee td,tr.annual td{color:var(--mintInk)}
 tr.paid td{color:var(--pay)}
+tr.event td{color:var(--red);font-weight:600}
 tr.waiting td{color:var(--sub);font-style:italic}
 .start{max-width:880px}
 .form{display:grid;gap:16px;margin-top:18px}
@@ -534,19 +535,38 @@ function today(a) {
   const counted = dueBefore - G.state.dues.reduce((x, d) => x + d.left, 0);
   note = { text: `${a[0] === 'borrow' ? 'Bought' : 'Paid'} ${money(a[1])}.${a[0] === 'pay' && dueBefore ? ` ${money(counted)} counted toward the minimum due${G.state.dues.length ? `; ${money(G.state.dues.reduce((x, d) => x + d.left, 0))} still due` : ', which is now paid'}.` : ''} ${G.state.balance < 0 ? `The card holds a credit of ${money(-G.state.balance)}.` : `Balance ${money(G.state.balance)}.`}`, err: false };
 }
+// What changed in the rate stage between two days, in words (shown as a row, and stops +7 days / To the statement / +1 year).
+function stageEvent(t, a, b, today) {
+  if (a.kind === 'normal' && b.kind === 'notice') { const late = G.state.dues.find((d) => d.left > 0 && today - d.dueOn > 60);
+    return `Notice: the minimum due ${late ? shortY(late.dueOn) : ''} is more than 60 days late. The penalty rate ${t.penaltyRate}% starts ${shortY(b.start)}.`; }
+  if (a.kind === 'notice' && b.kind === 'penalty') return `The penalty rate ${t.penaltyRate}% starts today, on the whole balance.`;
+  if (a.kind === 'penalty' && b.kind === 'normal') return `The rate goes back to ${t.rate}%.`;
+  if (a.kind === 'penalty' && b.kind === 'penalty') {
+    if (a.streakAlive && !b.streakAlive) { const missed = G.state.dues.find((d) => d.deadline === today - 1 && d.left > 0);
+      return `The minimum due ${missed ? shortY(missed.dueOn) : ''} was not paid in full by its deadline: six on-time minimums in a row no longer applies.`; }
+    if (a.lowerOn === null && b.lowerOn !== null) return b.onTime === 5 && a.onTime === 5 ? `Six on-time minimums: the rate goes back to ${t.rate}% on ${shortY(b.lowerOn)}.` : `Review: no minimum more than 60 days late, so the rate goes back to ${t.rate}% on ${shortY(b.lowerOn)}.`;
+    if (b.onTime > a.onTime) return `On-time minimum: ${b.onTime} of 6.`;
+    if (a.nextReview !== b.nextReview && b.lowerOn === null) return `Review: a minimum was more than 60 days late, so the penalty rate stays. Next review ${shortY(b.nextReview)}.`;
+  }
+  return null;
+}
 function endDays(n, untilStatement) {
   snapshot();
-  const before = G.state.interestSoFar, firstStatements = G.state.statements.length;
+  const before = G.state.interestSoFar, firstStatements = G.state.statements.length; let stopped = null;
   for (let i = 0; i < n; i++) {
     const e = E.endOfDay(G.terms, G.state);
     // payments made after yesterday's cut-off post this morning: keep when they were made, for the rows
     const waiting = (G.waiting || []).slice();
     for (const r of e.rows) if (r.what === 'paid' && waiting.length && r.on === waiting[0].on + 1) { const w = waiting.shift(); r.made = { on: w.on, at: w.at }; }
+    const was = G.state.stage;
     G.state = e.state; G.rows.push(...e.rows); G.waiting = [];
     G.path.push({ day: G.state.today, balance: G.state.balance });
+    const ev = stageEvent(G.terms, was, G.state.stage, G.state.today);
+    if (ev) { G.rows.push({ what: 'event', on: G.state.today, text: ev }); if (n > 1 && !ev.startsWith('On-time')) { stopped = ev; break; } }
     if (untilStatement && e.statement) break;
   }
   const made = G.state.statements.length - firstStatements, charged = G.state.interestSoFar - before;
+  if (stopped) { note = { text: `Stopped on ${shortY(G.state.today)}: ${stopped}`, err: true }; return; }
   note = { text: made ? `${made === 1 ? 'A statement closed' : made + ' statements closed'}. Interest charged: ${money(charged)}.` : 'Days passed. Interest builds up and is charged on the statement.', err: false };
 }
 
@@ -555,6 +575,8 @@ function play() {
   const avail = E.available(t, s), interestPart = s.unpaidInterest + s.unpaidFees, borrowedPart = Math.max(0, s.balance - interestPart), credit = Math.max(0, -s.balance);
   const last = s.statements[0];
   const waitingSum = s.pending.reduce((a, x) => a + x, 0), owedAfterWaiting = s.balance - waitingSum;
+  const nextDue = (s.dues.find((d) => d.dueOn > s.today) || {}).dueOn || null;
+  const minLeft = Math.max(0, s.dues.reduce((a, d) => a + d.left, 0) - waitingSum);
   $('app').innerHTML = `<div class="band">
     <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${E.rateNow(t, s)}% a year ÷ ${t.dayBasis} = ${(E.dailyRate(t, s) * 100).toFixed(5)}% a day${s.stage.kind === 'penalty' ? ' (penalty rate)' : ''} · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)}${t.minimumInterest ? ` · minimum interest ${money(t.minimumInterest)}` : ''}${t.creditCap === null ? '' : ` · credit cap ${money(t.creditCap)}`} · cut-off ${clockText(t.cutoff)} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
       <div class="act" style="margin:0"><button id="undo" ${G.history.length ? '' : 'disabled'}>Undo</button><button id="new">New card</button></div></div>
@@ -575,12 +597,12 @@ function play() {
       <div>
       <h2>Today</h2>
       <div class="act"><label for="amt-buy">Buy</label><span class="money">$<input id="amt-buy" inputmode="decimal" value="50.00"></span><button class="go" id="buy">Buy</button></div>
-      <div class="act"><label for="amt-pay">Pay</label><span class="money">$<input id="amt-pay" inputmode="decimal" value="${(Math.max(0, Math.min(s.balance, 10000)) / 100).toFixed(2)}"></span><span class="at">at</span>${timePicker(G.payAt ?? E.NOON)}<button id="pay">Pay</button><button id="payall" ${owedAfterWaiting > 0 ? '' : 'disabled'}>Pay all ${money(Math.max(0, owedAfterWaiting))}</button></div>
+      <div class="act"><label for="amt-pay">Pay</label><span class="money">$<input id="amt-pay" inputmode="decimal" value="${((minLeft > 0 ? minLeft : Math.max(0, Math.min(s.balance, 10000))) / 100).toFixed(2)}"></span><span class="at">at</span>${timePicker(G.payAt ?? E.NOON)}<button id="pay">Pay</button><button id="paymin" ${minLeft > 0 ? '' : 'disabled'}>Pay minimum ${money(minLeft)}</button><button id="payall" ${owedAfterWaiting > 0 ? '' : 'disabled'}>Pay all ${money(Math.max(0, owedAfterWaiting))}</button></div>
       <p class="at-note" id="at-note"></p>
       <p class="sub" style="margin:0 0 4px">You can pay more than you owe; the extra stays on the card as a credit${t.creditCap === null ? '' : `, up to ${money(t.creditCap)}`}.</p>
       </div>
       <div class="time"><h2>Time</h2><p class="sub" style="margin:0 0 10px">The statement closes at the end of ${short(s.nextClose)}.</p>
-        <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="dst">To the statement</button><button id="d365">+1 year</button></div></div>
+        <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="ddue" ${nextDue ? '' : 'disabled'}>To the due date${nextDue ? ' ' + short(nextDue) : ''}</button><button id="dst">To the statement</button><button id="d365">+1 year</button></div></div>
     </div>
       <p style="margin:10px 0 0" class="msg ${note.err ? 'err' : ''}" id="msg">${esc(note.text)}</p>
     </div>
@@ -592,7 +614,7 @@ function play() {
   <div class="band" style="padding-top:0"><h2>Card rows</h2>
     <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>
     ${(G.waiting || []).slice().reverse().map((w) => `<tr class="waiting"><td>${esc(fmt(w.on))}, ${clockText(w.at)}</td><td>Payment, counts ${short(w.on + 1)} (after the cut-off)</td><td class="n">−${money(w.amount)}</td><td class="n">—</td></tr>`).join('')}
-    ${G.rows.length ? G.rows.slice().reverse().map((r) => `<tr class="${r.what === 'interest' ? 'int' : r.what === 'late fee' ? 'fee' : r.what === 'annual fee' ? 'annual' : r.what === 'paid' ? 'paid' : ''}"><td>${esc(fmt(r.on))}</td><td>${WHAT[r.what]}${r.made ? ` <span class="sub">(made ${short(r.made.on)}, ${clockText(r.made.at)}, after the cut-off)</span>` : ''}</td><td class="n">${r.what === 'paid' ? '−' : '+'}${money(r.amount)}</td><td class="n">${money(r.balanceAfter)}</td></tr>`).join('') : '<tr><td colspan="4" class="sub">No rows yet. Buy something or let days pass.</td></tr>'}
+    ${G.rows.length ? G.rows.slice().reverse().map((r) => r.what === 'event' ? `<tr class="event"><td>${esc(fmt(r.on))}</td><td colspan="3">${esc(r.text)}</td></tr>` : `<tr class="${r.what === 'interest' ? 'int' : r.what === 'late fee' ? 'fee' : r.what === 'annual fee' ? 'annual' : r.what === 'paid' ? 'paid' : ''}"><td>${esc(fmt(r.on))}</td><td>${WHAT[r.what]}${r.made ? ` <span class="sub">(made ${short(r.made.on)}, ${clockText(r.made.at)}, after the cut-off)</span>` : ''}</td><td class="n">${r.what === 'paid' ? '−' : '+'}${money(r.amount)}</td><td class="n">${money(r.balanceAfter)}</td></tr>`).join('') : '<tr><td colspan="4" class="sub">No rows yet. Buy something or let days pass.</td></tr>'}
     </tbody></table></div></div>`;
   drawBar(); drawChart();
   $('buy').onclick = () => { today(['borrow', cents($('amt-buy').value)]); play(); };
@@ -601,9 +623,11 @@ function play() {
     if (at === null) { $('at-note').className = 'at-note err'; $('at-note').textContent = 'Enter a time: hour 1-12, minutes 00-59.'; return; }
     G.payAt = at; today(['pay', amount, at]); play(); };
   $('pay').onclick = () => payNow(cents($('amt-pay').value));
+  $('paymin').onclick = () => payNow(minLeft);
   $('payall').onclick = () => payNow(G.state.balance - G.state.pending.reduce((a, x) => a + x, 0));
   $('d1').onclick = () => { endDays(1); play(); };
   $('d7').onclick = () => { endDays(7); play(); };
+  $('ddue').onclick = () => { if (nextDue) { endDays(nextDue - G.state.today); play(); } };
   $('dst').onclick = () => { endDays(400, true); play(); };
   $('d365').onclick = () => { endDays(365); play(); };
   $('undo').onclick = () => { const h = JSON.parse(G.history.pop()); Object.assign(G, h); note = { text: 'Undone.', err: false }; play(); };
@@ -650,7 +674,8 @@ function dueLine(s) {
   const past = E.pastDueOn(s, s.today), upcoming = s.dues.filter((d) => d.deadline >= s.today);
   const next = upcoming[0];
   const pend = s.pending.reduce((a, x) => a + x, 0);
-  return `<div class="period">${next ? `<span>Minimum still to pay: <b>${money(upcoming.reduce((a, d) => a + d.left, 0))}</b> by <b>${shortY(next.dueOn)}</b>${next.deadline !== next.dueOn ? ` (not a business day: on time until <b>${shortY(next.deadline)}</b>)` : ''}, before ${clockText(G.terms.cutoff)}</span>` : ''}${pend ? `<span>Counts tomorrow: <b>${money(pend)}</b> paid after the cut-off</span>` : ''}${past ? `<span style="color:var(--red)">Past due: <b>${money(past)}</b> (unpaid from an earlier minimum; pay it first)</span>` : ''}</div>`;
+  const total = s.dues.reduce((a, d) => a + d.left, 0);
+  return `<div class="period" style="font-size:1.05em">${total ? `<span>Minimum to pay: <b>${money(total)}</b> ${next ? `by <b>${shortY(next.dueOn)}</b>${next.deadline !== next.dueOn ? ` (not a business day: on time until <b>${shortY(next.deadline)}</b>)` : ''}, before ${clockText(G.terms.cutoff)}` : '<b>now</b>'}${past ? ` <span style="color:var(--red)">· includes <b>${money(past)}</b> past due</span>` : ''}</span>` : ''}${pend ? `<span>Counts tomorrow: <b>${money(pend)}</b> paid after the cut-off</span>` : ''}</div>`;
 }
 function ordinal(n) { return n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'; }
 
