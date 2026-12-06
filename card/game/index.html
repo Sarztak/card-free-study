@@ -70,9 +70,11 @@ tr.int td{color:var(--mintInk)}
 .dd-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .act .dd{width:9.5em}
 .act .dd .pop{min-width:17em}
-.tp{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--sub);border-radius:6px;padding:0 4px 0 8px;background:var(--card);height:44px}
+.tp{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--sub);border-radius:6px;padding:0 4px;background:var(--card);height:44px}
 .tp:focus-within{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-.tp input{width:2.2em;border:0;background:transparent;font:16px Inter,sans-serif;text-align:center;outline:none;color:var(--ink)}
+.tp .dd{width:auto}
+.tp .dd-btn{border:0;height:40px;padding:0 6px;gap:4px;background:transparent}
+.tp .dd .pop{min-width:5em;max-height:240px}
 .ap{display:inline-flex;margin-left:6px;border:1px solid var(--line);border-radius:5px;overflow:hidden}
 .ap button{min-height:32px;padding:0 8px;border:0;border-radius:0;font-size:13px;background:transparent}
 .ap button[aria-pressed=true]{background:var(--ink);color:var(--card)}
@@ -524,9 +526,10 @@ const CUTOFFS = [17, 18, 19, 20, 21, 22, 23].map((h) => [String(h * 60), clockTe
 // A time picker: hour, minutes, AM/PM. Whatever is typed is checked by the engine's time maker; the line under it says
 // whether the payment counts today or tomorrow.
 const timePicker = (m) => { const h = Math.floor(m / 60), mm = m % 60;
-  return `<span class="tp"><input id="at-h" inputmode="numeric" maxlength="2" aria-label="Hour" value="${(h + 11) % 12 + 1}"><b>:</b><input id="at-m" inputmode="numeric" maxlength="2" aria-label="Minutes" value="${String(mm).padStart(2, '0')}"><span class="ap" role="radiogroup">${['AM', 'PM'].map((x) => `<button type="button" data-ap="${x}" aria-pressed="${(h < 12) === (x === 'AM')}">${x}</button>`).join('')}</span></span>`; };
+  const HOURS = [...Array(12)].map((_, i) => [String(i + 1), String(i + 1)]), MINS = [...Array(60)].map((_, i) => [String(i), String(i).padStart(2, '0')]);
+  return `<span class="tp">${dropdown('at-h', HOURS, String((h + 11) % 12 + 1))}<b>:</b>${dropdown('at-m', MINS, String(mm))}<span class="ap" role="radiogroup">${['AM', 'PM'].map((x) => `<button type="button" data-ap="${x}" aria-pressed="${(h < 12) === (x === 'AM')}">${x}</button>`).join('')}</span></span>`; };
 function readTime() {
-  const hs = $('at-h').value.trim(), ms = $('at-m').value.trim(), pm = document.querySelector('.ap [aria-pressed="true"]').dataset.ap === 'PM';
+  const hs = $('at-h').dataset.value, ms = $('at-m').dataset.value, pm = document.querySelector('.ap [aria-pressed="true"]').dataset.ap === 'PM';
   if (!/^\d{1,2}$/.test(hs) || !/^\d{1,2}$/.test(ms)) return null;
   const h12 = Number(hs); if (h12 < 1 || h12 > 12) return null;
   const c = E.makeClock((h12 % 12) + (pm ? 12 : 0), Number(ms));
@@ -539,7 +542,7 @@ function wireTimePicker() {
     n.className = 'at-note'; n.textContent = today ? `Before the ${clockText(G.terms.cutoff)} cut-off: counts today.` : `At or after the ${clockText(G.terms.cutoff)} cut-off: counts tomorrow.`; };
   for (const b of document.querySelectorAll('.ap button')) b.addEventListener('click', () => {
     for (const x of document.querySelectorAll('.ap button')) x.setAttribute('aria-pressed', String(x === b)); note(); });
-  $('at-h').addEventListener('input', note); $('at-m').addEventListener('input', note);
+  wirePickers(note);
   note();
 }
 const PAYTIMES = (cut) => [...new Set([...Array(96)].map((_, i) => i * 15).concat([cut - 1, cut]))].sort((a, b) => a - b)
