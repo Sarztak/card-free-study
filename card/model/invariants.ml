@@ -13,12 +13,15 @@ open Card.State
 
 type invariant = Balance_adds_up | Borrowing_within_limit | Rows_in_date_order | Statement_matches_rows
                | Statements_follow_on | Interest_only_on_statement_days | Past_due_within_last_minimum
+               | Late_fee_within_caps | Late_fee_only_after_a_missed_deadline
 
 let says = function
-  | Balance_adds_up -> "Balance = starting balance + purchases + interest - payments."
+  | Balance_adds_up -> "Balance = starting balance + purchases + interest + fees - payments."
   | Borrowing_within_limit -> "No purchase leaves the balance above the limit (interest may)."
   | Rows_in_date_order -> "Rows are in date order."
-  | Statement_matches_rows -> "Each statement's purchases, payments and interest equal the rows dated in its period."
+  | Statement_matches_rows -> "Each statement's purchases, payments, interest and fees equal the rows dated in its period."
+  | Late_fee_within_caps -> "Each late fee is at most the safe harbor and at most the minimum of the statement whose deadline it follows."
+  | Late_fee_only_after_a_missed_deadline -> "A late fee is charged only the day after a statement's deadline."
   | Statements_follow_on -> "The first statement opens with the starting balance; each next one opens with the last one's closing, the day after it closed."
   | Interest_only_on_statement_days -> "Interest rows appear only on statement days."
   | Past_due_within_last_minimum -> "A statement's past due is never more than the minimum before it, less the payments made after that statement closed."
@@ -28,13 +31,18 @@ let check (t : terms) ~(start : state) ~(rows : row list) ~(final : state) =
   let sts = List.rev final.statements in
   let bad = ref [] in
   let fail i = if not (List.mem i !bad) then bad := i :: !bad in
-  if final.balance <> start.balance + sum Borrowed + sum Interest - sum Paid then fail Balance_adds_up;
+  if final.balance <> start.balance + sum Borrowed + sum Interest + sum Late_fee + sum Annual_fee - sum Paid then fail Balance_adds_up;
   List.iter (fun (r : row) -> if r.what = Borrowed && r.balance_after > t.Terms.limit then fail Borrowing_within_limit) rows;
   let rec ordered = function (a : row) :: ((b : row) :: _ as tl) -> Date.compare a.on_ b.on_ <= 0 && ordered tl | _ -> true in
   if not (ordered rows) then fail Rows_in_date_order;
   List.iter (fun (st : statement) ->
     let inside d = Date.compare d st.from_ >= 0 && Date.compare d st.closed_on <= 0 in
-    if st.purchases <> sum ~inside Borrowed || st.payments <> sum ~inside Paid || st.interest <> sum ~inside Interest then fail Statement_matches_rows) sts;
+    if st.purchases <> sum ~inside Borrowed || st.payments <> sum ~inside Paid || st.interest <> sum ~inside Interest
+       || st.late_fees <> sum ~inside Late_fee || st.annual_fees <> sum ~inside Annual_fee then fail Statement_matches_rows) sts;
+  List.iter (fun (r : row) -> if r.what = Late_fee then
+    match List.find_opt (fun (st : statement) -> Date.compare (Date.next (next_business_day st.due)) r.on_ = 0) sts with
+    | None -> fail Late_fee_only_after_a_missed_deadline
+    | Some st -> if r.amount > safe_harbor_repeat || r.amount > st.minimum then fail Late_fee_within_caps) rows;
   let rec follow = function (a : statement) :: ((b : statement) :: _ as tl) -> b.opening = a.closing && Date.compare b.from_ (Date.next a.closed_on) = 0 && follow tl | _ -> true in
   if not (follow sts) || (match sts with f :: _ -> f.opening <> start.balance | [] -> false) then fail Statements_follow_on;
   let rec carried = function

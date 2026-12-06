@@ -16,14 +16,14 @@ function run(label, terms) {
     for (const r of d.rows) console.log(`${E.iso(r.on)}  ${padR(r.what, 9)} ${pad(money(r.amount), 10)}  balance ${pad(money(r.balanceAfter), 10)}`);
     for (const r of d.refused) console.log(`${E.iso(s.today)}  refused   ${why(r)}`);
     const x = d.statement;
-    if (x) console.log(`statement ${E.iso(x.from)}..${E.iso(x.closedOn)}  opening ${money(x.opening)}  purchases ${money(x.purchases)}  payments ${money(x.payments)}  interest ${money(x.interest)}  closing ${money(x.closing)}  due ${E.iso(x.due)}  past due ${money(x.pastDue)}  minimum ${money(x.minimum)}`);
+    if (x) console.log(`statement ${E.iso(x.from)}..${E.iso(x.closedOn)}  opening ${money(x.opening)}  purchases ${money(x.purchases)}  payments ${money(x.payments)}  interest ${money(x.interest)}  late fees ${money(x.lateFees)}  annual fee ${money(x.annualFees)}  closing ${money(x.closing)}  due ${E.iso(x.due)}  past due ${money(x.pastDue)}  minimum ${money(x.minimum)}`);
     s = d.state;
   }
 }
 run('default terms (360, compounded, due 20th, statement 25 days before)', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20 }).terms);
-run('365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, minimum $25 / 2% of whole balance / to the cent / over-limit added',
-  E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 'last', dayBasis: 365, compounding: 'none', statementRule: { kind: 'fixed', day: 3 }, minimumInterest: 200, creditCap: 50000,
-    minimum: { floor: 2500, percent: 2, base: 'whole', addInterest: true, rounding: 'cent', addOverLimit: true } }).terms);
+run('365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, annual fee $95, late fees $25/$35, minimum $25 / 2% of whole balance / to the cent / over-limit added',
+  E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 'last', dayBasis: 365, compounding: 'none', statementRule: { kind: 'fixed', day: 3 }, minimumInterest: 200, creditCap: 50000, annualFee: 9500, lateFeeFirst: 2500, lateFeeRepeat: 3500,
+    minimum: { floor: 2500, percent: 2, base: 'whole', addInterest: true, addLateFees: true, addAnnualFee: false, rounding: 'cent', addOverLimit: true } }).terms);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).
 for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {
   const due = E.dayNum(y, m, d), dl = E.deadlineFor(due);

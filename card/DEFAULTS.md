@@ -55,3 +55,17 @@ The model (`model/`) works with whatever terms it's given. This file records whi
 - Whether a payment at exactly the cut-off counts that day isn't settled; the engine counts it the next day.
 
 Not yet settled: shop refunds and credits; how long a payment takes to arrive (bank transfers); time zones.
+
+## Level 1, step 3: fees (decided 5 Dec)
+
+| Setting | Range | Default | Source |
+|---|---|---|---|
+| Late fee (first) | $0 to the safe harbor, $30 | **$30** | Safe harbor 12 CFR 1026.52(b)(1)(ii); the 2024 $8 rule was vacated 15 Apr 2025 ([Holland & Knight](https://www.hklaw.com/en/insights/publications/2025/04/cfpb-credit-card-late-fees-rule-vacated-by-texas-district-court)); $30/$41 are the last confirmed figures ([Husch Blackwell](https://www.huschblackwell.com/newsandinsights/cfpb-drastically-cuts-credit-card-late-fee-safe-harbor-amount)); a 2026 adjustment is not yet checked |
+| Late fee (repeat: a late fee in this statement period or one of the six before) | $0 to $41 | **$41** | Same. The repeat fee may be lower than the first; the law sets only each ceiling |
+| Annual fee | $0 or more, at most 25 % of the credit limit | **$0** | 12 CFR 1026.52(a) (first-year fees); fee cards run "$95 to $895" ([Experian](https://www.experian.com/blogs/ask-experian/what-is-an-annual-fee-on-a-credit-card/)) |
+
+Defaults are the costlier value except the annual fee: most cards charge none.
+
+**Checks that always hold (law, in the makers and rules):** a late fee is never above the safe harbor (terms maker) and never more than the minimum of the statement whose deadline was missed, its whole minimum including past due (12 CFR 1026.52(b)(2)(i)(A): "the required minimum periodic payment due immediately prior"); one late fee per missed minimum.
+
+**Built-in choices:** the late fee is charged the day after the deadline (a payment made after the cut-off on the deadline day is late); the annual fee is charged on the opening day and each anniversary (a Feb 29 opening: Feb 28 in common years) (Experian: "usually charged shortly after you open your account", then "every 12 months on your account anniversary"). Fees are added to the balance, earn interest with compounding, are cleared first by payments, and are added in full to the next minimum's percent part (settings add_late_fees and add_annual_fee, default yes; with the default base, they are left out of the 1 %).

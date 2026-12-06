@@ -19,10 +19,15 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 | Level | Adds | Status |
 |---|---|---|
 | 0 | A limit, one yearly rate, interest every day (compounded, using the limit), borrow up to what's available, pay any amount (extra stays as a credit) | **Built** |
-| 1 | The monthly rhythm. Step 1: statement, interest charged on it, due date. Then: the minimum, late fee, penalty rate after 60 days late, charge-off. The due date only matters once all of these are in | **Steps 1-2 built** |
+| 1 | The monthly rhythm. Step 1: statement, interest charged on it, due date. Then: the minimum, late fee, penalty rate after 60 days late, charge-off. The due date only matters once all of these are in | **Steps 1-3 built** |
 | 2 | Grace period | — |
 | 3 | Different kinds of balance on one card (purchases, cash advances, balance transfers) and where a payment goes | — |
 | 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | — |
+
+## Level 1, step 3 in words
+- **Late fee:** the day after a deadline that passed with part of the minimum unpaid: $30 first, $41 if a late fee was charged in this or the six previous statement periods (settings, at most the safe harbor), never more than that statement's minimum.
+- **Annual fee:** on the opening day and each anniversary (setting, default $0, at most 25 % of the limit).
+- **Fees** are added to the balance, cleared first by payments, shown on the statement, and added to the next minimum.
 
 ## Level 1, step 2 in words
 - **Each statement has a minimum:** past due + the larger of (floor, percent x base + this statement's interest), rounded, never more than the closing balance; 0 at $0 or in credit. Settings and defaults in DEFAULTS.md.

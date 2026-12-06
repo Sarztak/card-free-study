@@ -9,7 +9,11 @@
    Level 1, step 2: each statement has a minimum payment. Payments made after it closes count toward it, oldest amount due
    first; what is left after the deadline is past due and is added to the next minimum. A payment counts on the day it is
    made if made before the card's cut-off (not earlier than 5 p.m.), otherwise the next day; the deadline is the due date,
-   or the next business day when the due date isn't one. Nothing else happens yet when a minimum is missed: the late fee, penalty rate and charge-off are the next steps (README.md).
+   or the next business day when the due date isn't one.
+   Level 1, step 3: fees. A late fee the day after a deadline that passed with part of the minimum unpaid (first or repeat
+   within the next six statement periods; never more than the safe harbor or that statement's minimum), and an annual fee
+   on the opening day and each anniversary. Fees are added to the balance and cleared first by payments. The penalty rate and
+   charge-off are the next steps (README.md).
    Files: calendar.ml -> card.ml (what exists) -> rules.ml (how things happen) -> invariants.ml (what must always hold).
    Default values live in the makers (optional arguments) and are explained in DEFAULTS.md.
    ============================================================================================================ *)
@@ -46,10 +50,19 @@ let fixed_gap y m ~statement_day ~due_day =
 type percent_base = Whole_balance          (* Citi: the closing balance, so this statement's interest is counted twice *)
                   | Without_new_charges    (* Bank of America (as reported): the balance without this statement's interest *)
 type rounding = Up_to_dollar | Down_to_dollar | To_cent
-type minimum_rule = { floor : money; percent : percent; base : percent_base; add_interest : bool; rounding : rounding;
-                      add_over_limit : bool }
-let default_minimum = { floor = 3500; percent = 1.; base = Without_new_charges; add_interest = true; rounding = Up_to_dollar;
-                        add_over_limit = false }
+type minimum_rule = { floor : money; percent : percent; base : percent_base; add_interest : bool; add_late_fees : bool;
+                      add_annual_fee : bool; rounding : rounding; add_over_limit : bool }
+let default_minimum = { floor = 3500; percent = 1.; base = Without_new_charges; add_interest = true; add_late_fees = true;
+                        add_annual_fee = true; rounding = Up_to_dollar; add_over_limit = false }
+
+(* ---------- fees (DEFAULTS.md, "Level 1, step 3") ----------
+   Late fee safe harbor (12 CFR 1026.52(b)(1)(ii)): the most an issuer may charge without justifying its costs; adjusted
+   yearly by the CFPB. The 2024 $8 rule was vacated 15 Apr 2025; the last confirmed figures are $30 first, $41 for a repeat
+   within the next six statement periods (to recheck for 2026). The card's maker refuses a late fee above them.
+   First-year fees (12 CFR 1026.52(a)): fees other than penalty fees in the first year may not exceed 25 % of the credit
+   limit; in this engine the annual fee is the only such fee, so the maker refuses an annual fee above 25 % of the limit. *)
+let safe_harbor_first = 3000
+let safe_harbor_repeat = 4100
 
 (* ---------- a time of day ----------
    The engine moves one day at a time; a time of day only decides which day a payment counts on (before or after the
@@ -77,6 +90,9 @@ type terms_problem =
   | Credit_cap_below_zero
   | Minimum_floor_below_zero
   | Cutoff_before_5pm                   (* 12 CFR 1026.10(b)(2)(ii): a cut-off for payments may not be earlier than 5 p.m. *)
+  | Fee_below_zero
+  | Late_fee_above_safe_harbor          (* 12 CFR 1026.52(b)(1)(ii) *)
+  | Annual_fee_above_quarter_of_limit   (* 12 CFR 1026.52(a) *)
   | Minimum_percent_outside_0_to_100
 
 (* The card's terms: fixed when the card is opened.
@@ -87,16 +103,18 @@ type terms_problem =
 module Terms : sig
   type t = private { limit : money; rate : percent; day_basis : day_basis; compounding : compounding;
                      due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
-                     minimum : minimum_rule; cutoff : clock }
+                     minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money }
   val make : ?day_basis:day_basis -> ?compounding:compounding -> ?statement_rule:statement_rule -> ?minimum_interest:money ->
-    ?credit_cap:money option -> ?minimum:minimum_rule -> ?cutoff:clock -> limit:money -> rate:percent -> due_day:day_of_month -> unit ->
+    ?credit_cap:money option -> ?minimum:minimum_rule -> ?cutoff:clock -> ?late_fee_first:money -> ?late_fee_repeat:money ->
+    ?annual_fee:money -> limit:money -> rate:percent -> due_day:day_of_month -> unit ->
     (t, terms_problem list) result
 end = struct
   type t = { limit : money; rate : percent; day_basis : day_basis; compounding : compounding;
              due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
-             minimum : minimum_rule; cutoff : clock }
+             minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money }
   let make ?(day_basis = Days_360) ?(compounding = Compounded_daily) ?(statement_rule = Days_before_due 25)
-      ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ?(cutoff = five_pm) ~limit ~rate ~due_day () =
+      ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ?(cutoff = five_pm)
+      ?(late_fee_first = safe_harbor_first) ?(late_fee_repeat = safe_harbor_repeat) ?(annual_fee = 0) ~limit ~rate ~due_day () =
     let dates = match statement_rule with
       | Days_before_due n -> if n < 21 then [ Gap_under_21_days n ] else []
       | Fixed_day statement_day ->            (* every month of a leap year and a common year *)
@@ -108,16 +126,20 @@ end = struct
              @ (match credit_cap with Some c when c < 0 -> [ Credit_cap_below_zero ] | _ -> [])
              @ (if minimum.floor < 0 then [ Minimum_floor_below_zero ] else [])
              @ (if minimum.percent < 0. || minimum.percent > 100. then [ Minimum_percent_outside_0_to_100 ] else [])
-             @ (if clock_minutes cutoff < clock_minutes five_pm then [ Cutoff_before_5pm ] else []) in
-    if ps = [] then Ok { limit; rate; day_basis; compounding; due_day; statement_rule; minimum_interest; credit_cap; minimum; cutoff } else Error ps
+             @ (if clock_minutes cutoff < clock_minutes five_pm then [ Cutoff_before_5pm ] else [])
+             @ (if late_fee_first < 0 || late_fee_repeat < 0 || annual_fee < 0 then [ Fee_below_zero ] else [])
+             @ (if late_fee_first > safe_harbor_first || late_fee_repeat > safe_harbor_repeat then [ Late_fee_above_safe_harbor ] else [])
+             @ (if 4 * annual_fee > limit then [ Annual_fee_above_quarter_of_limit ] else []) in
+    if ps = [] then Ok { limit; rate; day_basis; compounding; due_day; statement_rule; minimum_interest; credit_cap; minimum; cutoff;
+                         late_fee_first; late_fee_repeat; annual_fee } else Error ps
 end
 type terms = Terms.t
 
 (* ---------- statement ---------- *)
 type statement_problem =
   | Period_ends_before_it_starts
-  | Amount_below_zero                   (* purchases, payments and interest are totals of positive amounts *)
-  | Closing_does_not_add_up             (* closing = opening + purchases - payments + interest *)
+  | Amount_below_zero                   (* purchases, payments, interest and fees are totals of positive amounts *)
+  | Closing_does_not_add_up             (* closing = opening + purchases - payments + interest + fees *)
   | Due_under_21_days_after_close       (* 12 CFR 1026.5(b)(2)(ii) *)
   | Minimum_outside_0_to_closing        (* 0 <= minimum <= the closing balance owed *)
   | Past_due_above_minimum              (* the minimum includes the past due *)
@@ -126,20 +148,20 @@ type statement_problem =
    past_due  what was left unpaid of earlier minimums whose due date has passed; included in minimum. *)
 module Statement : sig
   type t = private { from_ : date; closed_on : date; opening : money; purchases : money; payments : money;
-                     interest : money; closing : money; due : date; past_due : money; minimum : money }
+                     interest : money; late_fees : money; annual_fees : money; closing : money; due : date; past_due : money; minimum : money }
   val make : from_:date -> closed_on:date -> opening:money -> purchases:money -> payments:money -> interest:money ->
-    closing:money -> due:date -> past_due:money -> minimum:money -> (t, statement_problem list) result
+    late_fees:money -> annual_fees:money -> closing:money -> due:date -> past_due:money -> minimum:money -> (t, statement_problem list) result
 end = struct
   type t = { from_ : date; closed_on : date; opening : money; purchases : money; payments : money;
-             interest : money; closing : money; due : date; past_due : money; minimum : money }
-  let make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~closing ~due ~past_due ~minimum =
+             interest : money; late_fees : money; annual_fees : money; closing : money; due : date; past_due : money; minimum : money }
+  let make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~late_fees ~annual_fees ~closing ~due ~past_due ~minimum =
     let ps = (if Date.compare closed_on from_ < 0 then [ Period_ends_before_it_starts ] else [])
-             @ (if purchases < 0 || payments < 0 || interest < 0 then [ Amount_below_zero ] else [])
-             @ (if closing <> opening + purchases - payments + interest then [ Closing_does_not_add_up ] else [])
+             @ (if purchases < 0 || payments < 0 || interest < 0 || late_fees < 0 || annual_fees < 0 then [ Amount_below_zero ] else [])
+             @ (if closing <> opening + purchases - payments + interest + late_fees + annual_fees then [ Closing_does_not_add_up ] else [])
              @ (if Date.compare due closed_on <= 0 || days_between closed_on due < 21 then [ Due_under_21_days_after_close ] else [])
              @ (if minimum < 0 || minimum > max 0 closing then [ Minimum_outside_0_to_closing ] else [])
              @ (if past_due < 0 || past_due > minimum then [ Past_due_above_minimum ] else []) in
-    if ps = [] then Ok { from_; closed_on; opening; purchases; payments; interest; closing; due; past_due; minimum } else Error ps
+    if ps = [] then Ok { from_; closed_on; opening; purchases; payments; interest; late_fees; annual_fees; closing; due; past_due; minimum } else Error ps
 end
 type statement = Statement.t
 
@@ -147,24 +169,27 @@ type statement = Statement.t
    What a statement's minimum leaves to be paid, by its due date. Payments made after the statement closes count toward
    it, oldest amount due first; what is left after the deadline is past due.
    deadline  the due date, or the next business day when the due date isn't one (12 CFR 1026.10(d): a payment received
-             on the next business day is not late). The due date itself never moves. *)
-type due_problem = Due_amount_not_above_zero | Due_not_after_statement | Deadline_not_next_business_day
+             on the next business day is not late). The due date itself never moves.
+   statement_minimum  the whole minimum of the statement (past due included): the cap on a late fee for missing it
+             (12 CFR 1026.52(b)(2)(i)(A): no more than "the required minimum periodic payment due immediately prior"). *)
+type due_problem = Due_amount_not_above_zero | Due_not_after_statement | Deadline_not_next_business_day | Due_above_statement_minimum
 module Due : sig
-  type t = private { statement_closed : date; due_on : date; deadline : date; left : money }
-  val make : statement_closed:date -> due_on:date -> deadline:date -> left:money -> (t, due_problem list) result
+  type t = private { statement_closed : date; due_on : date; deadline : date; left : money; statement_minimum : money }
+  val make : statement_closed:date -> due_on:date -> deadline:date -> left:money -> statement_minimum:money -> (t, due_problem list) result
 end = struct
-  type t = { statement_closed : date; due_on : date; deadline : date; left : money }
-  let make ~statement_closed ~due_on ~deadline ~left =
+  type t = { statement_closed : date; due_on : date; deadline : date; left : money; statement_minimum : money }
+  let make ~statement_closed ~due_on ~deadline ~left ~statement_minimum =
     let ps = (if left <= 0 then [ Due_amount_not_above_zero ] else [])
              @ (if Date.compare due_on statement_closed <= 0 then [ Due_not_after_statement ] else [])
-             @ (if Date.compare deadline (next_business_day due_on) <> 0 then [ Deadline_not_next_business_day ] else []) in
-    if ps = [] then Ok { statement_closed; due_on; deadline; left } else Error ps
+             @ (if Date.compare deadline (next_business_day due_on) <> 0 then [ Deadline_not_next_business_day ] else [])
+             @ (if left > statement_minimum then [ Due_above_statement_minimum ] else []) in
+    if ps = [] then Ok { statement_closed; due_on; deadline; left; statement_minimum } else Error ps
 end
 type due = Due.t
 
 (* ---------- state ---------- *)
 type state_problem =
-  | Unpaid_interest_outside_balance     (* 0 <= unpaid_interest <= the balance owed (0 when in credit) *)
+  | Unpaid_interest_outside_balance     (* 0 <= unpaid fees + unpaid interest <= the balance owed (0 when in credit) *)
   | Built_up_interest_below_zero
   | Period_totals_below_zero
   | Next_statement_not_ahead            (* period_from <= next_close and today <= next_close *)
@@ -174,36 +199,43 @@ type state_problem =
   | Pending_payment_not_above_zero
 
 (* What is true at the start of a day.
+   opened_on        the day the card was opened (annual fee: that day and each anniversary)
    today            the date
    balance          what is owed, charged interest included. Above the limit is possible (interest can put it there).
                     Below zero is a credit (12 CFR 1026.11); a credit earns no interest.
-   unpaid_interest  the part of the balance that is charged interest not yet paid off (only matters without compounding).
+   unpaid_fees      the part of the balance that is fees not yet paid off; payments clear these first.
+   unpaid_interest  the part of the balance that is charged interest not yet paid off; cleared after fees.
+                    (Both only change amounts without compounding; with it they show how much borrowed money is paid off.)
    accrued          interest built up since the last statement, not yet charged, in cents, unrounded.
    period_*         what happened since the last statement, for the next statement.
+   cycles           statements closed so far.
+   last_late_cycle  the statement period (cycles at the time) in which the last late fee was charged, if any.
    next_close       the day the current statement period ends.
    statements       all statements so far, newest first.
    dues             minimum amounts still to be paid, oldest first (each with its due date and deadline).
    pending          payments made after the cut-off today: they count tomorrow (posted at the start of the next day).
    interest_so_far  all interest charged since the start. *)
 module State : sig
-  type t = private { today : date; balance : money; unpaid_interest : money; accrued : float;
-                     period_from : date; period_opening : money; period_purchases : money; period_payments : money;
-                     next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list }
-  val make : terms -> today:date -> balance:money -> unpaid_interest:money -> accrued:float -> period_from:date ->
-    period_opening:money -> period_purchases:money -> period_payments:money -> next_close:date -> statements:statement list ->
-    interest_so_far:money -> dues:due list -> pending:money list -> (t, state_problem list) result
+  type t = private { opened_on : date; today : date; balance : money; unpaid_fees : money; unpaid_interest : money; accrued : float;
+                     period_from : date; period_opening : money; period_purchases : money; period_payments : money; period_late_fees : money; period_annual_fees : money;
+                     next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list; cycles : int; last_late_cycle : int option }
+  val make : terms -> opened_on:date -> today:date -> balance:money -> unpaid_fees:money -> unpaid_interest:money -> accrued:float -> period_from:date ->
+    period_opening:money -> period_purchases:money -> period_payments:money -> period_late_fees:money -> period_annual_fees:money ->
+    next_close:date -> statements:statement list -> interest_so_far:money -> dues:due list -> pending:money list -> cycles:int ->
+    last_late_cycle:int option -> (t, state_problem list) result
   (* The same state with some values changed, checked again. *)
-  val update : terms -> t -> ?today:date -> ?balance:money -> ?unpaid_interest:money -> ?accrued:float -> ?period_from:date ->
-    ?period_opening:money -> ?period_purchases:money -> ?period_payments:money -> ?next_close:date -> ?statements:statement list ->
-    ?interest_so_far:money -> ?dues:due list -> ?pending:money list -> unit -> (t, state_problem list) result
+  val update : terms -> t -> ?today:date -> ?balance:money -> ?unpaid_fees:money -> ?unpaid_interest:money -> ?accrued:float -> ?period_from:date ->
+    ?period_opening:money -> ?period_purchases:money -> ?period_payments:money -> ?period_late_fees:money -> ?period_annual_fees:money ->
+    ?next_close:date -> ?statements:statement list -> ?interest_so_far:money -> ?dues:due list -> ?pending:money list -> ?cycles:int ->
+    ?last_late_cycle:int option -> unit -> (t, state_problem list) result
 end = struct
-  type t = { today : date; balance : money; unpaid_interest : money; accrued : float;
-             period_from : date; period_opening : money; period_purchases : money; period_payments : money;
-             next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list }
+  type t = { opened_on : date; today : date; balance : money; unpaid_fees : money; unpaid_interest : money; accrued : float;
+             period_from : date; period_opening : money; period_purchases : money; period_payments : money; period_late_fees : money; period_annual_fees : money;
+             next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list; cycles : int; last_late_cycle : int option }
   let check (t : terms) f =
-    let ps = (if f.unpaid_interest < 0 || f.unpaid_interest > max 0 f.balance then [ Unpaid_interest_outside_balance ] else [])
+    let ps = (if f.unpaid_interest < 0 || f.unpaid_fees < 0 || f.unpaid_fees + f.unpaid_interest > max 0 f.balance then [ Unpaid_interest_outside_balance ] else [])
              @ (if f.accrued < 0. then [ Built_up_interest_below_zero ] else [])
-             @ (if f.period_purchases < 0 || f.period_payments < 0 || f.interest_so_far < 0 then [ Period_totals_below_zero ] else [])
+             @ (if f.period_purchases < 0 || f.period_payments < 0 || f.period_late_fees < 0 || f.period_annual_fees < 0 || f.interest_so_far < 0 || f.cycles < 0 then [ Period_totals_below_zero ] else [])
              @ (if Date.compare f.period_from f.next_close > 0 || Date.compare f.today f.next_close > 0 then [ Next_statement_not_ahead ] else [])
              @ (match t.Terms.credit_cap with Some c when f.balance < -c -> [ Credit_over_cap ] | _ -> [])
              @ (if List.fold_left (fun a (d : due) -> a + d.left) 0 f.dues > max 0 f.balance then [ Amounts_due_above_balance ] else [])
@@ -211,23 +243,24 @@ end = struct
                 if ok f.dues then [] else [ Amounts_due_out_of_order ])
              @ (if List.exists (fun a -> a <= 0) f.pending then [ Pending_payment_not_above_zero ] else []) in
     if ps = [] then Ok f else Error ps
-  let make t ~today ~balance ~unpaid_interest ~accrued ~period_from ~period_opening ~period_purchases ~period_payments
-      ~next_close ~statements ~interest_so_far ~dues ~pending =
-    check t { today; balance; unpaid_interest; accrued; period_from; period_opening; period_purchases; period_payments;
-              next_close; statements; interest_so_far; dues; pending }
-  let update t s ?(today = s.today) ?(balance = s.balance) ?(unpaid_interest = s.unpaid_interest) ?(accrued = s.accrued)
-      ?(period_from = s.period_from) ?(period_opening = s.period_opening) ?(period_purchases = s.period_purchases)
-      ?(period_payments = s.period_payments) ?(next_close = s.next_close) ?(statements = s.statements)
-      ?(interest_so_far = s.interest_so_far) ?(dues = s.dues) ?(pending = s.pending) () =
-    check t { today; balance; unpaid_interest; accrued; period_from; period_opening; period_purchases; period_payments;
-              next_close; statements; interest_so_far; dues; pending }
+  let make t ~opened_on ~today ~balance ~unpaid_fees ~unpaid_interest ~accrued ~period_from ~period_opening ~period_purchases ~period_payments
+      ~period_late_fees ~period_annual_fees ~next_close ~statements ~interest_so_far ~dues ~pending ~cycles ~last_late_cycle =
+    check t { opened_on; today; balance; unpaid_fees; unpaid_interest; accrued; period_from; period_opening; period_purchases; period_payments;
+              period_late_fees; period_annual_fees; next_close; statements; interest_so_far; dues; pending; cycles; last_late_cycle }
+  let update t s ?(today = s.today) ?(balance = s.balance) ?(unpaid_fees = s.unpaid_fees) ?(unpaid_interest = s.unpaid_interest)
+      ?(accrued = s.accrued) ?(period_from = s.period_from) ?(period_opening = s.period_opening) ?(period_purchases = s.period_purchases)
+      ?(period_payments = s.period_payments) ?(period_late_fees = s.period_late_fees) ?(period_annual_fees = s.period_annual_fees)
+      ?(next_close = s.next_close) ?(statements = s.statements) ?(interest_so_far = s.interest_so_far) ?(dues = s.dues)
+      ?(pending = s.pending) ?(cycles = s.cycles) ?(last_late_cycle = s.last_late_cycle) () =
+    check t { opened_on = s.opened_on; today; balance; unpaid_fees; unpaid_interest; accrued; period_from; period_opening; period_purchases; period_payments;
+              period_late_fees; period_annual_fees; next_close; statements; interest_so_far; dues; pending; cycles; last_late_cycle }
 end
 type state = State.t
 
 (* ---------- actions and rows ---------- *)
 type action = Borrow of money | Pay of money * clock     (* a payment at a time of day *)
 
-type what = Borrowed | Paid | Interest
+type what = Borrowed | Paid | Interest | Late_fee | Annual_fee
 type row_problem = Row_amount_not_above_zero
 module Row : sig
   type t = private { on_ : date; what : what; amount : money; balance_after : money }

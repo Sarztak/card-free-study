@@ -102,14 +102,14 @@ let () =
 
   section "makers of statement, state and row";
   let mk ?(from_ = jan1) ?(closed_on = date 2026 1 26) ?(opening = 0) ?(purchases = 50000) ?(payments = 0) ?(interest = 874)
-      ?(closing = 50874) ?(due = date 2026 2 20) ?(past_due = 0) ?(minimum = 3500) () =
-    Statement.make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~closing ~due ~past_due ~minimum in
+      ?(closing = 50874) ?(due = date 2026 2 20) ?(past_due = 0) ?(minimum = 3500) ?(late_fees = 0) ?(annual_fees = 0) () =
+    Statement.make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~late_fees ~annual_fees ~closing ~due ~past_due ~minimum in
   check "statement: minimum above the closing balance refused" (mk ~minimum:50875 () = Error [ Minimum_outside_0_to_closing ]);
   check "statement: past due above the minimum refused" (mk ~past_due:3600 () = Error [ Past_due_above_minimum ]);
-  check "due: amount 0 refused" (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~deadline:(date 2026 1 22) ~left:0 = Error [ Due_amount_not_above_zero ]);
+  check "due: amount 0 refused" (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~deadline:(date 2026 1 22) ~left:0 ~statement_minimum:3500 = Error [ Due_amount_not_above_zero ]);
   check "due: deadline that isn't the next business day refused (due Sun Dec 20, 2026; deadline must be Mon Dec 21)"
-    (Due.make ~statement_closed:(date 2026 11 25) ~due_on:(date 2026 12 20) ~deadline:(date 2026 12 20) ~left:100 = Error [ Deadline_not_next_business_day ]);
-  let d1 = ok (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~deadline:(date 2026 1 22) ~left:500) in
+    (Due.make ~statement_closed:(date 2026 11 25) ~due_on:(date 2026 12 20) ~deadline:(date 2026 12 20) ~left:100 ~statement_minimum:3500 = Error [ Deadline_not_next_business_day ]);
+  let d1 = ok (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~deadline:(date 2026 1 22) ~left:500 ~statement_minimum:3500) in
   check "state: amounts due above the balance refused" (State.update t (s0 400) ~dues:[ d1 ] () = Error [ Amounts_due_above_balance ]);
   check "a correct statement is accepted" (Result.is_ok (mk ()));
   check "statement: closing that doesn't add up refused" (mk ~closing:50875 () = Error [ Closing_does_not_add_up ]);
@@ -150,7 +150,10 @@ let () =
   check "the floor wins when larger: $35" (new_minimum (tm ~floor:3500 ()) ~closing:100000 ~interest:2050 = 3500);
   check "over the limit added: $1,200 owed on a $1,000 limit -> + $200" (new_minimum (tm ~over:true ()) ~closing:120000 ~interest:0 = 1200 + 20000);
 
-  section "minimum payment: on statements (default: $35 floor; borrow $500 Jan 1; statement Jan 26, due Feb 20)";
+  section "minimum payment: on statements (default: $35 floor; no late fees here; borrow $500 Jan 1; statement Jan 26, due Feb 20)";
+  let t_all = t in
+  let t = ok (Terms.make ~late_fee_first:0 ~late_fee_repeat:0 ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+  let s = fst (ok (borrow t (s0 ~t 0) 50000)) in
   let st1 = days t s 26 in
   let first = List.hd st1.statements in
   check "Jan 26 statement: minimum $35 (1% of 500 + 8.74 = 13.74 -> $14 is under the floor)" (first.minimum = 3500 && first.past_due = 0);
@@ -171,6 +174,58 @@ let () =
   let paid40 = fst (ok (pay t ~at:noon feb 4000)) in
   check "paying $40: the $25 past due is cleared first, $20 left of the $35" (match paid40.dues with [ b ] -> b.left = 2000 && ds b.due_on = "2026-03-20" | _ -> false);
   check "paying everything clears all amounts due" ((fst (ok (pay t ~at:noon feb feb.balance))).dues = []);
+
+  let t = t_all in
+  let s = fst (ok (borrow t (s0 0) 50000)) in
+  ignore s;
+
+  section "late fee and annual fee";
+  check "late fee $30.01 refused (safe harbor $30)" (Terms.make ~late_fee_first:3001 ~limit:100000 ~rate:1. ~due_day:(day 20) () = Error [ Late_fee_above_safe_harbor ]);
+  check "repeat late fee $41.01 refused (safe harbor $41)" (Terms.make ~late_fee_repeat:4101 ~limit:100000 ~rate:1. ~due_day:(day 20) () = Error [ Late_fee_above_safe_harbor ]);
+  check "repeat fee lower than the first is allowed" (Result.is_ok (Terms.make ~late_fee_first:3000 ~late_fee_repeat:1000 ~limit:100000 ~rate:1. ~due_day:(day 20) ()));
+  check "annual fee above 25% of the limit refused" (Terms.make ~annual_fee:25001 ~limit:100000 ~rate:1. ~due_day:(day 20) () = Error [ Annual_fee_above_quarter_of_limit ]);
+  check "annual fee of 25% of the limit allowed" (Result.is_ok (Terms.make ~annual_fee:25000 ~limit:100000 ~rate:1. ~due_day:(day 20) ()));
+  check "defaults: late fee $30 / $41, annual fee $0" (t.late_fee_first = 3000 && t.late_fee_repeat = 4100 && t.annual_fee = 0);
+  (* borrow $500 Jan 1; Jan 26 statement, minimum $35 due Fri Feb 20; pay $10 on Feb 1 *)
+  let s = fst (ok (borrow t (s0 0) 50000)) in
+  let paid10 = fst (ok (pay t ~at:noon (days t s 31) 1000)) in
+  let feb21, rows21, _ = end_of_day t (days t paid10 19) in
+  check "no late fee on the deadline itself (Feb 20)" (List.for_all (fun (r : row) -> r.what <> Late_fee) (snd (let a, r, _ = end_of_day t (days t paid10 18) in (a, r))));
+  check "late fee $30 charged Feb 21, the day after the deadline" (match List.filter (fun (r : row) -> r.what = Late_fee) rows21 with
+    | [ r ] -> r.amount = 3000 && ds r.on_ = "2026-02-21" | _ -> false);
+  check "the fee is added to the balance and to unpaid fees" (feb21.unpaid_fees = 3000);
+  let feb23 = days t feb21 3 in
+  let st2 = List.hd feb23.statements in
+  check (Printf.sprintf "Feb 23 statement shows the fee; minimum = $25 past due + (1%% + interest + $30 fee) rounded up (got %d)" st2.minimum)
+    (st2.late_fees = 3000 && st2.past_due = 2500 && st2.minimum = 2500 + new_minimum t ~closing:st2.closing ~interest:st2.interest ~late_fees:3000);
+  let cleared = fst (ok (pay t ~at:noon feb23 2000)) in
+  check "a payment clears fees first: $20 leaves $10 of the fee" (cleared.unpaid_fees = 1000 && cleared.unpaid_interest = feb23.unpaid_interest);
+  let mar = days t feb23 33 in
+  check "missing again within six periods: repeat fee $41" (List.exists (fun (st : statement) -> st.late_fees = 4100) mar.statements);
+  (* a small minimum caps the fee *)
+  let small = days t (fst (ok (borrow t (s0 0) 1200))) 54 in
+  check "minimum $12.xx missed: late fee = that minimum, not $30" (match List.rev small.statements with
+    | st1 :: st2 :: _ -> st2.late_fees = st1.minimum && st1.minimum < 3000 | _ -> false);
+  (* paying the whole minimum after the cut-off on the deadline day is late *)
+  let dl = days t s 50 in
+  check "on Feb 20" (ds dl.today = "2026-02-20");
+  let late_pay = fst (ok (pay t ~at:five_pm dl 3500)) in
+  let _, r_late, _ = end_of_day t late_pay in
+  check "paid in full at 5:00 p.m. on the deadline: late fee charged, then the payment counts" (match r_late with
+    | a :: b :: _ -> a.what = Late_fee && b.what = Paid | _ -> List.exists (fun (r : row) -> r.what = Late_fee) r_late);
+  let ontime = fst (ok (pay t ~at:(ok (Clock.make ~hour:16 ~minute:59)) dl 3500)) in
+  let _, r_ok, _ = end_of_day t ontime in
+  check "paid at 4:59 p.m.: no late fee" (List.for_all (fun (r : row) -> r.what <> Late_fee) r_ok);
+  (* annual fee *)
+  let ta = ok (Terms.make ~annual_fee:9500 ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+  let a1, ra, _ = end_of_day ta (s0 ~t:ta 0) in
+  check "annual fee $95 charged on the opening day" (match ra with [ r ] -> r.what = Annual_fee && r.amount = 9500 && ds r.on_ = "2026-01-01" | _ -> false);
+  let a26 = days ta a1 25 in
+  check "it appears on the first statement" ((List.hd a26.statements).annual_fees = 9500);
+  let year = days ta a1 364 in
+  let _, ry, _ = end_of_day ta year in
+  check "and again on the anniversary, Jan 1, 2027" (ds year.today = "2027-01-01" && List.exists (fun (r : row) -> r.what = Annual_fee) ry);
+  check "Feb 29 opening: anniversary Feb 28 in a common year" (anniversary (date 2028 2 29) (date 2029 2 28) && not (anniversary (date 2028 2 29) (date 2029 3 1)));
 
   section "deadline: cut-off time and business days";
   check "time 24:00 refused" (Clock.make ~hour:24 ~minute:0 = Error [ Time_outside_the_day ]);
@@ -213,12 +268,18 @@ let () =
   check "Statement_matches_rows catches a missing row" (fails Invariants.Statement_matches_rows ~rows:(rows_without first_purchase) ~final);
   let shifted = ok (State.update t final ~statements:(match final.statements with
     | x :: tl -> ok (Statement.make ~from_:x.from_ ~closed_on:x.closed_on ~opening:(x.opening + 1) ~purchases:x.purchases ~payments:x.payments
-                       ~interest:x.interest ~closing:(x.closing + 1) ~due:x.due ~past_due:x.past_due ~minimum:x.minimum) :: tl | [] -> []) ()) in
+                       ~interest:x.interest ~late_fees:x.late_fees ~annual_fees:x.annual_fees ~closing:(x.closing + 1) ~due:x.due ~past_due:x.past_due ~minimum:x.minimum) :: tl | [] -> []) ()) in
   check "Statements_follow_on catches a statement that doesn't open with the last closing" (fails Invariants.Statements_follow_on ~rows ~final:shifted);
   let extra = ok (Row.make ~on_:(date 2026 3 31) ~what:Interest ~amount:1 ~balance_after:final.balance) in
   check "Interest_only_on_statement_days catches interest on another day" (fails Invariants.Interest_only_on_statement_days ~rows:(rows @ [ extra ]) ~final);
   let big = ok (Row.make ~on_:jan1 ~what:Borrowed ~amount:100001 ~balance_after:100001) in
   check "Borrowing_within_limit catches a purchase past the limit" (fails Invariants.Borrowing_within_limit ~rows:[ big ] ~final:st0);
+  let fee_on d amt = ok (Row.make ~on_:d ~what:Late_fee ~amount:amt ~balance_after:final.balance) in
+  let st_first = List.hd (List.rev final.statements) in
+  let after_deadline = Date.next (next_business_day st_first.due) in
+  check "Late_fee_within_caps catches a fee above the safe harbor" (fails Invariants.Late_fee_within_caps ~rows:(rows @ [ fee_on after_deadline 4101 ]) ~final);
+  check "Late_fee_within_caps catches a fee above the statement's minimum" (fails Invariants.Late_fee_within_caps ~rows:(rows @ [ fee_on after_deadline (st_first.minimum + 1) ]) ~final);
+  check "Late_fee_only_after_a_missed_deadline catches a fee on another day" (fails Invariants.Late_fee_only_after_a_missed_deadline ~rows:(rows @ [ fee_on (date 2026 3 3) 100 ]) ~final);
   check "Rows_in_date_order catches rows out of order" (fails Invariants.Rows_in_date_order ~rows:(List.rev rows) ~final);
 
   Printf.printf "%d passed, %d failed\n" !passed !failed;
