@@ -33,7 +33,7 @@ let random_terms () =
 let careful = ref false
 let random_plan () = if !careful && Random.int 25 > 0 then Some 0 else match Random.int 20 with
   | n when n < 12 -> Some 0 | 12 | 13 -> Some (1 + Random.int 14) | 14 | 15 -> Some (20 + Random.int 40)
-  | 16 | 17 -> Some (61 + Random.int 60) | _ -> None
+  | 16 | 17 -> Some (61 + Random.int 60) | 18 -> Some (150 + Random.int 60) | _ -> if Random.int 3 = 0 then None else Some (61 + Random.int 60)
 
 (* The rate stage from one day to the next: [mid] is the state after the day's actions, [s'] after the end of the day. *)
 let check_stage seed (t : terms) (mid : state) (s' : state) =
@@ -78,6 +78,17 @@ let check_stage seed (t : terms) (mid : state) (s' : state) =
       | Some x -> if Date.compare x today > 0 then err "back to normal before the return day"
       | None -> if not (Date.compare p.next_review today = 0 && t.Terms.review_return = Days_after_review 0) then err "back to normal with no decided return")
    | Penalty _, Notice_given _ -> err "notice while already at the penalty rate");
+  (* charge-off: on the last day of a month when the oldest unpaid amount is 180+ days past its due date, and only then *)
+  (match mid.charged_off, s'.charged_off with
+   | None, off ->
+     let ended = mid.today in
+     let due = (Date.next ended).Date.month <> ended.Date.month
+               && List.exists (fun d -> d.left > 0 && days_between d.due_on ended >= 180) mid.dues in
+     (match off with
+      | Some d -> note "charged off"; if not due || Date.compare d ended <> 0 then err "charged off when it shouldn't be"
+      | None -> if due then err "180 days past due at the end of the month but not charged off")
+   | Some d, Some d' -> if Date.compare d d' <> 0 || s'.balance <> mid.balance || Date.compare s'.today mid.today <> 0 then err "something happened after charge-off"
+   | Some _, None -> err "charge-off undone");
   (* the rate charged follows the stage *)
   let r = rate_now t s' in
   (match s'.stage, t.Terms.penalty_rate with

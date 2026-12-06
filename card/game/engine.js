@@ -97,6 +97,7 @@
     if (f.dues.some((d, i) => i > 0 && f.dues[i - 1].dueOn > d.dueOn)) ps.push('amounts_due_out_of_order');
     if (f.pending.some((a) => a <= 0)) ps.push('pending_payment_not_above_zero');
     if ((f.stage.kind !== 'normal' && t.penaltyRate === null) || (f.stage.kind === 'penalty' && (f.stage.onTime < 0 || f.stage.onTime > 5))) ps.push('penalty_stage_invalid');
+    if (f.chargedOff !== null && f.chargedOff !== undefined && f.chargedOff > f.today) ps.push('charged_off_after_today');
     return ps;
   }
   function statementProblems(f) {
@@ -117,7 +118,7 @@
   function openCard(t, on, balance) {
     const f = { openedOn: on, today: on, balance, unpaidFees: 0, unpaidInterest: 0, accrued: 0, periodFrom: on, periodOpening: balance,
       periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, nextClose: nextCloseAfter(t, on), statements: [],
-      interestSoFar: 0, dues: [], pending: [], cycles: 0, lastLateCycle: null, stage: { kind: 'normal' } };
+      interestSoFar: 0, dues: [], pending: [], cycles: 0, lastLateCycle: null, stage: { kind: 'normal' }, chargedOff: null };
     const ps = stateProblems(t, f); return ps.length ? { problems: ps } : { state: f };
   }
 
@@ -164,7 +165,9 @@
     if (countsToday(t, at)) return post(t, s, a);
     return { state: state(t, { ...s, pending: [...s.pending, a] }), row: null, pendingUntil: s.today + 1 };
   }
-  const act = (t, s, [kind, a, at]) => kind === 'borrow' ? borrow(t, s, a) : pay(t, s, a, at);
+  const act = (t, s, [kind, a, at]) => s.chargedOff !== null ? { refused: 'charged_off' } : kind === 'borrow' ? borrow(t, s, a) : pay(t, s, a, at);
+  // Charge-off (rules.ml): on the last day of a month, if the oldest unpaid amount is 180 or more days past its due date.
+  const chargedOffToday = (s, ended) => ymd(ended + 1)[2] === 1 && s.dues.some((d) => d.left > 0 && ended - d.dueOn >= 180);
   const interestCharge = (t, accrued) => { const c = Math.round(accrued); return c > 0 ? Math.max(c, t.minimumInterest) : 0; };
 
   // ---------- fees ----------
@@ -210,6 +213,7 @@
   // End of a day (rules.ml): interest builds up; annual fee on the opening day and anniversaries; the statement closes on its
   // day; then the next day starts: late fees for deadlines that just passed unpaid, then payments made after the cut-off.
   function endOfDay(t, s) {
+    if (s.chargedOff !== null) return { state: s, rows: [], statement: null };
     s = state(t, { ...s, accrued: s.accrued + interestBase(t, s) * dailyRate(t, s) });
     const rows = []; let statement = null;
     if (t.annualFee > 0 && anniversary(s.openedOn, s.today)) { const r = chargeFee(t, s, 'annual fee', t.annualFee); s = r.state; rows.push(r.row); }
@@ -234,7 +238,9 @@
       if (amount > 0) { const r = chargeFee(t, s, 'late fee', amount); s = state(t, { ...r.state, lastLateCycle: r.state.cycles }); rows.push(r.row); }
     }
     s = updateStage(t, s, ended);
+    const off = chargedOffToday(s, ended);
     for (const a of pending) { const r = post(t, s, a); s = r.state; rows.push(r.row); }
+    if (off) s = state(t, { ...s, chargedOff: ended });
     return { state: s, rows, statement };
   }
 
@@ -248,6 +254,6 @@
     return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };
   }
 
-  const api = { rateNow, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { chargedOffToday, act, rateNow, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);

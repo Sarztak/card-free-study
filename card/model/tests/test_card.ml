@@ -222,7 +222,8 @@ let () =
   check "annual fee $95 charged on the opening day" (match ra with [ r ] -> r.what = Annual_fee && r.amount = 9500 && ds r.on_ = "2026-01-01" | _ -> false);
   let a26 = days ta a1 25 in
   check "it appears on the first statement" ((List.hd a26.statements).annual_fees = 9500);
-  let year = days ta a1 364 in
+  let paid = fst (ok (pay ta ~at:noon a26 (a26.balance + 100))) in   (* paid off (with $1 over for trailing interest), so the card stays open *)
+  let year = days ta paid 339 in
   let _, ry, _ = end_of_day ta year in
   check "and again on the anniversary, Jan 1, 2027" (ds year.today = "2027-01-01" && List.exists (fun (r : row) -> r.what = Annual_fee) ry);
   check "Feb 29 opening: anniversary Feb 28 in a common year" (anniversary (date 2028 2 29) (date 2029 2 28) && not (anniversary (date 2028 2 29) (date 2029 3 1)));
@@ -329,6 +330,32 @@ let () =
   check "paying on Mon Dec 21 is on time: nothing past due on Dec 22" (past_due_on paid21 (date 2026 12 22) = 0 && paid21.dues = []);
   check "not paying: past due on Dec 22" (past_due_on dec21 (date 2026 12 22) = 3500);
 
+  section "charge-off";
+  let t = terms 100000 24. in
+  let never = fst (ok (borrow t (s0 ~t 0) 50000)) in
+  let on d = days t never (days_between jan1 d) in
+  check "first minimum due Feb 20, never paid: 180 days past due on Aug 19" (days_between (date 2026 2 20) (date 2026 8 19) = 180);
+  check "still open through Aug 31 (charged off at the end of that month)" ((on (date 2026 8 31)).charged_off = None);
+  let sep1 = on (date 2026 9 1) in
+  check "charged off on Aug 31" (sep1.charged_off = Some (date 2026 8 31));
+  check "after charge-off: borrowing refused" (borrow t sep1 100 |> fun _ -> act t sep1 (Borrow 100) = Error Charged_off);
+  check "after charge-off: paying refused (collected outside the card)" (act t sep1 (Pay (100, noon)) = Error Charged_off);
+  check "after charge-off: nothing more happens (no interest, statements or fees)" (days t sep1 60 = sep1);
+  check "the debt is still owed: balance kept" (sep1.balance > 50000);
+  (* the Feb 20 minimum paid late on Mar 2: the oldest unpaid becomes the Mar 20 one, 180 days on Sep 16, charged off Sep 30 *)
+  let feb = on (date 2026 3 2) in
+  let paid = fst (ok (pay t ~at:noon feb (List.hd feb.dues).left)) in
+  let at d = days t paid (days_between (date 2026 3 2) d) in
+  check "partial catch-up moves the clock to the next unpaid amount: open on Sep 30" ((at (date 2026 9 30)).charged_off = None);
+  check "charged off on Sep 30" ((at (date 2026 10 1)).charged_off = Some (date 2026 9 30));
+  (* paying the oldest amount on the last day, before the cut-off, avoids it that month; after the cut-off is too late *)
+  let aug31 = on (date 2026 8 31) in
+  let oldest = (List.hd aug31.dues).left in
+  check "paid before the cut-off on Aug 31: not charged off that day"
+    ((days t (fst (ok (pay t ~at:noon aug31 oldest))) 1).charged_off = None);
+  check "paid after the cut-off on Aug 31: charged off (the payment still posts)"
+    (let s = days t (fst (ok (pay t ~at:(Result.get_ok (Clock.make ~hour:18 ~minute:0)) aug31 oldest))) 1 in
+     s.charged_off = Some (date 2026 8 31) && s.balance < aug31.balance);
   section "invariants (second check over a run)";
   let script = [ [ Borrow 50000 ]; []; [ Pay (2000, noon); Borrow 30000 ] ] @ List.init 30 (fun _ -> []) @ [ [ Pay (90000, noon) ] ]
                @ List.init 20 (fun _ -> []) @ [ [ Borrow 5000 ] ] @ List.init 40 (fun _ -> []) in
