@@ -8,7 +8,7 @@ One engine for every card that lends money, built one level of rules at a time. 
 | `model/card.ml` | What exists: terms, statement, state, row, each a private type built only through its maker, which refuses invalid values |
 | `model/rules.ml` | How things happen: one small function per rule |
 | `model/invariants.ml` | Second check over a whole run: what one value can't show (balance adds up over the rows, statements match the rows and follow on) |
-| `model/tests/` | Tests for each rule, hand-worked examples, invariants on good and broken data, and a shared scenario |
+| `model/tests/` | Tests for each rule, hand-worked examples, invariants on good and broken data, a shared scenario, and random play (300 cards with random terms, five years each, a random payer; the rate stage is checked every day) |
 | `DEFAULTS.md` | Which value to assume when the real one isn't known, and why |
 | `game/engine.js` | The same rules in JavaScript for the game; checked against the model by the shared scenario |
 | `game/index.html` | The card game: pick a starting point, borrow and pay, see the rows |
