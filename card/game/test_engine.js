@@ -36,6 +36,15 @@ for (const [rr, back] of [['next', '2026-12-27'], [45, '2027-01-20']]) {
   }
   check(`clean review, return ${rr}: normal from ${back}`, normalOn === back);
 }
+{ // paid off on Jun 6: $0 minimums count as on time, normal from Nov 26
+  const tt = E.makeTerms({ limit: 100000, rate: 24, dueDay: 20 }).terms;
+  let s2 = E.borrow(tt, E.openCard(tt, E.dayNum(2026, 1, 1), 0).state, 50000).state;
+  while (s2.today < E.dayNum(2026, 6, 6)) s2 = E.endOfDay(tt, s2).state;
+  s2 = E.pay(tt, s2, s2.balance + 1000, E.NOON).state;
+  let normalOn = null;
+  while (s2.today < E.dayNum(2026, 12, 31)) { s2 = E.endOfDay(tt, s2).state; if (normalOn === null && s2.stage.kind === 'normal') normalOn = E.iso(s2.today); }
+  check('paid off during the penalty: normal from 2026-11-26', normalOn === '2026-11-26');
+}
 // same story as the model's test: never pay until Jun 6, 2026, then pay each amount due on its deadline -> back to normal on Nov 26
 {
   const tt = E.makeTerms({ limit: 100000, rate: 24, dueDay: 20 }).terms;

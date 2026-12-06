@@ -251,6 +251,13 @@ let () =
         let pay_day = match List.assoc_opt k late with Some n -> add_days d.deadline n | None -> d.deadline in
         if Date.compare pay_day s.today = 0 && not (List.mem k never) then fst (ok (pay t ~at:noon s d.left)) else s) s s.dues in
     let s', _, _ = end_of_day t s in play ~late ~never t s' (n - 1) in
+  (* paid off on Jun 6: every later statement has a $0 minimum, met on time, so they count toward the six *)
+  let paid_off = fst (ok (pay t ~at:noon jun6 (jun6.balance + 1000))) in
+  let at d = days t paid_off (days_between jun6.today d) in
+  check "paid off: a $0 minimum counts as on time (Jul 21: 2 of 6)"
+    (match (at (date 2026 7 21)).stage with Penalty p -> p.on_time = 2 && p.streak_alive | _ -> false);
+  check "paid off: six done with the Nov 20 statement, normal from Nov 26 (before the Dec 6 review)"
+    ((match (at (date 2026 11 25)).stage with Penalty _ -> true | _ -> false) && (at (date 2026 11 26)).stage = Normal);
   let start = fst (ok (pay t ~at:noon jun6 (List.fold_left (fun a (d : due) -> a + d.left) 0 jun6.dues))) in
   let upto d st = days_between start.today d |> fun n -> play t st n in
   let six = upto (date 2026 11 25) start in

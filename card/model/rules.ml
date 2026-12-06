@@ -177,9 +177,10 @@ let update_stage (t : terms) (s : state) ~(ended : date) =
     | Notice_given start when Date.compare start today <= 0 ->
       Penalty { since = start; on_time = 0; streak_alive = true; next_review = add_months start 6; clean = true; lower_on = None }
     | Penalty p ->
-      let missed_now = List.exists (fun (d : due) -> Date.compare d.deadline ended = 0 && d.left > 0) s.State.dues in
-      let counted = List.exists (fun (st : statement) -> st.minimum - st.past_due > 0
-          && Date.compare (next_business_day st.due) ended = 0 && Date.compare st.due p.since >= 0) s.State.statements in
+      (* Each statement due on or after the increase counts, including a $0 minimum (the required $0 was met on time:
+         DEFAULTS.md). It is missed if anything required by its deadline (its minimum, which includes past due) is unpaid. *)
+      let missed_now = List.exists (fun (d : due) -> Date.compare d.deadline ended <= 0 && d.left > 0) s.State.dues in
+      let counted = List.exists (fun (st : statement) -> Date.compare (next_business_day st.due) ended = 0 && Date.compare st.due p.since >= 0) s.State.statements in
       let p = if counted && p.streak_alive then
           if missed_now then { p with streak_alive = false }
           else if p.on_time + 1 >= 6 then { p with on_time = 5; lower_on = earliest p.lower_on (Date.next s.State.next_close) }
