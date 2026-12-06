@@ -208,6 +208,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
     if (f.dues.some((d, i) => i > 0 && f.dues[i - 1].dueOn > d.dueOn)) ps.push('amounts_due_out_of_order');
     if (f.pending.some((a) => a <= 0)) ps.push('pending_payment_not_above_zero');
     if ((f.stage.kind !== 'normal' && t.penaltyRate === null) || (f.stage.kind === 'penalty' && (f.stage.onTime < 0 || f.stage.onTime > 5))) ps.push('penalty_stage_invalid');
+    if (f.chargedOff !== null && f.chargedOff !== undefined && f.chargedOff > f.today) ps.push('charged_off_after_today');
     return ps;
   }
   function statementProblems(f) {
@@ -228,7 +229,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
   function openCard(t, on, balance) {
     const f = { openedOn: on, today: on, balance, unpaidFees: 0, unpaidInterest: 0, accrued: 0, periodFrom: on, periodOpening: balance,
       periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, nextClose: nextCloseAfter(t, on), statements: [],
-      interestSoFar: 0, dues: [], pending: [], cycles: 0, lastLateCycle: null, stage: { kind: 'normal' } };
+      interestSoFar: 0, dues: [], pending: [], cycles: 0, lastLateCycle: null, stage: { kind: 'normal' }, chargedOff: null };
     const ps = stateProblems(t, f); return ps.length ? { problems: ps } : { state: f };
   }
 
@@ -275,7 +276,9 @@ tr.waiting td{color:var(--sub);font-style:italic}
     if (countsToday(t, at)) return post(t, s, a);
     return { state: state(t, { ...s, pending: [...s.pending, a] }), row: null, pendingUntil: s.today + 1 };
   }
-  const act = (t, s, [kind, a, at]) => kind === 'borrow' ? borrow(t, s, a) : pay(t, s, a, at);
+  const act = (t, s, [kind, a, at]) => s.chargedOff !== null ? { refused: 'charged_off' } : kind === 'borrow' ? borrow(t, s, a) : pay(t, s, a, at);
+  // Charge-off (rules.ml): on the last day of a month, if the oldest unpaid amount is 180 or more days past its due date.
+  const chargedOffToday = (s, ended) => ymd(ended + 1)[2] === 1 && s.dues.some((d) => d.left > 0 && ended - d.dueOn >= 180);
   const interestCharge = (t, accrued) => { const c = Math.round(accrued); return c > 0 ? Math.max(c, t.minimumInterest) : 0; };
 
   // ---------- fees ----------
@@ -321,6 +324,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
   // End of a day (rules.ml): interest builds up; annual fee on the opening day and anniversaries; the statement closes on its
   // day; then the next day starts: late fees for deadlines that just passed unpaid, then payments made after the cut-off.
   function endOfDay(t, s) {
+    if (s.chargedOff !== null) return { state: s, rows: [], statement: null };
     s = state(t, { ...s, accrued: s.accrued + interestBase(t, s) * dailyRate(t, s) });
     const rows = []; let statement = null;
     if (t.annualFee > 0 && anniversary(s.openedOn, s.today)) { const r = chargeFee(t, s, 'annual fee', t.annualFee); s = r.state; rows.push(r.row); }
@@ -345,7 +349,9 @@ tr.waiting td{color:var(--sub);font-style:italic}
       if (amount > 0) { const r = chargeFee(t, s, 'late fee', amount); s = state(t, { ...r.state, lastLateCycle: r.state.cycles }); rows.push(r.row); }
     }
     s = updateStage(t, s, ended);
+    const off = chargedOffToday(s, ended);
     for (const a of pending) { const r = post(t, s, a); s = r.state; rows.push(r.row); }
+    if (off) s = state(t, { ...s, chargedOff: ended });
     return { state: s, rows, statement };
   }
 
@@ -359,7 +365,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
     return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };
   }
 
-  const api = { rateNow, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { chargedOffToday, act, rateNow, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);
 
@@ -564,9 +570,11 @@ function endDays(n, untilStatement) {
     G.path.push({ day: G.state.today, balance: G.state.balance });
     const ev = stageEvent(G.terms, was, G.state.stage, G.state.today);
     if (ev) { G.rows.push({ what: 'event', on: G.state.today, text: ev }); if (n > 1 && !ev.startsWith('On-time')) { stopped = ev; break; } }
+    if (G.state.chargedOff !== null) { G.rows.push({ what: 'event', on: G.state.chargedOff, text: `Charged off: the oldest unpaid minimum was more than 180 days past due at the end of the month. ${money(G.state.balance)} is still owed.` }); stopped = 'the card was charged off.'; break; }
     if (untilStatement && e.statement) break;
   }
   const made = G.state.statements.length - firstStatements, charged = G.state.interestSoFar - before;
+  if (G.state.chargedOff !== null) { note = { text: 'The card was charged off. Game over.', err: true }; return; }
   if (stopped) { note = { text: `Stopped on ${shortY(G.state.today)}: ${stopped}`, err: true }; return; }
   note = { text: made ? `${made === 1 ? 'A statement closed' : made + ' statements closed'}. Interest charged: ${money(charged)}.` : 'Days passed. Interest builds up and is charged on the statement.', err: false };
 }
@@ -584,17 +592,21 @@ function play() {
     <div class="info" style="margin-top:0">
       <div class="figs">
         ${credit ? `<div><div class="fig-l">Credit on the card</div><div class="fig-n">${money(credit)}</div></div>` : `<div><div class="fig-l">Balance (what you owe)</div><div class="fig-n">${money(s.balance)}</div>${waitingSum ? `<div class="sub">${money(waitingSum)} paid after the cut-off counts tomorrow: ${owedAfterWaiting < 0 ? `a credit of ${money(-owedAfterWaiting)}` : `${money(owedAfterWaiting)} owed`} then</div>` : ''}</div>`}
-        <div><div class="fig-l">Available to borrow</div><div class="fig-n">${money(avail)}</div></div>
-        <div><div class="fig-l">Interest building up, charged ${short(s.nextClose)}</div><div class="fig-n" style="color:var(--mintInk)">${money(Math.round(s.accrued))}</div></div>
+        ${s.chargedOff !== null ? '<div><div class="fig-l">Card</div><div class="fig-n" style="color:var(--red)">Closed</div></div>' : `<div><div class="fig-l">Available to borrow</div><div class="fig-n">${money(avail)}</div></div>
+        <div><div class="fig-l">Interest building up, charged ${short(s.nextClose)}</div><div class="fig-n" style="color:var(--mintInk)">${money(Math.round(s.accrued))}</div></div>`}
       </div>
       <div class="period"><span>This statement period: <b>${short(s.periodFrom)} – ${short(s.nextClose)}</b></span>${last ? `<span>Last statement ${short(last.closedOn)}: <b>${money(last.closing)}</b></span>` : '<span>No statement yet</span>'}</div>
-      ${dueLine(s)}${stageLine(s)}
+      ${s.chargedOff !== null ? '' : dueLine(s) + stageLine(s)}
       <div class="bar" id="bar" role="img" aria-label="Limit used"></div>
       <div class="legend"><span><i style="background:var(--ink)"></i>Borrowed ${money(borrowedPart)}</span><span><i style="background:var(--mint)"></i>Interest and fees not yet paid off ${money(interestPart)}</span><span><i style="background:#fffdf8;border:1px solid var(--sub)"></i>Available ${money(avail)}${credit ? ` (limit ${money(t.limit)} + credit ${money(credit)})` : ''}</span>${s.balance > t.limit ? `<span style="color:var(--red)"><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>Past the limit ${money(s.balance - t.limit)}</span>` : ''}</div>
       <p class="sub" style="margin:8px 0 0">Interest is worked out every day${t.compounding === 'daily' ? ' (on the balance plus the interest built up so far)' : ''} and charged once, on the statement. ${credit ? 'A credit earns no interest; new purchases use it up first. ' : ''}Paying the whole balance mid-period still leaves the interest built up so far to be charged.</p>
       <div class="chart" id="chart"></div>
     </div>
-    <div class="panel" style="margin-top:24px"><div class="controls">
+    ${s.chargedOff !== null ? `<div class="panel" style="margin-top:24px"><h2 style="color:var(--red)">Charged off on ${esc(fmt(s.chargedOff))}</h2>
+      <p style="margin:6px 0">The oldest unpaid minimum was more than 180 days past its due date by the end of that month, so the bank wrote the card off as a loss. The card is closed: no more borrowing, statements, interest or fees on it.</p>
+      <p style="margin:6px 0"><b>${money(s.balance)} is still owed.</b> Charging off doesn't cancel the debt: it goes to collection (the bank's own team, an agency, or a debt buyer), and the credit report shows the account as charged off for 7 years from the first missed payment.</p>
+      <p class="sub" style="margin:6px 0 0">Undo to go back and try again, or start a new card.</p>
+      <p style="margin:10px 0 0" class="msg err" id="msg">${esc(note.text)}</p></div>` : `<div class="panel" style="margin-top:24px"><div class="controls">
       <div>
       <h2>Today</h2>
       <div class="act"><label for="amt-buy">Buy</label><span class="money">$<input id="amt-buy" inputmode="decimal" value="50.00"></span><button class="go" id="buy">Buy</button></div>
@@ -606,7 +618,7 @@ function play() {
         <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="ddue" ${nextDue ? '' : 'disabled'}>To the due date${nextDue ? ' ' + short(nextDue) : ''}</button><button id="dst">To the statement</button><button id="d365">+1 year</button></div></div>
     </div>
       <p style="margin:10px 0 0" class="msg ${note.err ? 'err' : ''}" id="msg">${esc(note.text)}</p>
-    </div>
+    </div>`}
   </div>
   <div class="band" style="padding-top:0"><h2>Statements</h2>
     <div class="scroll" style="max-height:340px"><table><thead><tr><th>Period</th><th class="n">Owed at start</th><th class="n">Purchases</th><th class="n">Payments</th><th class="n">Interest</th><th class="n">Fees</th><th class="n">Owed at close</th><th class="n">Unpaid from earlier minimums</th><th class="n">Minimum due (includes unpaid)</th><th>Due</th></tr></thead><tbody>
@@ -618,6 +630,9 @@ function play() {
     ${G.rows.length ? G.rows.slice().reverse().map((r) => r.what === 'event' ? `<tr class="event"><td>${esc(fmt(r.on))}</td><td colspan="3">${esc(r.text)}</td></tr>` : `<tr class="${r.what === 'interest' ? 'int' : r.what === 'late fee' ? 'fee' : r.what === 'annual fee' ? 'annual' : r.what === 'paid' ? 'paid' : ''}"><td>${esc(fmt(r.on))}</td><td>${WHAT[r.what]}${r.made ? ` <span class="sub">(made ${short(r.made.on)}, ${clockText(r.made.at)}, after the cut-off)</span>` : ''}</td><td class="n">${r.what === 'paid' ? '−' : '+'}${money(r.amount)}</td><td class="n">${money(r.balanceAfter)}</td></tr>`).join('') : '<tr><td colspan="4" class="sub">No rows yet. Buy something or let days pass.</td></tr>'}
     </tbody></table></div></div>`;
   drawBar(); drawChart();
+  $('undo').onclick = () => { const h = JSON.parse(G.history.pop()); Object.assign(G, h); note = { text: 'Undone.', err: false }; play(); };
+  $('new').onclick = setup;
+  if (s.chargedOff !== null) return;
   $('buy').onclick = () => { today(['borrow', cents($('amt-buy').value)]); play(); };
   wireTimePicker();
   const payNow = (amount) => { const at = readTime();
@@ -631,8 +646,6 @@ function play() {
   $('ddue').onclick = () => { if (nextDue) { endDays(nextDue - G.state.today); play(); } };
   $('dst').onclick = () => { endDays(400, true); play(); };
   $('d365').onclick = () => { endDays(365); play(); };
-  $('undo').onclick = () => { const h = JSON.parse(G.history.pop()); Object.assign(G, h); note = { text: 'Undone.', err: false }; play(); };
-  $('new').onclick = setup;
 }
 // What is due now: the minimum still to pay by the next due date, and anything past due.
 const clockText = (m) => { const h = Math.floor(m / 60), mm = m % 60; return `${(h + 11) % 12 + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
@@ -676,7 +689,11 @@ function dueLine(s) {
   const next = upcoming[0];
   const pend = s.pending.reduce((a, x) => a + x, 0);
   const total = s.dues.reduce((a, d) => a + d.left, 0);
-  return `<div class="period" style="font-size:1.05em">${total ? `<span>Minimum to pay: <b>${money(total)}</b> ${next ? `by <b>${shortY(next.dueOn)}</b>${next.deadline !== next.dueOn ? ` (not a business day: on time until <b>${shortY(next.deadline)}</b>)` : ''}, before ${clockText(G.terms.cutoff)}` : '<b>now</b>'}${past ? ` <span style="color:var(--red)">· includes <b>${money(past)}</b> past due</span>` : ''}</span>` : ''}${pend ? `<span>Counts tomorrow: <b>${money(pend)}</b> paid after the cut-off</span>` : ''}</div>`;
+  const oldest = s.dues.find((d) => d.left > 0 && d.dueOn < s.today);
+  const lateLine = oldest ? (() => { const n = s.today - oldest.dueOn, d180 = oldest.dueOn + 180, [y, m] = E.ymd(d180);
+    const monthEnd = (m === 12 ? E.dayNum(y + 1, 1, 1) : E.dayNum(y, m + 1, 1)) - 1;
+    return `<div class="period" style="color:var(--red)"><span>The oldest unpaid minimum (due ${shortY(oldest.dueOn)}) is <b>${n} ${n === 1 ? 'day' : 'days'} past due</b>. If it is still unpaid at 180 days (${shortY(d180)}), the card is charged off on <b>${shortY(monthEnd)}</b>.</span></div>`; })() : '';
+  return lateLine + `<div class="period" style="font-size:1.05em">${total ? `<span>Minimum to pay: <b>${money(total)}</b> ${next ? `by <b>${shortY(next.dueOn)}</b>${next.deadline !== next.dueOn ? ` (not a business day: on time until <b>${shortY(next.deadline)}</b>)` : ''}, before ${clockText(G.terms.cutoff)}` : '<b>now</b>'}${past ? ` <span style="color:var(--red)">· includes <b>${money(past)}</b> past due</span>` : ''}</span>` : ''}${pend ? `<span>Counts tomorrow: <b>${money(pend)}</b> paid after the cut-off</span>` : ''}</div>`;
 }
 function ordinal(n) { return n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'; }
 

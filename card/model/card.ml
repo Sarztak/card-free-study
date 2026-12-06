@@ -240,6 +240,7 @@ type state_problem =
   | Amounts_due_out_of_order            (* oldest first *)
   | Pending_payment_not_above_zero
   | Penalty_stage_invalid               (* a penalty stage on a card without a penalty rate, or an on-time count outside 0-5 *)
+  | Charged_off_after_today
 
 (* What is true at the start of a day.
    opened_on        the day the card was opened (annual fee: that day and each anniversary)
@@ -259,24 +260,25 @@ type state_problem =
    statements       all statements so far, newest first.
    dues             minimum amounts still to be paid, oldest first (each with its due date and deadline).
    pending          payments made after the cut-off today: they count tomorrow (posted at the start of the next day).
+   charged_off      the day the card was charged off, if it was: the end (Rules.charged_off_today). Nothing happens after it.
    interest_so_far  all interest charged since the start. *)
 module State : sig
   type t = private { opened_on : date; today : date; balance : money; unpaid_fees : money; unpaid_interest : money; accrued : float;
                      period_from : date; period_opening : money; period_purchases : money; period_payments : money; period_late_fees : money; period_annual_fees : money;
-                     next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list; cycles : int; last_late_cycle : int option; stage : rate_stage }
+                     next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list; cycles : int; last_late_cycle : int option; stage : rate_stage; charged_off : date option }
   val make : terms -> opened_on:date -> today:date -> balance:money -> unpaid_fees:money -> unpaid_interest:money -> accrued:float -> period_from:date ->
     period_opening:money -> period_purchases:money -> period_payments:money -> period_late_fees:money -> period_annual_fees:money ->
     next_close:date -> statements:statement list -> interest_so_far:money -> dues:due list -> pending:money list -> cycles:int ->
-    last_late_cycle:int option -> stage:rate_stage -> (t, state_problem list) result
+    last_late_cycle:int option -> stage:rate_stage -> charged_off:date option -> (t, state_problem list) result
   (* The same state with some values changed, checked again. *)
   val update : terms -> t -> ?today:date -> ?balance:money -> ?unpaid_fees:money -> ?unpaid_interest:money -> ?accrued:float -> ?period_from:date ->
     ?period_opening:money -> ?period_purchases:money -> ?period_payments:money -> ?period_late_fees:money -> ?period_annual_fees:money ->
     ?next_close:date -> ?statements:statement list -> ?interest_so_far:money -> ?dues:due list -> ?pending:money list -> ?cycles:int ->
-    ?last_late_cycle:int option -> ?stage:rate_stage -> unit -> (t, state_problem list) result
+    ?last_late_cycle:int option -> ?stage:rate_stage -> ?charged_off:date option -> unit -> (t, state_problem list) result
 end = struct
   type t = { opened_on : date; today : date; balance : money; unpaid_fees : money; unpaid_interest : money; accrued : float;
              period_from : date; period_opening : money; period_purchases : money; period_payments : money; period_late_fees : money; period_annual_fees : money;
-             next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list; cycles : int; last_late_cycle : int option; stage : rate_stage }
+             next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list; cycles : int; last_late_cycle : int option; stage : rate_stage; charged_off : date option }
   let check (t : terms) f =
     let ps = (if f.unpaid_interest < 0 || f.unpaid_fees < 0 || f.unpaid_fees + f.unpaid_interest > max 0 f.balance then [ Unpaid_interest_outside_balance ] else [])
              @ (if f.accrued < 0. then [ Built_up_interest_below_zero ] else [])
@@ -290,19 +292,20 @@ end = struct
              @ (match f.stage, t.Terms.penalty_rate with
                 | (Notice_given _ | Penalty _), None -> [ Penalty_stage_invalid ]
                 | Penalty p, _ when p.on_time < 0 || p.on_time > 5 -> [ Penalty_stage_invalid ]
-                | _ -> []) in
+                | _ -> [])
+             @ (match f.charged_off with Some d when Date.compare d f.today > 0 -> [ Charged_off_after_today ] | _ -> []) in
     if ps = [] then Ok f else Error ps
   let make t ~opened_on ~today ~balance ~unpaid_fees ~unpaid_interest ~accrued ~period_from ~period_opening ~period_purchases ~period_payments
-      ~period_late_fees ~period_annual_fees ~next_close ~statements ~interest_so_far ~dues ~pending ~cycles ~last_late_cycle ~stage =
+      ~period_late_fees ~period_annual_fees ~next_close ~statements ~interest_so_far ~dues ~pending ~cycles ~last_late_cycle ~stage ~charged_off =
     check t { opened_on; today; balance; unpaid_fees; unpaid_interest; accrued; period_from; period_opening; period_purchases; period_payments;
-              period_late_fees; period_annual_fees; next_close; statements; interest_so_far; dues; pending; cycles; last_late_cycle; stage }
+              period_late_fees; period_annual_fees; next_close; statements; interest_so_far; dues; pending; cycles; last_late_cycle; stage; charged_off }
   let update t s ?(today = s.today) ?(balance = s.balance) ?(unpaid_fees = s.unpaid_fees) ?(unpaid_interest = s.unpaid_interest)
       ?(accrued = s.accrued) ?(period_from = s.period_from) ?(period_opening = s.period_opening) ?(period_purchases = s.period_purchases)
       ?(period_payments = s.period_payments) ?(period_late_fees = s.period_late_fees) ?(period_annual_fees = s.period_annual_fees)
       ?(next_close = s.next_close) ?(statements = s.statements) ?(interest_so_far = s.interest_so_far) ?(dues = s.dues)
-      ?(pending = s.pending) ?(cycles = s.cycles) ?(last_late_cycle = s.last_late_cycle) ?(stage = s.stage) () =
+      ?(pending = s.pending) ?(cycles = s.cycles) ?(last_late_cycle = s.last_late_cycle) ?(stage = s.stage) ?(charged_off = s.charged_off) () =
     check t { opened_on = s.opened_on; today; balance; unpaid_fees; unpaid_interest; accrued; period_from; period_opening; period_purchases; period_payments;
-              period_late_fees; period_annual_fees; next_close; statements; interest_so_far; dues; pending; cycles; last_late_cycle; stage }
+              period_late_fees; period_annual_fees; next_close; statements; interest_so_far; dues; pending; cycles; last_late_cycle; stage; charged_off }
 end
 type state = State.t
 

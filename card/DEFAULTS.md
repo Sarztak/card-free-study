@@ -87,3 +87,18 @@ Defaults are the costlier value except the annual fee: most cards charge none.
 - **One balance:** the penalty applies to the whole balance. The law protects purchases made more than 14 days after the notice differently, and lets issuers raise the rate on new purchases after one late payment with notice; both need balances at different rates (level 3) and are left out.
 
 **State, not history:** the rate stage is always one of normal; notice given (with the day the penalty starts); penalty (on-time count 0-5, whether the six-payment path is still open, the next review, whether the period since the last review is clean, and the return day once decided). A second hike follows the same path from the normal stage.
+
+## Level 1, step 5: charge-off (decided 6 Dec)
+Not consumer law: bank regulator policy, the [Uniform Retail Credit Classification and Account Management Policy](https://www.federalreserve.gov/frrs/guidance/uniform-retail-credit-classification-and-account-management-policy.htm) (FFIEC, 2000). It binds banks and credit unions; other lenders write off under their own accounting.
+
+| What | Value | Where it comes from |
+|---|---|---|
+| When | The last day of the month in which the oldest unpaid amount reaches 180 days past its due date | Policy: open-end credit "past due 180 cumulative days from the contractual due date" is charged off "by the end of the month" |
+| Days counted from | The due date, not the deadline (the next business day) | Policy: "contractual due date" |
+| Partial payments | Added up: payments clear amounts due oldest first, so a part payment moves the clock only once the oldest amount is fully paid | Policy allows two methods (this one, or treating 90 % of a payment as full); this one matches how payments already count |
+| Last day | A payment before the cut-off on the last day counts; after it, it posts the next day, too late (it still lowers what is owed) | Our cut-off rule |
+| After | The card ends: no borrowing, payments, statements, interest or fees. The balance is still owed | The debt goes to collection outside the card (FDCPA, Regulation F); what a collector or debt buyer adds is not the card's rules |
+
+**Not modelled, on purpose:**
+- **Re-aging** (the bank marks an overdue account current after at least three on-time minimums; at most once in 12 months, twice in five years, account at least 9 months old): the same policy limits it, but whether to offer it is the bank's choice. It belongs with hardship programs (level 4).
+- **Freezing or closing the card earlier:** real agreements make one missed minimum a default and let the bank close or suspend the card "at any time for any reason ... without prior notice" (Citibank: The Home Depot and My Best Buy agreements). There is no fixed number of misses, so no rule here; at most a later "the bank closes the card" event.

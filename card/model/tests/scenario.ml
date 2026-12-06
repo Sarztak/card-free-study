@@ -18,7 +18,7 @@ let run label t script =
     List.iter (fun r -> Printf.printf "%s  %-9s %10s  balance %10s\n" (Date.to_string r.on_) (name r.what) (money r.amount) (money r.balance_after)) rows;
     List.iter (fun (_, why) -> Printf.printf "%s  refused   %s\n" (Date.to_string s.today) (match why with
       | Amount_not_above_zero -> "amount not above zero" | Over_available m -> "over available " ^ money m
-      | Over_credit_cap m -> "over credit cap " ^ money m)) refused;
+      | Over_credit_cap m -> "over credit cap " ^ money m | Charged_off -> "charged off")) refused;
     Option.iter (fun x -> Printf.printf "statement %s..%s  opening %s  purchases %s  payments %s  interest %s  late fees %s  annual fee %s  closing %s  due %s  past due %s  minimum %s\n"
       (Date.to_string x.from_) (Date.to_string x.closed_on) (money x.opening) (money x.purchases) (money x.payments)
       (money x.interest) (money x.late_fees) (money x.annual_fees) (money x.closing) (Date.to_string x.due) (money x.past_due) (money x.minimum)) st;
@@ -27,6 +27,7 @@ let run label t script =
       | Penalty p -> Printf.sprintf "penalty since %s, on time %d%s, next review %s, %s%s" (Date.to_string p.since) p.on_time
           (if p.streak_alive then "" else " (streak broken)") (Date.to_string p.next_review) (if p.clean then "clean" else "not clean")
           (match p.lower_on with Some d -> ", returns " ^ Date.to_string d | None -> ""));
+    (match s.charged_off, s'.charged_off with None, Some d -> Printf.printf "%s  charged off, %s still owed\n" (Date.to_string d) (money s'.balance) | _ -> ());
     s') (ok (open_card t ~on_:(date 2026 1 14) ~balance:12345)) script)
 
 let day n = Option.get (Day_of_month.day n)
@@ -39,6 +40,9 @@ let () =
   run "365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, annual fee $95, late fees $25/$35, penalty 35%, minimum $25 / 2% of whole balance / to the cent / over-limit added"
     (ok (Terms.make ~day_basis:Days_365 ~compounding:Not_compounded ~statement_rule:(Fixed_day (day 3)) ~minimum_interest:200 ~credit_cap:(Some 50000) ~annual_fee:9500 ~late_fee_first:2500 ~late_fee_repeat:3500 ~penalty_rate:(Some 35.)
        ~minimum:{ floor = 2500; percent = 2.; base = Whole_balance; add_interest = true; add_late_fees = true; add_annual_fee = false; rounding = To_cent; add_over_limit = true } ~limit:100000 ~rate:29.99 ~due_day:Day_of_month.last_day ())) script
+
+(* Never paid: charged off at the end of the month the first minimum is 180 days past due. *)
+let () = run "default terms, never paid" (ok (Terms.make ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) ([ [ Borrow 50000 ] ] @ empty 300 @ [ [ Borrow 100; Pay (100, noon) ] ] @ empty 5)
 
 (* Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays). *)
 let () =

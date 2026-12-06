@@ -19,10 +19,13 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 | Level | Adds | Status |
 |---|---|---|
 | 0 | A limit, one yearly rate, interest every day (compounded, using the limit), borrow up to what's available, pay any amount (extra stays as a credit) | **Built** |
-| 1 | The monthly rhythm. Step 1: statement, interest charged on it, due date. Then: the minimum, late fee, penalty rate after 60 days late, charge-off. The due date only matters once all of these are in | **Steps 1-4 built** |
+| 1 | The monthly rhythm: statement, interest charged on it, due date, the minimum, late fee, penalty rate after 60 days late, charge-off at 180 days | **Built** |
 | 2 | Grace period | — |
 | 3 | Different kinds of balance on one card (purchases, cash advances, balance transfers) and where a payment goes | — |
 | 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | — |
+
+## Level 1, step 5 in words
+- **Charge-off:** on the last day of the month in which the oldest unpaid amount is 180 days past its due date, the card is charged off (bank regulator policy, not consumer law). The card ends there; what is owed is still owed, collected outside the card.
 
 ## Level 1, step 4 in words
 - **Penalty rate:** when a minimum is more than 60 days past its due date, notice is given and the penalty rate (default 29.99 %) starts 45 days later, on the whole balance. It returns from the next statement period after six on-time minimums in a row (law; a $0 minimum counts as on time, our reading), or after a six-monthly review that finds no minimum more than 60 days late since the last review (law sets the reviews and the latest day, 45 days after; the outcome rule is our assumption). After a clean review the rate comes down from the next statement period (default) or 0-45 days after the review (setting).

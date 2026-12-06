@@ -35,7 +35,7 @@ let due_after_close (t : terms) (close : date) = match t.Terms.statement_rule wi
 let open_card (t : terms) ~(on_ : date) ~balance =
   State.make t ~opened_on:on_ ~today:on_ ~balance ~unpaid_fees:0 ~unpaid_interest:0 ~accrued:0. ~period_from:on_ ~period_opening:balance
     ~period_purchases:0 ~period_payments:0 ~period_late_fees:0 ~period_annual_fees:0 ~next_close:(next_close_after t on_)
-    ~statements:[] ~interest_so_far:0 ~dues:[] ~pending:[] ~cycles:0 ~last_late_cycle:None ~stage:Normal
+    ~statements:[] ~interest_so_far:0 ~dues:[] ~pending:[] ~cycles:0 ~last_late_cycle:None ~stage:Normal ~charged_off:None
 
 let row ~on_ ~what ~amount ~balance_after = must "row" (Row.make ~on_ ~what ~amount ~balance_after)
 let state t (s : state) = State.update t s
@@ -95,7 +95,7 @@ let new_minimum ?(late_fees = 0) ?(annual_fees = 0) (t : terms) ~closing ~intere
   let pct = round_cents m.rounding (m.percent /. 100. *. float_of_int base +. float_of_int added) in
   max m.floor pct + (if m.add_over_limit then max 0 (closing - t.Terms.limit) else 0)
 
-type refusal = Amount_not_above_zero | Over_available of money | Over_credit_cap of money
+type refusal = Amount_not_above_zero | Over_available of money | Over_credit_cap of money | Charged_off
 
 (* Borrow: allowed up to what is available. Interest may take the balance past the limit, borrowing may not. *)
 let borrow (t : terms) (s : state) a =
@@ -123,7 +123,7 @@ let pay (t : terms) (s : state) ~(at : clock) a =
     | _ -> if counts_today t at then let s', r = post t s a in Ok (s', Some r)
       else Ok (must "state" (state t s ~pending:(s.State.pending @ [ a ]) ()), None)
 
-let act (t : terms) (s : state) = function
+let act (t : terms) (s : state) a = if s.State.charged_off <> None then Error Charged_off else match a with
   | Borrow a -> Result.map (fun (s, r) -> (s, Some r)) (borrow t s a)
   | Pay (a, at) -> pay t s ~at a
 
@@ -202,7 +202,18 @@ let update_stage (t : terms) (s : state) ~(ended : date) =
    3. On the statement day, the built-up interest is charged and the statement closes with its minimum and due date.
    4. The next day starts. For each amount due whose deadline was the day that ended and that is not fully paid, a late fee
       is charged (dated the new day). Payments made after yesterday's cut-off then count (they were late). *)
+(* ---------- charge-off ----------
+   Bank regulator policy (Uniform Retail Credit Classification and Account Management Policy, 2000): open-end credit
+   "past due 180 cumulative days from the contractual due date" is charged off by the end of the month in which that
+   happens. Days are counted from the due date (not the deadline) of the oldest amount still unpaid; payments count
+   toward amounts due oldest first, so partial payments add up (one of the policy's two methods). The card ends there:
+   the debt is still owed, but it is collected outside the card (DEFAULTS.md). *)
+let charged_off_today (s : state) ~(ended : date) =
+  let last_of_month = (Date.next ended).Date.month <> ended.Date.month in
+  last_of_month && List.exists (fun (d : due) -> d.left > 0 && days_between d.due_on ended >= 180) s.State.dues
+
 let end_of_day (t : terms) (s : state) =
+  if s.State.charged_off <> None then (s, [], None) else
   let accrued = s.State.accrued +. interest_base t s *. daily_rate t s in
   let s = must "state" (state t s ~accrued ()) in
   let s, fee_rows = if t.Terms.annual_fee > 0 && anniversary s.State.opened_on s.State.today
@@ -241,7 +252,9 @@ let end_of_day (t : terms) (s : state) =
         else (s, acc)
       else (s, acc)) (s, []) s.State.dues in
   let s = update_stage t s ~ended in
+  let off = charged_off_today s ~ended in                    (* payments made after the cut-off on the last day come too late *)
   let s, posted = List.fold_left (fun (s, acc) a -> let s', r = post t s a in (s', acc @ [ r ])) (s, []) pending in
+  let s = if off then must "state" (state t s ~charged_off:(Some ended) ()) else s in
   (s, rows @ late_rows @ posted, st)
 
 (* A whole day: the actions in order (a refused one changes nothing and is reported), then the end of the day. *)
