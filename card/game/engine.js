@@ -192,8 +192,9 @@
     else if (st.kind === 'notice') { if (st.start <= today) stage = { kind: 'penalty', since: st.start, onTime: 0, streakAlive: true, nextReview: addMonths(st.start, 6), clean: true, lowerOn: null }; }
     else {
       let p = { ...st };
-      const missedNow = s.dues.some((d) => d.deadline === ended && d.left > 0);
-      const counted = s.statements.some((x) => x.minimum - x.pastDue > 0 && nextBusinessDay(x.due) === ended && x.due >= p.since);
+      // Each statement due on or after the increase counts, including a $0 minimum (rules.ml); missed if anything required by its deadline is unpaid.
+      const missedNow = s.dues.some((d) => d.deadline <= ended && d.left > 0);
+      const counted = s.statements.some((x) => nextBusinessDay(x.due) === ended && x.due >= p.since);
       if (counted && p.streakAlive) {
         if (missedNow) p.streakAlive = false;
         else if (p.onTime + 1 >= 6) { p.onTime = 5; p.lowerOn = earliest(p.lowerOn, s.nextClose + 1); }
