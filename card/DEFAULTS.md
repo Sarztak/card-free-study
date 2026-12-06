@@ -69,3 +69,18 @@ Defaults are the costlier value except the annual fee: most cards charge none.
 **Checks that always hold (law, in the makers and rules):** a late fee is never above the safe harbor (terms maker) and never more than the minimum of the statement whose deadline was missed, its whole minimum including past due (12 CFR 1026.52(b)(2)(i)(A): "the required minimum periodic payment due immediately prior"); one late fee per missed minimum.
 
 **Built-in choices:** the late fee is charged the day after the deadline (a payment made after the cut-off on the deadline day is late); the annual fee is charged on the opening day and each anniversary (a Feb 29 opening: Feb 28 in common years) (Experian: "usually charged shortly after you open your account", then "every 12 months on your account anniversary"). Fees are added to the balance, earn interest with compounding, are cleared first by payments, and are added in full to the next minimum's percent part (settings add_late_fees and add_annual_fee, default yes; with the default base, they are left out of the 1 %).
+
+## Level 1, step 4: penalty rate (decided 5 Dec)
+
+| Setting | Range | Default | Source |
+|---|---|---|---|
+| Penalty rate | none, or at least the card's rate | **29.99 %**; none when the card's rate is already 29.99 % or more | Bankrate: penalty rates are often "a whopping 29.99 percent"; some cards have none (BankAmericard, Citi Simplicity, Discover it) ([Bankrate](https://www.bankrate.com/finance/credit-cards/what-is-penalty-apr/)) |
+| After a minimum is missed during the penalty | count of six starts again, or stays at the penalty rate | **count starts again** | The law's duty to lower the rate ends after a miss (comment 55(b)(4)-3.i); issuers must still review increases every six months and reduce "as appropriate" (12 CFR 1026.59). Chosen as the default because staying at the penalty rate for good after a single miss seemed too harsh (user's decision, not the costlier assumption) |
+
+**Rules (law):**
+- **Trigger:** a minimum not received within 60 days after its due date (12 CFR 1026.55(b)(4)); the engine checks each day, in the normal stage only, for an amount due still unpaid more than 60 days after its due date.
+- **Notice:** 45 days before the increase (12 CFR 1026.9(g)); the engine records the notice that day and the penalty rate starts 45 days later. No letter is modelled, only the date.
+- **Return:** six consecutive minimums received on or before their due dates, counted from the first one due after the increase (1026.55(b)(4)(ii)); the rate returns to the card's normal rate (for a variable rate it would be today's index plus the old margin, comment 55(b)(4)-3.ii; variable rates aren't built yet). The engine returns the day after the sixth deadline (the law lets the issuer wait until the next statement period).
+- **One balance:** the penalty applies to the whole balance. The law protects purchases made more than 14 days after the notice differently, and lets issuers raise the rate on new purchases after one late payment with notice; both need balances at different rates (level 3) and are left out.
+
+**State, not history:** the rate stage is always one of normal; notice given (with the day the penalty starts); penalty (with the on-time count 0-5 and whether a return is still owed). A second hike follows the same path from the normal stage.

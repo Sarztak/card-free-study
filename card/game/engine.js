@@ -45,7 +45,9 @@
   const makeClock = (hour, minute) => { const m = hour * 60 + minute;
     return Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? { minutes: m } : { problems: ['time_outside_the_day'] }; };
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0 }) {
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, afterAMiss = 'restart' }) {
+    // Penalty rate (card.ml): default 29.99%, none when the card's rate is already that high; null = no penalty rate.
+    if (penaltyRate === undefined) penaltyRate = rate < 29.99 ? 29.99 : null;
     const problems = [];
     if (!(limit > 0)) problems.push({ kind: 'limit_not_above_zero' });
     if (!(rate >= 0)) problems.push({ kind: 'rate_below_zero' });
@@ -63,7 +65,8 @@
     if (!(lateFeeFirst >= 0 && lateFeeRepeat >= 0 && annualFee >= 0)) problems.push({ kind: 'fee_below_zero' });
     if (lateFeeFirst > SAFE_HARBOR_FIRST || lateFeeRepeat > SAFE_HARBOR_REPEAT) problems.push({ kind: 'late_fee_above_safe_harbor' });
     if (4 * annualFee > limit) problems.push({ kind: 'annual_fee_above_quarter_of_limit' });
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee } };
+    if (penaltyRate !== null && penaltyRate < rate) problems.push({ kind: 'penalty_rate_below_rate' });
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, afterAMiss } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -88,6 +91,7 @@
     if (f.dues.reduce((a, d) => a + d.left, 0) > Math.max(0, f.balance)) ps.push('amounts_due_above_balance');
     if (f.dues.some((d, i) => i > 0 && f.dues[i - 1].dueOn > d.dueOn)) ps.push('amounts_due_out_of_order');
     if (f.pending.some((a) => a <= 0)) ps.push('pending_payment_not_above_zero');
+    if ((f.stage.kind !== 'normal' && t.penaltyRate === null) || (f.stage.kind === 'penalty' && (f.stage.onTime < 0 || f.stage.onTime > 5))) ps.push('penalty_stage_invalid');
     return ps;
   }
   function statementProblems(f) {
@@ -108,7 +112,7 @@
   function openCard(t, on, balance) {
     const f = { openedOn: on, today: on, balance, unpaidFees: 0, unpaidInterest: 0, accrued: 0, periodFrom: on, periodOpening: balance,
       periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, nextClose: nextCloseAfter(t, on), statements: [],
-      interestSoFar: 0, dues: [], pending: [], cycles: 0, lastLateCycle: null };
+      interestSoFar: 0, dues: [], pending: [], cycles: 0, lastLateCycle: null, stage: { kind: 'normal' } };
     const ps = stateProblems(t, f); return ps.length ? { problems: ps } : { state: f };
   }
 
@@ -116,7 +120,9 @@
   const available = (t, s) => Math.max(0, t.limit - s.balance);
   const payable = (t, s) => t.creditCap === null ? null : Math.max(0, s.balance - s.pending.reduce((a, x) => a + x, 0) + t.creditCap);
   const countsToday = (t, at) => at < t.cutoff;
-  const dailyRate = (t) => t.rate / 100 / t.dayBasis;
+  // Stages: { kind: 'normal' } | { kind: 'notice', start } | { kind: 'penalty', since, onTime, returnOwed }
+  const rateNow = (t, s) => s && s.stage.kind === 'penalty' && t.penaltyRate !== null ? t.penaltyRate : t.rate;
+  const dailyRate = (t, s) => rateNow(t, s) / 100 / t.dayBasis;
   const interestBase = (t, s) => Math.max(0, t.compounding === 'daily' ? s.balance + s.accrued : s.balance - s.unpaidInterest - s.unpaidFees);
 
   // ---------- minimum payment ----------
@@ -170,10 +176,27 @@
     const repeat = s.lastLateCycle !== null && s.cycles - s.lastLateCycle <= 6;
     return Math.min(repeat ? t.lateFeeRepeat : t.lateFeeFirst, d.statementMinimum);
   }
+  // Penalty rate stage (rules.ml, update_stage): checked as each day starts, after late fees.
+  function updateStage(t, s, ended) {
+    const today = s.today, st = s.stage;
+    const missedNow = s.dues.some((d) => d.deadline === ended && d.left > 0);
+    let stage = st;
+    if (st.kind === 'penalty') {
+      const counted = s.statements.some((x) => x.minimum - x.pastDue > 0 && nextBusinessDay(x.due) === ended && x.due >= st.since);
+      if (counted) {
+        if (missedNow) stage = t.afterAMiss === 'restart' ? { ...st, onTime: 0 } : { ...st, onTime: 0, returnOwed: false };
+        else if (st.returnOwed && st.onTime + 1 >= 6) stage = { kind: 'normal' };
+        else stage = { ...st, onTime: st.returnOwed ? st.onTime + 1 : 0 };
+      }
+    } else if (st.kind === 'notice' && st.start <= today) stage = { kind: 'penalty', since: st.start, onTime: 0, returnOwed: true };
+    else if (st.kind === 'normal' && t.penaltyRate !== null && s.dues.some((d) => d.left > 0 && today - d.dueOn > 60)) stage = { kind: 'notice', start: today + 45 };
+    return state(t, { ...s, stage });
+  }
+
   // End of a day (rules.ml): interest builds up; annual fee on the opening day and anniversaries; the statement closes on its
   // day; then the next day starts: late fees for deadlines that just passed unpaid, then payments made after the cut-off.
   function endOfDay(t, s) {
-    s = state(t, { ...s, accrued: s.accrued + interestBase(t, s) * dailyRate(t) });
+    s = state(t, { ...s, accrued: s.accrued + interestBase(t, s) * dailyRate(t, s) });
     const rows = []; let statement = null;
     if (t.annualFee > 0 && anniversary(s.openedOn, s.today)) { const r = chargeFee(t, s, 'annual fee', t.annualFee); s = r.state; rows.push(r.row); }
     if (s.today === s.nextClose) {
@@ -196,6 +219,7 @@
       const amount = lateFeeFor(t, s, d);
       if (amount > 0) { const r = chargeFee(t, s, 'late fee', amount); s = state(t, { ...r.state, lastLateCycle: r.state.cycles }); rows.push(r.row); }
     }
+    s = updateStage(t, s, ended);
     for (const a of pending) { const r = post(t, s, a); s = r.state; rows.push(r.row); }
     return { state: s, rows, statement };
   }
@@ -210,6 +234,6 @@
     return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };
   }
 
-  const api = { SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { rateNow, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);

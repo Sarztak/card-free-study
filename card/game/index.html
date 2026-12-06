@@ -155,7 +155,9 @@ tr.waiting td{color:var(--sub);font-style:italic}
   const makeClock = (hour, minute) => { const m = hour * 60 + minute;
     return Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? { minutes: m } : { problems: ['time_outside_the_day'] }; };
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0 }) {
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, afterAMiss = 'restart' }) {
+    // Penalty rate (card.ml): default 29.99%, none when the card's rate is already that high; null = no penalty rate.
+    if (penaltyRate === undefined) penaltyRate = rate < 29.99 ? 29.99 : null;
     const problems = [];
     if (!(limit > 0)) problems.push({ kind: 'limit_not_above_zero' });
     if (!(rate >= 0)) problems.push({ kind: 'rate_below_zero' });
@@ -173,7 +175,8 @@ tr.waiting td{color:var(--sub);font-style:italic}
     if (!(lateFeeFirst >= 0 && lateFeeRepeat >= 0 && annualFee >= 0)) problems.push({ kind: 'fee_below_zero' });
     if (lateFeeFirst > SAFE_HARBOR_FIRST || lateFeeRepeat > SAFE_HARBOR_REPEAT) problems.push({ kind: 'late_fee_above_safe_harbor' });
     if (4 * annualFee > limit) problems.push({ kind: 'annual_fee_above_quarter_of_limit' });
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee } };
+    if (penaltyRate !== null && penaltyRate < rate) problems.push({ kind: 'penalty_rate_below_rate' });
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, afterAMiss } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -198,6 +201,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
     if (f.dues.reduce((a, d) => a + d.left, 0) > Math.max(0, f.balance)) ps.push('amounts_due_above_balance');
     if (f.dues.some((d, i) => i > 0 && f.dues[i - 1].dueOn > d.dueOn)) ps.push('amounts_due_out_of_order');
     if (f.pending.some((a) => a <= 0)) ps.push('pending_payment_not_above_zero');
+    if ((f.stage.kind !== 'normal' && t.penaltyRate === null) || (f.stage.kind === 'penalty' && (f.stage.onTime < 0 || f.stage.onTime > 5))) ps.push('penalty_stage_invalid');
     return ps;
   }
   function statementProblems(f) {
@@ -218,7 +222,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
   function openCard(t, on, balance) {
     const f = { openedOn: on, today: on, balance, unpaidFees: 0, unpaidInterest: 0, accrued: 0, periodFrom: on, periodOpening: balance,
       periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, nextClose: nextCloseAfter(t, on), statements: [],
-      interestSoFar: 0, dues: [], pending: [], cycles: 0, lastLateCycle: null };
+      interestSoFar: 0, dues: [], pending: [], cycles: 0, lastLateCycle: null, stage: { kind: 'normal' } };
     const ps = stateProblems(t, f); return ps.length ? { problems: ps } : { state: f };
   }
 
@@ -226,7 +230,9 @@ tr.waiting td{color:var(--sub);font-style:italic}
   const available = (t, s) => Math.max(0, t.limit - s.balance);
   const payable = (t, s) => t.creditCap === null ? null : Math.max(0, s.balance - s.pending.reduce((a, x) => a + x, 0) + t.creditCap);
   const countsToday = (t, at) => at < t.cutoff;
-  const dailyRate = (t) => t.rate / 100 / t.dayBasis;
+  // Stages: { kind: 'normal' } | { kind: 'notice', start } | { kind: 'penalty', since, onTime, returnOwed }
+  const rateNow = (t, s) => s && s.stage.kind === 'penalty' && t.penaltyRate !== null ? t.penaltyRate : t.rate;
+  const dailyRate = (t, s) => rateNow(t, s) / 100 / t.dayBasis;
   const interestBase = (t, s) => Math.max(0, t.compounding === 'daily' ? s.balance + s.accrued : s.balance - s.unpaidInterest - s.unpaidFees);
 
   // ---------- minimum payment ----------
@@ -280,10 +286,27 @@ tr.waiting td{color:var(--sub);font-style:italic}
     const repeat = s.lastLateCycle !== null && s.cycles - s.lastLateCycle <= 6;
     return Math.min(repeat ? t.lateFeeRepeat : t.lateFeeFirst, d.statementMinimum);
   }
+  // Penalty rate stage (rules.ml, update_stage): checked as each day starts, after late fees.
+  function updateStage(t, s, ended) {
+    const today = s.today, st = s.stage;
+    const missedNow = s.dues.some((d) => d.deadline === ended && d.left > 0);
+    let stage = st;
+    if (st.kind === 'penalty') {
+      const counted = s.statements.some((x) => x.minimum - x.pastDue > 0 && nextBusinessDay(x.due) === ended && x.due >= st.since);
+      if (counted) {
+        if (missedNow) stage = t.afterAMiss === 'restart' ? { ...st, onTime: 0 } : { ...st, onTime: 0, returnOwed: false };
+        else if (st.returnOwed && st.onTime + 1 >= 6) stage = { kind: 'normal' };
+        else stage = { ...st, onTime: st.returnOwed ? st.onTime + 1 : 0 };
+      }
+    } else if (st.kind === 'notice' && st.start <= today) stage = { kind: 'penalty', since: st.start, onTime: 0, returnOwed: true };
+    else if (st.kind === 'normal' && t.penaltyRate !== null && s.dues.some((d) => d.left > 0 && today - d.dueOn > 60)) stage = { kind: 'notice', start: today + 45 };
+    return state(t, { ...s, stage });
+  }
+
   // End of a day (rules.ml): interest builds up; annual fee on the opening day and anniversaries; the statement closes on its
   // day; then the next day starts: late fees for deadlines that just passed unpaid, then payments made after the cut-off.
   function endOfDay(t, s) {
-    s = state(t, { ...s, accrued: s.accrued + interestBase(t, s) * dailyRate(t) });
+    s = state(t, { ...s, accrued: s.accrued + interestBase(t, s) * dailyRate(t, s) });
     const rows = []; let statement = null;
     if (t.annualFee > 0 && anniversary(s.openedOn, s.today)) { const r = chargeFee(t, s, 'annual fee', t.annualFee); s = r.state; rows.push(r.row); }
     if (s.today === s.nextClose) {
@@ -306,6 +329,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
       const amount = lateFeeFor(t, s, d);
       if (amount > 0) { const r = chargeFee(t, s, 'late fee', amount); s = state(t, { ...r.state, lastLateCycle: r.state.cycles }); rows.push(r.row); }
     }
+    s = updateStage(t, s, ended);
     for (const a of pending) { const r = post(t, s, a); s = r.state; rows.push(r.row); }
     return { state: s, rows, statement };
   }
@@ -320,7 +344,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
     return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };
   }
 
-  const api = { SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { rateNow, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);
 
@@ -350,7 +374,8 @@ function readTerms(raw) {
   const minimumInterest = cents(raw.minint || '0'), creditCap = String(raw.cap || '').trim() === '' ? null : cents(raw.cap);
   const minimum = { floor: cents(raw.mfloor || '0'), percent: parseFloat(raw.mpct), base: raw.mbase, addInterest: true, addLateFees: true, addAnnualFee: true, rounding: raw.mround, addOverLimit: raw.mover === 'yes' };
   return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule, minimumInterest, creditCap, minimum, cutoff: Number(raw.cutoff ?? E.FIVE_PM),
-    lateFeeFirst: cents(raw.lf1 ?? '30'), lateFeeRepeat: cents(raw.lf2 ?? '41'), annualFee: cents(raw.af || '0') });
+    lateFeeFirst: cents(raw.lf1 ?? '30'), lateFeeRepeat: cents(raw.lf2 ?? '41'), annualFee: cents(raw.af || '0'),
+    penaltyRate: String(raw.pen ?? '').trim() === '' ? null : parseFloat(raw.pen), afterAMiss: raw.pmiss || 'restart' });
 }
 function problemText(p) {
   if (p.kind === 'limit_not_above_zero') return 'The limit must be above $0.';
@@ -362,12 +387,13 @@ function problemText(p) {
   if (p.kind === 'fee_below_zero') return 'Fees can be $0 or more.';
   if (p.kind === 'late_fee_above_safe_harbor') return 'Late fees can be at most $30, or $41 for a repeat (the legal safe harbor).';
   if (p.kind === 'annual_fee_above_quarter_of_limit') return 'The annual fee can be at most 25% of the credit limit (Regulation Z).';
+  if (p.kind === 'penalty_rate_below_rate') return 'The penalty rate must be at least the card\'s rate (or empty for none).';
   if (p.kind === 'credit_cap_below_zero') return 'The largest credit can be $0 or more, or left empty for no cap.';
   return null;
 }
 
 function setup() {
-  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0' };
+  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', pmiss: 'restart' };
   const DAYS = [...Array(28)].map((_, i) => [String(i + 1), `${i + 1}${ordinal(i + 1)}`]).concat([['last', 'Last day of the month']]);
   $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
     <p class="sub">A limit, one yearly rate, interest every day, charged once a month on the statement. Each statement has a minimum payment and a due date. A payment counts that day if made before the cut-off, otherwise the next day; when the due date isn't a business day, the next business day is still on time. Anything left unpaid becomes past due and is added to the next minimum, and a late fee is charged the day after the deadline.</p>
@@ -397,6 +423,8 @@ function setup() {
     <section class="card"><h2>Fees</h2><div class="fields">
       <div class="fld"><label class="lab" for="f-lf1">Late fee</label><span class="money">$<input id="f-lf1" inputmode="decimal" value="${esc(s.lf1 ?? '30')}"></span><div class="hint">$0 to $30 (the legal safe harbor). Never more than the minimum missed.</div></div>
       <div class="fld"><label class="lab" for="f-lf2">Late fee again within 6 statements</label><span class="money">$<input id="f-lf2" inputmode="decimal" value="${esc(s.lf2 ?? '41')}"></span><div class="hint">$0 to $41.</div></div>
+      <div class="fld"><label class="lab" for="f-pen">Penalty rate</label><span class="money"><input id="f-pen" inputmode="decimal" value="${esc(s.pen ?? '29.99')}">%</span><div class="hint">Empty = none. Starts 45 days after notice, once a minimum is over 60 days late.</div></div>
+      <div class="fld"><span class="lab">After a missed minimum during the penalty</span>${dropdown('f-pmiss', [['restart', 'Count of six starts again (default)'], ['stay', 'Stays at the penalty rate']], s.pmiss ?? 'restart')}</div>
       <div class="fld"><label class="lab" for="f-af">Annual fee</label><span class="money">$<input id="f-af" inputmode="decimal" value="${esc(s.af ?? '0')}"></span><div class="hint">On the opening day and each anniversary. At most 25% of the limit.</div></div>
     </div></section>
     <section class="card"><h2>Starting point</h2><div class="fields">
@@ -409,7 +437,7 @@ function setup() {
   const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').dataset.value, comp: $('f-comp').dataset.value,
     due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
     date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value,
-    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value });
+    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, pmiss: $('f-pmiss').dataset.value });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
     const t = readTerms(r), out = $('f-preview');
@@ -426,7 +454,7 @@ function setup() {
     out.className = 'msg preview'; out.textContent = `First statements: ${list.join(' · ')} …`;
     return t;
   };
-  for (const id of ['f-limit', 'f-rate', 'f-gap', 'f-minint', 'f-cap', 'f-balance', 'f-mfloor', 'f-mpct', 'f-lf1', 'f-lf2', 'f-af']) $(id).addEventListener('input', preview);
+  for (const id of ['f-limit', 'f-rate', 'f-gap', 'f-minint', 'f-cap', 'f-balance', 'f-mfloor', 'f-mpct', 'f-lf1', 'f-lf2', 'f-af', 'f-pen']) $(id).addEventListener('input', preview);
   wirePickers(preview);
   preview();
   $('begin').onclick = () => {
@@ -514,7 +542,7 @@ function play() {
   const last = s.statements[0];
   const waitingSum = s.pending.reduce((a, x) => a + x, 0), owedAfterWaiting = s.balance - waitingSum;
   $('app').innerHTML = `<div class="band">
-    <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${t.rate}% a year ÷ ${t.dayBasis} = ${(E.dailyRate(t) * 100).toFixed(5)}% a day · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)}${t.minimumInterest ? ` · minimum interest ${money(t.minimumInterest)}` : ''}${t.creditCap === null ? '' : ` · credit cap ${money(t.creditCap)}`} · cut-off ${clockText(t.cutoff)} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
+    <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${E.rateNow(t, s)}% a year ÷ ${t.dayBasis} = ${(E.dailyRate(t, s) * 100).toFixed(5)}% a day${s.stage.kind === 'penalty' ? ' (penalty rate)' : ''} · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)}${t.minimumInterest ? ` · minimum interest ${money(t.minimumInterest)}` : ''}${t.creditCap === null ? '' : ` · credit cap ${money(t.creditCap)}`} · cut-off ${clockText(t.cutoff)} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
       <div class="act" style="margin:0"><button id="undo" ${G.history.length ? '' : 'disabled'}>Undo</button><button id="new">New card</button></div></div>
     <div class="info" style="margin-top:0">
       <div class="figs">
@@ -523,7 +551,7 @@ function play() {
         <div><div class="fig-l">Interest building up, charged ${short(s.nextClose)}</div><div class="fig-n" style="color:var(--mintInk)">${money(Math.round(s.accrued))}</div></div>
       </div>
       <div class="period"><span>This statement period: <b>${short(s.periodFrom)} – ${short(s.nextClose)}</b></span>${last ? `<span>Last statement ${short(last.closedOn)}: <b>${money(last.closing)}</b></span>` : '<span>No statement yet</span>'}</div>
-      ${dueLine(s)}
+      ${dueLine(s)}${stageLine(s)}
       <div class="bar" id="bar" role="img" aria-label="Limit used"></div>
       <div class="legend"><span><i style="background:var(--ink)"></i>Borrowed ${money(borrowedPart)}</span><span><i style="background:var(--mint)"></i>Interest and fees not yet paid off ${money(interestPart)}</span><span><i style="background:#fffdf8;border:1px solid var(--sub)"></i>Available ${money(avail)}${credit ? ` (limit ${money(t.limit)} + credit ${money(credit)})` : ''}</span>${s.balance > t.limit ? `<span style="color:var(--red)"><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>Past the limit ${money(s.balance - t.limit)}</span>` : ''}</div>
       <p class="sub" style="margin:8px 0 0">Interest is worked out every day${t.compounding === 'daily' ? ' (on the balance plus the interest built up so far)' : ''} and charged once, on the statement. ${credit ? 'A credit earns no interest; new purchases use it up first. ' : ''}Paying the whole balance mid-period still leaves the interest built up so far to be charged.</p>
@@ -596,6 +624,13 @@ function wireTimePicker() {
 }
 const PAYTIMES = (cut) => [...new Set([...Array(96)].map((_, i) => i * 15).concat([cut - 1, cut]))].sort((a, b) => a - b)
   .map((m) => [String(m), clockText(m) + (m === cut ? ' (cut-off: counts tomorrow)' : m === cut - 1 ? ' (last minute today)' : m > cut ? ' (counts tomorrow)' : '')]);
+// The rate stage, in words.
+function stageLine(s) {
+  const t = G.terms, st = s.stage;
+  if (st.kind === 'notice') return `<div class="period" style="color:var(--red)"><span>Notice given: a minimum is over 60 days late. The penalty rate <b>${t.penaltyRate}%</b> starts <b>${shortY(st.start)}</b>.</span></div>`;
+  if (st.kind === 'penalty') return `<div class="period" style="color:var(--red)"><span>Penalty rate <b>${t.penaltyRate}%</b> since ${shortY(st.since)}. ${st.returnOwed ? `On-time minimums in a row: <b>${st.onTime} of 6</b>; at 6 the rate goes back to ${t.rate}%.` : 'A minimum was missed, so this card keeps the penalty rate.'}</span></div>`;
+  return '';
+}
 function dueLine(s) {
   if (!s.dues.length && !s.pending.length) return s.statements.length ? '<div class="period"><span>Minimum payment: <b>nothing due</b></span></div>' : '';
   const past = E.pastDueOn(s, s.today), upcoming = s.dues.filter((d) => d.deadline >= s.today);

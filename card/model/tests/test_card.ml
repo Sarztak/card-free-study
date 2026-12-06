@@ -227,6 +227,43 @@ let () =
   check "and again on the anniversary, Jan 1, 2027" (ds year.today = "2027-01-01" && List.exists (fun (r : row) -> r.what = Annual_fee) ry);
   check "Feb 29 opening: anniversary Feb 28 in a common year" (anniversary (date 2028 2 29) (date 2029 2 28) && not (anniversary (date 2028 2 29) (date 2029 3 1)));
 
+  section "penalty rate";
+  check "penalty rate below the card's rate refused" (Terms.make ~penalty_rate:(Some 20.) ~limit:1 ~rate:24. ~due_day:(day 20) () = Error [ Penalty_rate_below_rate ]);
+  check "no penalty rate allowed" (Result.is_ok (Terms.make ~penalty_rate:None ~limit:1 ~rate:24. ~due_day:(day 20) ()));
+  check "default penalty rate 29.99%, count starts again after a miss" (t.penalty_rate = Some 29.99 && t.after_a_miss = Count_starts_again);
+  (* borrow $500 Jan 1, 2026 and never pay: the Jan 26 statement's minimum is due Fri Feb 20 *)
+  let unpaid = fst (ok (borrow t (s0 0) 50000)) in
+  let stage_on d = (days t unpaid (days_between jan1 d)).stage in
+  check "Apr 21 (60 days after Feb 20): still normal" (stage_on (date 2026 4 21) = Normal);
+  check "Apr 22 (more than 60 days late): notice given, penalty starts Jun 6 (45 days)" (stage_on (date 2026 4 22) = Notice_given (date 2026 6 6));
+  check "Jun 5: still notice" (stage_on (date 2026 6 5) = Notice_given (date 2026 6 6));
+  let jun6 = days t unpaid (days_between jan1 (date 2026 6 6)) in
+  check "Jun 6: penalty rate in force, at 29.99% / 360" ((match jun6.stage with Penalty { since; on_time = 0; return_owed = true } -> ds since = "2026-06-06" | _ -> false)
+    && abs_float (daily_rate t jun6 -. 0.2999 /. 360.) < 1e-12);
+  check "a card with no penalty rate stays normal" (let tn = ok (Terms.make ~penalty_rate:None ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+    (days tn (fst (ok (borrow tn (s0 ~t:tn 0) 50000))) 200).stage = Normal);
+  (* from Jun 6, pay every amount due in full on its deadline (or skip the ones listed) *)
+  let rec play t s n ~skip = if n = 0 then s else
+    let s = List.fold_left (fun s (d : due) -> if Date.compare d.deadline s.today = 0 && not (List.mem (ds d.due_on) skip)
+      then fst (ok (pay t ~at:noon s d.left)) else s) s s.dues in
+    let s', _, _ = end_of_day t s in play t s' (n - 1) ~skip in
+  (* after the penalty starts, minimums are due Jun 20, Jul 20, Aug 20, Sep 20, Oct 20, Nov 20; earlier ones are past due *)
+  let pay_all_past = fst (ok (pay t ~at:noon jun6 (List.fold_left (fun a (d : due) -> a + d.left) 0 jun6.dues))) in
+  let cured = play t pay_all_past 170 ~skip:[] in
+  check (Printf.sprintf "six on-time minimums (Jun 20 - Nov 20): back to normal by Nov 24 (stage %s)" (match cured.stage with Normal -> "normal" | Penalty p -> Printf.sprintf "penalty %d" p.on_time | Notice_given _ -> "notice"))
+    (cured.stage = Normal && abs_float (daily_rate t cured -. 0.24 /. 360.) < 1e-12);
+  let four = play t pay_all_past 120 ~skip:[] in
+  check "after four (Jun-Sep): still penalty, 4 of 6" (match four.stage with Penalty { on_time = 4; _ } -> true | _ -> false);
+  let broken = play t pay_all_past 170 ~skip:[ "2026-08-20" ] in
+  check "missing Aug 20: count starts again, still penalty in Nov" (match broken.stage with Penalty { return_owed = true; on_time; _ } -> on_time < 6 | _ -> false);
+  let tstay = ok (Terms.make ~after_a_miss:Stay_at_penalty ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+  let stay = let u = days tstay (fst (ok (borrow tstay (s0 ~t:tstay 0) 50000))) (days_between jan1 (date 2026 6 6)) in
+    let u = fst (ok (pay tstay ~at:noon u (List.fold_left (fun a (d : due) -> a + d.left) 0 u.dues))) in
+    play tstay u 400 ~skip:[ "2026-08-20" ] in
+  check "setting 'stay at penalty': after a miss, no return even after many on-time months" (match stay.stage with Penalty { return_owed = false; _ } -> true | _ -> false);
+  let again = days t cured 120 in
+  check "back to normal, then stop paying: a second notice" (match again.stage with Notice_given _ | Penalty _ -> true | Normal -> false);
+
   section "deadline: cut-off time and business days";
   check "time 24:00 refused" (Clock.make ~hour:24 ~minute:0 = Error [ Time_outside_the_day ]);
   check "cut-off 4:59 p.m. refused (12 CFR 1026.10(b)(2)(ii))" (Terms.make ~cutoff:(ok (Clock.make ~hour:16 ~minute:59)) ~limit:1 ~rate:1. ~due_day:(day 20) () = Error [ Cutoff_before_5pm ]);
