@@ -598,7 +598,7 @@ function play() {
       <div>
       <h2>Today</h2>
       <div class="act"><label for="amt-buy">Buy</label><span class="money">$<input id="amt-buy" inputmode="decimal" value="50.00"></span><button class="go" id="buy">Buy</button></div>
-      <div class="act"><label for="amt-pay">Pay</label><span class="money">$<input id="amt-pay" inputmode="decimal" value="${((minLeft > 0 ? minLeft : Math.max(0, Math.min(s.balance, 10000))) / 100).toFixed(2)}"></span><span class="at">at</span>${timePicker(G.payAt ?? E.NOON)}<button id="pay">Pay</button><button id="paymin" ${minLeft > 0 ? '' : 'disabled'}>Pay minimum ${money(minLeft)}</button><button id="payall" ${owedAfterWaiting > 0 ? '' : 'disabled'}>Pay all ${money(Math.max(0, owedAfterWaiting))}</button></div>
+      <div class="act"><label for="amt-pay">Pay</label><span class="money">$<input id="amt-pay" inputmode="decimal" value="${((minLeft > 0 ? minLeft : Math.max(0, Math.min(s.balance, 10000))) / 100).toFixed(2)}"></span><span class="at">at</span>${timePicker(G.payAt ?? E.NOON)}<button id="pay">Pay</button><button id="paymin" ${minLeft > 0 ? '' : 'disabled'}>Pay minimum ${money(minLeft)}</button><button id="payall" ${owedAfterWaiting > 0 ? '' : 'disabled'}>Pay balance ${money(Math.max(0, owedAfterWaiting))}</button></div>
       <p class="at-note" id="at-note"></p>
       <p class="sub" style="margin:0 0 4px">You can pay more than you owe; the extra stays on the card as a credit${t.creditCap === null ? '' : `, up to ${money(t.creditCap)}`}.</p>
       </div>
