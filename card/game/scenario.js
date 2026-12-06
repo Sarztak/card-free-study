@@ -8,9 +8,9 @@ const empty = (n) => Array.from({ length: n }, () => []);
 const script = [[['borrow', 50000]], ...empty(9), [['pay', 20000, E.NOON], ['borrow', 60000]], ...empty(19),
   [['borrow', 5000], ['pay', 100000, E.NOON]], ...empty(5), [['pay', 0, E.NOON], ['borrow', 120000], ['borrow', 9000]], ...empty(30), [['pay', 1500, E.NOON]], ...empty(9), [['pay', 700, E.FIVE_PM]], ...empty(150), [['pay', 150000, E.NOON]], ...empty(200)];
 
-function run(label, terms, sc = script) {
+function run(label, terms, sc = script, balance = 12345) {
   console.log('== ' + label);
-  let s = E.openCard(terms, E.dayNum(2026, 1, 14), 12345).state;
+  let s = E.openCard(terms, E.dayNum(2026, 1, 14), balance).state;
   for (const acts of sc) {
     const d = E.runDay(terms, s, acts);
     for (const r of d.rows) console.log(`${E.iso(r.on)}  ${padR(r.what, 9)} ${pad(money(r.amount), 10)}  balance ${pad(money(r.balanceAfter), 10)}`);
@@ -29,6 +29,12 @@ run('365, not compounded, due last day, statement fixed on the 3rd, minimum inte
     minimum: { floor: 2500, percent: 2, base: 'whole', addInterest: true, addLateFees: true, addAnnualFee: false, rounding: 'cent', addOverLimit: true } }).terms);
 // Never paid: charged off at the end of the month the first minimum is 180 days past due.
 run('default terms, never paid', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20 }).terms, [[['borrow', 50000]], ...empty(300), [['borrow', 100], ['pay', 100, E.NOON]], ...empty(5)]);
+// Grace period (same as scenario.ml)
+const graceScript = [[['borrow', 50000]], ...empty(9), [['borrow', 5000]], ...empty(7), [['borrow', 3000]], ...empty(8), [['pay', 55000, E.NOON]],
+  ...empty(18), [['borrow', 20000]], ...empty(8), [['pay', 2000, E.NOON]], ...empty(30), [['pay', 100000, E.NOON]], ...empty(60)];
+run('grace period (back after 1)', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20 }).terms, graceScript, 0);
+run('grace period (back after 2)', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20, grace: 2 }).terms, graceScript, 0);
+run('no grace period', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20, grace: 0 }).terms, graceScript, 0);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).
 for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {
   const due = E.dayNum(y, m, d), dl = E.deadlineFor(due);

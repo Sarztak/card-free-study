@@ -11,7 +11,7 @@ let money c = Printf.sprintf "%s%d.%02d" (if c < 0 then "-" else "") (abs c / 10
 let name = function Borrowed -> "borrowed" | Paid -> "paid" | Interest -> "interest" | Late_fee -> "late fee" | Annual_fee -> "annual fee"
 
 let ok = function Ok x -> x | Error _ -> failwith "bad scenario"
-let run label t script =
+let run ?(balance = 12345) label t script =
   Printf.printf "== %s\n" label;
   ignore (List.fold_left (fun s acts ->
     let s', rows, refused, st = run_day t s acts in
@@ -28,7 +28,7 @@ let run label t script =
           (if p.streak_alive then "" else " (streak broken)") (Date.to_string p.next_review) (if p.clean then "clean" else "not clean")
           (match p.lower_on with Some d -> ", returns " ^ Date.to_string d | None -> ""));
     (match s.charged_off, s'.charged_off with None, Some d -> Printf.printf "%s  charged off, %s still owed\n" (Date.to_string d) (money s'.balance) | _ -> ());
-    s') (ok (open_card t ~on_:(date 2026 1 14) ~balance:12345)) script)
+    s') (ok (open_card t ~on_:(date 2026 1 14) ~balance)) script)
 
 let day n = Option.get (Day_of_month.day n)
 let empty n = List.init n (fun _ -> [])
@@ -43,6 +43,15 @@ let () =
 
 (* Never paid: charged off at the end of the month the first minimum is 180 days past due. *)
 let () = run "default terms, never paid" (ok (Terms.make ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) ([ [ Borrow 50000 ] ] @ empty 300 @ [ [ Borrow 100; Pay (100, noon) ] ] @ empty 5)
+
+(* Grace period: starts at $0; Jan statement paid in full (the Feb 1 purchase stays interest-free), Feb statement only
+   partly (grace lost), Mar statement paid with room to spare (back in grace). And the same without a grace period. *)
+let grace_script = [ [ Borrow 50000 ] ] @ empty 9 @ [ [ Borrow 5000 ] ] @ empty 7 @ [ [ Borrow 3000 ] ] @ empty 8 @ [ [ Pay (55000, noon) ] ]
+                   @ empty 18 @ [ [ Borrow 20000 ] ] @ empty 8 @ [ [ Pay (2000, noon) ] ] @ empty 30 @ [ [ Pay (100000, noon) ] ] @ empty 60
+let () =
+  run ~balance:0 "grace period (back after 1)" (ok (Terms.make ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) grace_script;
+  run ~balance:0 "grace period (back after 2)" (ok (Terms.make ~grace:(Grace_period 2) ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) grace_script;
+  run ~balance:0 "no grace period" (ok (Terms.make ~grace:No_grace_period ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) grace_script
 
 (* Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays). *)
 let () =

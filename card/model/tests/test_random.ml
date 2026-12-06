@@ -25,7 +25,8 @@ let random_terms () =
   let penalty_rate = if Random.int 5 = 0 then Some None else None in
   let review_return = if Random.bool () then Next_statement_period else Days_after_review (Random.int 46) in
   let statement_rule = if Random.int 3 = 0 then Fixed_day (day (1 + Random.int 28)) else Days_before_due (21 + Random.int 8) in
-  match Terms.make ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
+  let grace = pick [ No_grace_period; Grace_period 1; Grace_period 1; Grace_period 2 ] in
+  match Terms.make ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
   | Ok t -> Some t
   | Error _ -> None                                           (* a fixed statement day too close to the due day *)
 
@@ -89,6 +90,16 @@ let check_stage seed (t : terms) (mid : state) (s' : state) =
       | None -> if due then err "180 days past due at the end of the month but not charged off")
    | Some d, Some d' -> if Date.compare d d' <> 0 || s'.balance <> mid.balance || Date.compare s'.today mid.today <> 0 then err "something happened after charge-off"
    | Some _, None -> err "charge-off undone");
+  (* grace: a day in grace outside a statement's window builds up no interest; a window holds interest only on a grace card *)
+  if mid.window = None && s'.window = None && mid.in_grace && t.Terms.grace <> No_grace_period && mid.charged_off = None then begin
+    note "day in grace";
+    if s'.accrued <> mid.accrued then err "interest built up on a day in grace"
+  end;
+  if t.Terms.grace = No_grace_period && (s'.window <> None) then err "a window on a card without a grace period";
+  (match mid.window, s'.window with
+   | Some w, None when mid.charged_off = None && s'.charged_off = None -> note (if w.paid >= w.statement then "statement paid in full" else "grace lost");
+     if Date.compare w.deadline mid.today <> 0 then err "window settled on the wrong day"
+   | _ -> ());
   (* the rate charged follows the stage *)
   let r = rate_now t s' in
   (match s'.stage, t.Terms.penalty_rate with

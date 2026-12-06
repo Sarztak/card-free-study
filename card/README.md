@@ -20,9 +20,12 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 |---|---|---|
 | 0 | A limit, one yearly rate, interest every day (compounded, using the limit), borrow up to what's available, pay any amount (extra stays as a credit) | **Built** |
 | 1 | The monthly rhythm: statement, interest charged on it, due date, the minimum, late fee, penalty rate after 60 days late, charge-off at 180 days | **Built** |
-| 2 | Grace period | — |
+| 2 | Grace period: a statement paid in full by its due date means its purchases are charged no interest | **Built** |
 | 3 | Different kinds of balance on one card (purchases, cash advances, balance transfers) and where a payment goes | — |
 | 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | — |
+
+## Level 2 in words
+- **Grace period** (setting: none, or back after 1 (default) or 2 statements paid in full): in grace, purchases build up no interest. From a statement's close to its deadline the interest that depends on it is held; on the deadline it is dropped if the statement was paid in full, or kept on only the part left unpaid (12 CFR 1026.54) and charged on the next statement.
 
 ## Level 1, step 5 in words
 - **Charge-off:** on the last day of the month in which the oldest unpaid amount is 180 days past its due date, the card is charged off (bank regulator policy, not consumer law). The card ends there; what is owed is still owed, collected outside the card.

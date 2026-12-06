@@ -36,6 +36,7 @@ let open_card (t : terms) ~(on_ : date) ~balance =
   State.make t ~opened_on:on_ ~today:on_ ~balance ~unpaid_fees:0 ~unpaid_interest:0 ~accrued:0. ~period_from:on_ ~period_opening:balance
     ~period_purchases:0 ~period_payments:0 ~period_late_fees:0 ~period_annual_fees:0 ~next_close:(next_close_after t on_)
     ~statements:[] ~interest_so_far:0 ~dues:[] ~pending:[] ~cycles:0 ~last_late_cycle:None ~stage:Normal ~charged_off:None
+    ~paid_in_a_row:(if balance <= 0 then 2 else 0) ~in_grace:(balance <= 0) ~window:None
 
 let row ~on_ ~what ~amount ~balance_after = must "row" (Row.make ~on_ ~what ~amount ~balance_after)
 let state t (s : state) = State.update t s
@@ -109,9 +110,10 @@ let borrow (t : terms) (s : state) a =
 let post (t : terms) (s : state) a =
   let f = min a s.State.unpaid_fees in
   let i = min (a - f) s.State.unpaid_interest in
+  let window = Option.map (fun w -> { w with paid = w.paid + a }) s.State.window in
   let s' = must "state" (state t s ~balance:(s.State.balance - a) ~unpaid_fees:(s.State.unpaid_fees - f)
                            ~unpaid_interest:(s.State.unpaid_interest - i) ~period_payments:(s.State.period_payments + a)
-                           ~dues:(count_toward_dues s.State.dues a) ()) in
+                           ~dues:(count_toward_dues s.State.dues a) ~window ()) in
   (s', row ~on_:s.State.today ~what:Paid ~amount:a ~balance_after:s'.State.balance)
 
 (* Pay: any amount above zero; more than is owed leaves a credit (12 CFR 1026.11), up to the card's credit cap if it has
@@ -212,10 +214,58 @@ let charged_off_today (s : state) ~(ended : date) =
   let last_of_month = (Date.next ended).Date.month <> ended.Date.month in
   last_of_month && List.exists (fun (d : due) -> d.left > 0 && days_between d.due_on ended >= 180) s.State.dues
 
+(* ---------- grace period (level 2) ----------
+   The day's interest. Without a grace period: on the whole interest base, built up (level 1). With one:
+   - between a statement's close and its deadline (the window): the part of the base that is the statement still unpaid
+     (payments count toward it first, comment 54(a)(1)-5) builds up interest if that statement wasn't in grace, or is
+     only tracked per dollar if it was; the rest (added since the close) builds up held interest, or plain interest if
+     paying this statement can't bring the grace period back yet;
+   - after the deadline: nothing in grace (the period's purchases are interest-free), everything out of grace. *)
+let accrue (t : terms) (s : state) =
+  let r = daily_rate t s and base = interest_base t s in
+  match t.Terms.grace, s.State.window with
+  | No_grace_period, _ -> state t s ~accrued:(s.State.accrued +. base *. r) ()
+  | Grace_period _, None -> if s.State.in_grace then state t s () else state t s ~accrued:(s.State.accrued +. base *. r) ()
+  | Grace_period _, Some w ->
+    let owed = max 0 (w.statement - w.paid) in
+    let owed = match t.Terms.compounding with
+      | Compounded_daily -> owed
+      | Not_compounded -> max 0 (owed - s.State.unpaid_interest - s.State.unpaid_fees) in   (* fees and interest earn none *)
+    let held_base = match t.Terms.compounding with Compounded_daily -> w.held_new | Not_compounded -> 0. in
+    let part = Float.min base (float_of_int owed) in
+    let added = base -. part +. held_base in
+    let accrued = s.State.accrued +. (if w.holds_statement then 0. else part *. r) +. (if w.holds_new then 0. else added *. r) in
+    let per_dollar = if w.holds_statement then w.per_dollar +. (match t.Terms.compounding with
+        | Compounded_daily -> (1. +. w.per_dollar) *. r | Not_compounded -> r) else w.per_dollar in
+    let held_new = if w.holds_new then w.held_new +. added *. r else w.held_new in
+    state t s ~accrued ~window:(Some { w with per_dollar; held_new }) ()
+
+(* On the deadline (after the day's payments; one made after the cut-off counts tomorrow, too late): paid in full, the held
+   interest is dropped, one more statement in a row; otherwise it is kept, the statement's part recalculated on what is
+   left unpaid, and the grace period is lost. *)
+let settle (t : terms) (s : state) = match t.Terms.grace, s.State.window with
+  | Grace_period regain, Some w when Date.compare w.deadline s.State.today = 0 ->
+    if w.paid >= w.statement then
+      let n = min 2 (s.State.paid_in_a_row + 1) in
+      must "state" (state t s ~paid_in_a_row:n ~in_grace:(n >= regain) ~window:None ())
+    else
+      let left = w.statement - w.paid in
+      let left = match t.Terms.compounding with
+        | Compounded_daily -> left | Not_compounded -> max 0 (left - s.State.unpaid_interest - s.State.unpaid_fees) in
+      let kept = w.held_new +. (if w.holds_statement then float_of_int left *. w.per_dollar else 0.) in
+      must "state" (state t s ~accrued:(s.State.accrued +. kept) ~paid_in_a_row:0 ~in_grace:false ~window:None ())
+  | _ -> s
+
+(* At a statement's close: its window opens. *)
+let open_window (t : terms) (s : state) ~closing ~deadline = match t.Terms.grace with
+  | No_grace_period -> None
+  | Grace_period regain -> Some { statement = closing; deadline; paid = 0; holds_statement = s.State.in_grace; per_dollar = 0.;
+                                  holds_new = s.State.paid_in_a_row + 1 >= regain; held_new = 0. }
+
 let end_of_day (t : terms) (s : state) =
   if s.State.charged_off <> None then (s, [], None) else
-  let accrued = s.State.accrued +. interest_base t s *. daily_rate t s in
-  let s = must "state" (state t s ~accrued ()) in
+  let s = must "state" (accrue t s) in
+  let s = settle t s in
   let s, fee_rows = if t.Terms.annual_fee > 0 && anniversary s.State.opened_on s.State.today
     then let s, r = charge_fee t s Annual_fee t.Terms.annual_fee in (s, [ r ]) else (s, []) in
   let s, rows, st =
@@ -239,7 +289,8 @@ let end_of_day (t : terms) (s : state) =
       let s' = must "state" (state t s ~balance ~unpaid_interest:(min (s.unpaid_interest + interest) (max 0 (balance - s.unpaid_fees)))
         ~accrued:0. ~period_from:(Date.next s.today) ~period_opening:balance ~period_purchases:0 ~period_payments:0
         ~period_late_fees:0 ~period_annual_fees:0 ~next_close:(next_close_after t s.today) ~statements:(st :: s.statements)
-        ~interest_so_far:(s.interest_so_far + interest) ~dues ~cycles:(s.cycles + 1) ()) in
+        ~interest_so_far:(s.interest_so_far + interest) ~dues ~cycles:(s.cycles + 1)
+        ~window:(open_window t s ~closing:balance ~deadline:(deadline_for due_on)) ()) in
       (s', fee_rows @ (if interest > 0 then [ row ~on_:s.today ~what:Interest ~amount:interest ~balance_after:balance ] else []), Some st) in
   let ended = s.State.today and pending = s.State.pending in
   let s = must "state" (state t s ~today:(Date.next ended) ~pending:[] ()) in

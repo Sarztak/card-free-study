@@ -90,6 +90,14 @@ type review_return =
   | Next_statement_period
   | Days_after_review of int                                 (* 0-45 *)
 
+(* Grace period (level 2; DEFAULTS.md): the law doesn't require one (12 CFR 1026.54 limits how interest is charged when
+   it is lost). With one, a statement paid in full by its due date means its purchases are charged no interest. Lost by
+   not paying a statement in full; back after this many statements in a row paid in full (issuer: Discover 1, Capital One
+   and Citi's Home Depot card 2). *)
+type grace_rule =
+  | No_grace_period
+  | Grace_period of int                                      (* statements paid in full to get it back: 1 or 2 *)
+
 type rate_stage =
   | Normal
   | Notice_given of date                                     (* the penalty rate starts on this day *)
@@ -126,6 +134,10 @@ type terms_problem =
   | Annual_fee_above_quarter_of_limit   (* 12 CFR 1026.52(a) *)
   | Penalty_rate_below_rate             (* a penalty rate lower than the normal rate isn't a penalty *)
   | Review_return_outside_0_to_45_days  (* 12 CFR 1026.59(b)(2) *)
+  | Grace_regain_not_1_or_2
+  | Grace_deadline_after_next_statement of date               (* a due date whose deadline is after the next statement
+                                                                 closes: the engine settles each statement's grace before
+                                                                 the next one (real cards: always so) *)
   | Minimum_percent_outside_0_to_100
 
 (* The card's terms: fixed when the card is opened.
@@ -137,21 +149,21 @@ module Terms : sig
   type t = private { limit : money; rate : percent; day_basis : day_basis; compounding : compounding;
                      due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
                      minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
-                     penalty_rate : percent option; review_return : review_return }
+                     penalty_rate : percent option; review_return : review_return; grace : grace_rule }
   val make : ?day_basis:day_basis -> ?compounding:compounding -> ?statement_rule:statement_rule -> ?minimum_interest:money ->
     ?credit_cap:money option -> ?minimum:minimum_rule -> ?cutoff:clock -> ?late_fee_first:money -> ?late_fee_repeat:money ->
-    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> limit:money -> rate:percent ->
+    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> ?grace:grace_rule -> limit:money -> rate:percent ->
     due_day:day_of_month -> unit ->
     (t, terms_problem list) result
 end = struct
   type t = { limit : money; rate : percent; day_basis : day_basis; compounding : compounding;
              due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
              minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
-             penalty_rate : percent option; review_return : review_return }
+             penalty_rate : percent option; review_return : review_return; grace : grace_rule }
   let make ?(day_basis = Days_360) ?(compounding = Compounded_daily) ?(statement_rule = Days_before_due 25)
       ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ?(cutoff = five_pm)
       ?(late_fee_first = safe_harbor_first) ?(late_fee_repeat = safe_harbor_repeat) ?(annual_fee = 0)
-      ?penalty_rate ?(review_return = Next_statement_period) ~limit ~rate ~due_day () =
+      ?penalty_rate ?(review_return = Next_statement_period) ?(grace = Grace_period 1) ~limit ~rate ~due_day () =
     (* default: 29.99 % (Bankrate: penalty rates are often "a whopping 29.99 percent"); none when the card's own rate is
        already that high *)
     let penalty_rate = match penalty_rate with Some p -> p | None -> if rate < 29.99 then Some 29.99 else None in
@@ -171,9 +183,26 @@ end = struct
              @ (if late_fee_first > safe_harbor_first || late_fee_repeat > safe_harbor_repeat then [ Late_fee_above_safe_harbor ] else [])
              @ (if 4 * annual_fee > limit then [ Annual_fee_above_quarter_of_limit ] else [])
              @ (match penalty_rate with Some p when p < rate -> [ Penalty_rate_below_rate ] | _ -> [])
-             @ (match review_return with Days_after_review n when n < 0 || n > 45 -> [ Review_return_outside_0_to_45_days ] | _ -> []) in
+             @ (match review_return with Days_after_review n when n < 0 || n > 45 -> [ Review_return_outside_0_to_45_days ] | _ -> [])
+             @ (match grace with
+                | No_grace_period -> []
+                | Grace_period n when n <> 1 && n <> 2 -> [ Grace_regain_not_1_or_2 ]
+                | Grace_period _ ->
+                  (* every statement 2024-2035: its due date's deadline is on or before the next statement day *)
+                  let close_in y m = match statement_rule with
+                    | Days_before_due n -> add_days (Option.get (Date.make y m (day_in y m due_day))) (-n)
+                    | Fixed_day d -> Option.get (Date.make y m (day_in y m d)) in
+                  let due_after c = match statement_rule with
+                    | Days_before_due n -> add_days c n
+                    | Fixed_day _ -> let rec go d = if d.Date.day = day_in d.Date.year d.Date.month due_day then d else go (Date.next d) in go (Date.next c) in
+                  List.concat_map (fun y -> List.filter_map (fun m ->
+                    let y', m' = if m = Dec then (y + 1, Jan) else (y, month_of_number (month_number m + 1)) in
+                    let c = close_in y m and c' = close_in y' m' in
+                    let due = due_after c in
+                    if Date.compare (next_business_day due) c' > 0 then Some (Grace_deadline_after_next_statement due) else None) all_months)
+                    (List.init 12 (fun i -> 2024 + i))) in
     if ps = [] then Ok { limit; rate; day_basis; compounding; due_day; statement_rule; minimum_interest; credit_cap; minimum; cutoff;
-                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate; review_return } else Error ps
+                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate; review_return; grace } else Error ps
 end
 type terms = Terms.t
 
@@ -229,6 +258,20 @@ end = struct
 end
 type due = Due.t
 
+(* ---------- grace window ----------
+   From a statement's close to its deadline nobody knows yet whether it will be paid in full, so interest that depends on
+   it is worked out every day and held. On the deadline it is settled: paid in full, the held interest is dropped; not,
+   it is kept, recalculated on only the part of the statement left unpaid (12 CFR 1026.54(a)(1)(ii)), and charged on the
+   next statement.
+   statement   the statement's New Balance (what it closed at)     deadline  its due date, or the next business day
+   paid        payments since it closed                             holds_statement  the statement was in grace, so
+   per_dollar  interest one dollar of it would have built up        interest on it is held (per_dollar), not charged
+               since the close (compounded or not, at the day's rate)
+   holds_new   interest on what is added after the close (purchases, fees) is held: paying this statement in full
+               would make them interest-free (it is, unless 2 statements in a row are needed and this is the first)
+   held_new    that held interest, in cents, unrounded *)
+type window = { statement : money; deadline : date; paid : money; holds_statement : bool; per_dollar : float; holds_new : bool; held_new : float }
+
 (* ---------- state ---------- *)
 type state_problem =
   | Unpaid_interest_outside_balance     (* 0 <= unpaid fees + unpaid interest <= the balance owed (0 when in credit) *)
@@ -241,6 +284,7 @@ type state_problem =
   | Pending_payment_not_above_zero
   | Penalty_stage_invalid               (* a penalty stage on a card without a penalty rate, or an on-time count outside 0-5 *)
   | Charged_off_after_today
+  | Grace_values_invalid                (* in a row outside 0-2, held amounts below zero, payments below zero *)
 
 (* What is true at the start of a day.
    opened_on        the day the card was opened (annual fee: that day and each anniversary)
@@ -261,24 +305,31 @@ type state_problem =
    dues             minimum amounts still to be paid, oldest first (each with its due date and deadline).
    pending          payments made after the cut-off today: they count tomorrow (posted at the start of the next day).
    charged_off      the day the card was charged off, if it was: the end (Rules.charged_off_today). Nothing happens after it.
+   paid_in_a_row    statements paid in full by their deadline in a row (0-2), for getting the grace period back.
+   in_grace         purchases in this period are interest-free (decided on the last deadline).
+   window           the last statement, between its close and its deadline (grace period cards only).
    interest_so_far  all interest charged since the start. *)
 module State : sig
   type t = private { opened_on : date; today : date; balance : money; unpaid_fees : money; unpaid_interest : money; accrued : float;
                      period_from : date; period_opening : money; period_purchases : money; period_payments : money; period_late_fees : money; period_annual_fees : money;
-                     next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list; cycles : int; last_late_cycle : int option; stage : rate_stage; charged_off : date option }
+                     next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list; cycles : int; last_late_cycle : int option; stage : rate_stage; charged_off : date option;
+                     paid_in_a_row : int; in_grace : bool; window : window option }
   val make : terms -> opened_on:date -> today:date -> balance:money -> unpaid_fees:money -> unpaid_interest:money -> accrued:float -> period_from:date ->
     period_opening:money -> period_purchases:money -> period_payments:money -> period_late_fees:money -> period_annual_fees:money ->
     next_close:date -> statements:statement list -> interest_so_far:money -> dues:due list -> pending:money list -> cycles:int ->
-    last_late_cycle:int option -> stage:rate_stage -> charged_off:date option -> (t, state_problem list) result
+    last_late_cycle:int option -> stage:rate_stage -> charged_off:date option ->
+    paid_in_a_row:int -> in_grace:bool -> window:window option -> (t, state_problem list) result
   (* The same state with some values changed, checked again. *)
   val update : terms -> t -> ?today:date -> ?balance:money -> ?unpaid_fees:money -> ?unpaid_interest:money -> ?accrued:float -> ?period_from:date ->
     ?period_opening:money -> ?period_purchases:money -> ?period_payments:money -> ?period_late_fees:money -> ?period_annual_fees:money ->
     ?next_close:date -> ?statements:statement list -> ?interest_so_far:money -> ?dues:due list -> ?pending:money list -> ?cycles:int ->
-    ?last_late_cycle:int option -> ?stage:rate_stage -> ?charged_off:date option -> unit -> (t, state_problem list) result
+    ?last_late_cycle:int option -> ?stage:rate_stage -> ?charged_off:date option ->
+    ?paid_in_a_row:int -> ?in_grace:bool -> ?window:window option -> unit -> (t, state_problem list) result
 end = struct
   type t = { opened_on : date; today : date; balance : money; unpaid_fees : money; unpaid_interest : money; accrued : float;
              period_from : date; period_opening : money; period_purchases : money; period_payments : money; period_late_fees : money; period_annual_fees : money;
-             next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list; cycles : int; last_late_cycle : int option; stage : rate_stage; charged_off : date option }
+             next_close : date; statements : statement list; interest_so_far : money; dues : due list; pending : money list; cycles : int; last_late_cycle : int option; stage : rate_stage; charged_off : date option;
+             paid_in_a_row : int; in_grace : bool; window : window option }
   let check (t : terms) f =
     let ps = (if f.unpaid_interest < 0 || f.unpaid_fees < 0 || f.unpaid_fees + f.unpaid_interest > max 0 f.balance then [ Unpaid_interest_outside_balance ] else [])
              @ (if f.accrued < 0. then [ Built_up_interest_below_zero ] else [])
@@ -293,19 +344,22 @@ end = struct
                 | (Notice_given _ | Penalty _), None -> [ Penalty_stage_invalid ]
                 | Penalty p, _ when p.on_time < 0 || p.on_time > 5 -> [ Penalty_stage_invalid ]
                 | _ -> [])
-             @ (match f.charged_off with Some d when Date.compare d f.today > 0 -> [ Charged_off_after_today ] | _ -> []) in
+             @ (match f.charged_off with Some d when Date.compare d f.today > 0 -> [ Charged_off_after_today ] | _ -> [])
+             @ (if f.paid_in_a_row < 0 || f.paid_in_a_row > 2 || (match f.window with
+                  | Some w -> w.paid < 0 || w.per_dollar < 0. || w.held_new < 0. | None -> false) then [ Grace_values_invalid ] else []) in
     if ps = [] then Ok f else Error ps
   let make t ~opened_on ~today ~balance ~unpaid_fees ~unpaid_interest ~accrued ~period_from ~period_opening ~period_purchases ~period_payments
-      ~period_late_fees ~period_annual_fees ~next_close ~statements ~interest_so_far ~dues ~pending ~cycles ~last_late_cycle ~stage ~charged_off =
+      ~period_late_fees ~period_annual_fees ~next_close ~statements ~interest_so_far ~dues ~pending ~cycles ~last_late_cycle ~stage ~charged_off ~paid_in_a_row ~in_grace ~window =
     check t { opened_on; today; balance; unpaid_fees; unpaid_interest; accrued; period_from; period_opening; period_purchases; period_payments;
-              period_late_fees; period_annual_fees; next_close; statements; interest_so_far; dues; pending; cycles; last_late_cycle; stage; charged_off }
+              period_late_fees; period_annual_fees; next_close; statements; interest_so_far; dues; pending; cycles; last_late_cycle; stage; charged_off; paid_in_a_row; in_grace; window }
   let update t s ?(today = s.today) ?(balance = s.balance) ?(unpaid_fees = s.unpaid_fees) ?(unpaid_interest = s.unpaid_interest)
       ?(accrued = s.accrued) ?(period_from = s.period_from) ?(period_opening = s.period_opening) ?(period_purchases = s.period_purchases)
       ?(period_payments = s.period_payments) ?(period_late_fees = s.period_late_fees) ?(period_annual_fees = s.period_annual_fees)
       ?(next_close = s.next_close) ?(statements = s.statements) ?(interest_so_far = s.interest_so_far) ?(dues = s.dues)
-      ?(pending = s.pending) ?(cycles = s.cycles) ?(last_late_cycle = s.last_late_cycle) ?(stage = s.stage) ?(charged_off = s.charged_off) () =
+      ?(pending = s.pending) ?(cycles = s.cycles) ?(last_late_cycle = s.last_late_cycle) ?(stage = s.stage) ?(charged_off = s.charged_off)
+      ?(paid_in_a_row = s.paid_in_a_row) ?(in_grace = s.in_grace) ?(window = s.window) () =
     check t { opened_on = s.opened_on; today; balance; unpaid_fees; unpaid_interest; accrued; period_from; period_opening; period_purchases; period_payments;
-              period_late_fees; period_annual_fees; next_close; statements; interest_so_far; dues; pending; cycles; last_late_cycle; stage; charged_off }
+              period_late_fees; period_annual_fees; next_close; statements; interest_so_far; dues; pending; cycles; last_late_cycle; stage; charged_off; paid_in_a_row; in_grace; window }
 end
 type state = State.t
 

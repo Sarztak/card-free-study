@@ -137,7 +137,7 @@ function readTerms(raw) {
   const minimum = { floor: cents(raw.mfloor || '0'), percent: parseFloat(raw.mpct), base: raw.mbase, addInterest: true, addLateFees: true, addAnnualFee: true, rounding: raw.mround, addOverLimit: raw.mover === 'yes' };
   return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule, minimumInterest, creditCap, minimum, cutoff: Number(raw.cutoff ?? E.FIVE_PM),
     lateFeeFirst: cents(raw.lf1 ?? '30'), lateFeeRepeat: cents(raw.lf2 ?? '41'), annualFee: cents(raw.af || '0'),
-    penaltyRate: String(raw.pen ?? '').trim() === '' ? null : parseFloat(raw.pen), reviewReturn: (raw.rret ?? 'next') === 'next' ? 'next' : Number(raw.rret) });
+    penaltyRate: String(raw.pen ?? '').trim() === '' ? null : parseFloat(raw.pen), reviewReturn: (raw.rret ?? 'next') === 'next' ? 'next' : Number(raw.rret), grace: Number(raw.grace ?? '1') });
 }
 function problemText(p) {
   if (p.kind === 'limit_not_above_zero') return 'The limit must be above $0.';
@@ -150,13 +150,14 @@ function problemText(p) {
   if (p.kind === 'late_fee_above_safe_harbor') return 'Late fees can be at most $30, or $41 for a repeat (the legal safe harbor).';
   if (p.kind === 'annual_fee_above_quarter_of_limit') return 'The annual fee can be at most 25% of the credit limit (Regulation Z).';
   if (p.kind === 'review_return_outside_0_to_45_days') return 'After a review, the rate must come down within 45 days.';
+  if (p.kind === 'grace_deadline_after_next_statement') return `With a grace period, each due date must come before the next statement: some don't (e.g. ${shortY(p.due)}). Use fewer days before the due date.`;
   if (p.kind === 'penalty_rate_below_rate') return 'The penalty rate must be at least the card\'s rate (or empty for none).';
   if (p.kind === 'credit_cap_below_zero') return 'The largest credit can be $0 or more, or left empty for no cap.';
   return null;
 }
 
 function setup() {
-  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', rret: 'next' };
+  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', rret: 'next', grace: '1' };
   const DAYS = [...Array(28)].map((_, i) => [String(i + 1), `${i + 1}${ordinal(i + 1)}`]).concat([['last', 'Last day of the month']]);
   $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
     <p class="sub">A limit, one yearly rate, interest every day, charged once a month on the statement. Each statement has a minimum payment and a due date. A payment counts that day if made before the cut-off, otherwise the next day; when the due date isn't a business day, the next business day is still on time. Anything left unpaid becomes past due and is added to the next minimum, and a late fee is charged the day after the deadline.</p>
@@ -166,6 +167,7 @@ function setup() {
       <div class="fld"><label class="lab" for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span></div>
       <div class="fld"><span class="lab">Days in the year the bank uses</span>${dropdown('f-basis', [['360', '360 (default)'], ['365', '365']], s.basis)}</div>
       <div class="fld"><span class="lab">Interest on interest</span>${dropdown('f-comp', [['daily', 'Compounded daily (default)'], ['none', 'Not compounded']], s.comp)}</div>
+      <div class="fld"><span class="lab">Grace period</span>${dropdown('f-grace', [['1', 'Back after 1 statement paid in full (default)'], ['2', 'Back after 2 in a row'], ['0', 'None']], s.grace ?? '1')}<div class="hint">Pay a statement in full by its due date and its purchases are charged no interest.</div></div>
       <div class="fld"><label class="lab" for="f-minint">Minimum interest charge</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span><div class="hint">When any interest is charged.</div></div>
     </div></section>
     <section class="card"><h2>Dates</h2><div class="fields">
@@ -200,7 +202,7 @@ function setup() {
   const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').dataset.value, comp: $('f-comp').dataset.value,
     due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
     date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value,
-    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value });
+    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value, grace: $('f-grace').dataset.value });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
     const t = readTerms(r), out = $('f-preview');
@@ -328,16 +330,16 @@ function play() {
   const nextDue = (s.dues.find((d) => d.dueOn > s.today) || {}).dueOn || null;
   const minLeft = Math.max(0, s.dues.reduce((a, d) => a + d.left, 0) - waitingSum);
   $('app').innerHTML = `<div class="band">
-    <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${E.rateNow(t, s)}% a year ÷ ${t.dayBasis} = ${(E.dailyRate(t, s) * 100).toFixed(5)}% a day${s.stage.kind === 'penalty' ? ' (penalty rate)' : ''} · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)}${t.minimumInterest ? ` · minimum interest ${money(t.minimumInterest)}` : ''}${t.creditCap === null ? '' : ` · credit cap ${money(t.creditCap)}`} · cut-off ${clockText(t.cutoff)} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
+    <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${E.rateNow(t, s)}% a year ÷ ${t.dayBasis} = ${(E.dailyRate(t, s) * 100).toFixed(5)}% a day${s.stage.kind === 'penalty' ? ' (penalty rate)' : ''} · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · ${t.grace ? 'grace period' : 'no grace period'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)}${t.minimumInterest ? ` · minimum interest ${money(t.minimumInterest)}` : ''}${t.creditCap === null ? '' : ` · credit cap ${money(t.creditCap)}`} · cut-off ${clockText(t.cutoff)} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
       <div class="act" style="margin:0"><button id="undo" ${G.history.length ? '' : 'disabled'}>Undo</button><button id="new">New card</button></div></div>
     <div class="info" style="margin-top:0">
       <div class="figs">
         ${credit ? `<div><div class="fig-l">Credit on the card</div><div class="fig-n">${money(credit)}</div></div>` : `<div><div class="fig-l">Balance (what you owe)</div><div class="fig-n">${money(s.balance)}</div>${waitingSum ? `<div class="sub">${money(waitingSum)} paid after the cut-off counts tomorrow: ${owedAfterWaiting < 0 ? `a credit of ${money(-owedAfterWaiting)}` : `${money(owedAfterWaiting)} owed`} then</div>` : ''}</div>`}
         ${s.chargedOff !== null ? '<div><div class="fig-l">Card</div><div class="fig-n" style="color:var(--red)">Closed</div></div>' : `<div><div class="fig-l">Available to borrow</div><div class="fig-n">${money(avail)}</div></div>
-        <div><div class="fig-l">Interest building up, charged ${short(s.nextClose)}</div><div class="fig-n" style="color:var(--mintInk)">${money(Math.round(s.accrued))}</div></div>`}
+        <div><div class="fig-l">Interest building up, charged ${short(s.nextClose)}</div><div class="fig-n" style="color:var(--mintInk)">${money(Math.round(s.accrued))}</div>${heldNote(s)}</div>`}
       </div>
       <div class="period"><span>This statement period: <b>${short(s.periodFrom)} – ${short(s.nextClose)}</b></span>${last ? `<span>Last statement ${short(last.closedOn)}: <b>${money(last.closing)}</b></span>` : '<span>No statement yet</span>'}</div>
-      ${s.chargedOff !== null ? '' : dueLine(s) + stageLine(s)}
+      ${s.chargedOff !== null ? '' : dueLine(s) + graceLine(s) + stageLine(s)}
       <div class="bar" id="bar" role="img" aria-label="Limit used"></div>
       <div class="legend"><span><i style="background:var(--ink)"></i>Borrowed ${money(borrowedPart)}</span><span><i style="background:var(--mint)"></i>Interest and fees not yet paid off ${money(interestPart)}</span><span><i style="background:#fffdf8;border:1px solid var(--sub)"></i>Available ${money(avail)}${credit ? ` (limit ${money(t.limit)} + credit ${money(credit)})` : ''}</span>${s.balance > t.limit ? `<span style="color:var(--red)"><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>Past the limit ${money(s.balance - t.limit)}</span>` : ''}</div>
       <p class="sub" style="margin:8px 0 0">Interest is worked out every day${t.compounding === 'daily' ? ' (on the balance plus the interest built up so far)' : ''} and charged once, on the statement. ${credit ? 'A credit earns no interest; new purchases use it up first. ' : ''}Paying the whole balance mid-period still leaves the interest built up so far to be charged.</p>
@@ -418,6 +420,24 @@ function wireTimePicker() {
 const PAYTIMES = (cut) => [...new Set([...Array(96)].map((_, i) => i * 15).concat([cut - 1, cut]))].sort((a, b) => a - b)
   .map((m) => [String(m), clockText(m) + (m === cut ? ' (cut-off: counts tomorrow)' : m === cut - 1 ? ' (last minute today)' : m > cut ? ' (counts tomorrow)' : '')]);
 // The rate stage, in words.
+// Grace period: interest held between a statement and its deadline, and where the card stands.
+const heldNow = (s) => { const w = s.window; return w ? Math.round(w.heldNew + (w.holdsStatement ? Math.max(0, w.statement - w.paid) * w.perDollar : 0)) : 0; };
+function heldNote(s) {
+  const w = s.window; if (!w || !(w.holdsStatement || w.holdsNew)) return '';
+  return `<div class="sub">plus ${money(heldNow(s))} held: dropped if the ${short(s.statements[0].closedOn)} statement is paid in full by ${short(w.deadline)}</div>`;
+}
+function graceLine(s) {
+  const t = G.terms, w = s.window; if (!t.grace) return '';
+  const st = s.statements[0], more = w ? Math.max(0, w.statement - w.paid) : 0;
+  const pay = w ? (more > 0 ? `pay <b>${money(more)}</b> more by <b>${shortY(w.deadline)}</b>` : `already paid in full (settled ${shortY(w.deadline)})`) : '';
+  let text;
+  if (w && w.holdsStatement) text = `In grace: ${pay} and the ${short(st.closedOn)} statement's purchases, and those since, are charged no interest. Otherwise interest is charged on what is left unpaid, from ${short(st.closedOn + 1)}.`;
+  else if (w && w.holdsNew) text = `No grace period now: interest on the ${short(st.closedOn)} statement is charged until it is paid. ${w.statement > 0 ? pay[0].toUpperCase() + pay.slice(1) : 'Nothing to pay'} to get it back: purchases since ${short(st.closedOn + 1)} then interest-free.`;
+  else if (w) text = `No grace period now. ${w.statement > 0 ? pay[0].toUpperCase() + pay.slice(1) : 'Nothing to pay'}: statement ${s.paidInARow + 1} of 2 paid in full in a row; it comes back after 2.`;
+  else if (s.inGrace) text = `In grace: purchases this period build up no interest. Paying the ${short(s.nextClose)} statement in full by its due date keeps it that way.`;
+  else text = `No grace period now: interest builds up from the day of each purchase. Paying ${t.grace === 1 ? 'a statement' : '2 statements in a row'} in full by the due date brings it back.`;
+  return `<div class="period"><span>${text}</span></div>`;
+}
 function stageLine(s) {
   const t = G.terms, st = s.stage;
   if (st.kind === 'notice') return `<div class="period" style="color:var(--red)"><span>Notice given: a minimum is over 60 days late. The penalty rate <b>${t.penaltyRate}%</b> starts <b>${shortY(st.start)}</b>.</span></div>`;

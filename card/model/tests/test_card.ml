@@ -14,8 +14,9 @@ let check name ok = if ok then incr passed else (incr failed; Printf.printf "FAI
 let section s = Printf.printf "-- %s\n" s
 let ok = function Ok x -> x | Error _ -> failwith "expected Ok"
 let day n = Option.get (Day_of_month.day n)
-let terms ?day_basis ?compounding ?statement_rule ?(due = 20) limit rate =
-  ok (Terms.make ?day_basis ?compounding ?statement_rule ~limit ~rate ~due_day:(day due) ())
+(* Level 0-1 tests run without a grace period (interest from the day of purchase); level 2 has its own section. *)
+let terms ?day_basis ?compounding ?statement_rule ?(grace = No_grace_period) ?(due = 20) limit rate =
+  ok (Terms.make ?day_basis ?compounding ?statement_rule ~grace ~limit ~rate ~due_day:(day due) ())
 let jan1 = date 2026 1 1
 let s0 ?(t = terms 100000 24.) b = ok (open_card t ~on_:jan1 ~balance:b)
 let rec days t s n = if n = 0 then s else let s', _, _ = end_of_day t s in days t s' (n - 1)
@@ -310,6 +311,8 @@ let () =
   check "cut-off 4:59 p.m. refused (12 CFR 1026.10(b)(2)(ii))" (Terms.make ~cutoff:(ok (Clock.make ~hour:16 ~minute:59)) ~limit:1 ~rate:1. ~due_day:(day 20) () = Error [ Cutoff_before_5pm ]);
   check "cut-off 8 p.m. allowed" (Result.is_ok (Terms.make ~cutoff:(ok (Clock.make ~hour:20 ~minute:0)) ~limit:1 ~rate:1. ~due_day:(day 20) ()));
   check "default cut-off 5 p.m." (t.cutoff = five_pm);
+  let t = terms 100000 24. in
+  let s = fst (ok (borrow t (s0 ~t 0) 50000)) in
   let jan10 = days t s 9 in
   let made, r = ok (pay t ~at:(ok (Clock.make ~hour:16 ~minute:59)) jan10 10000) in
   check "paid at 4:59 p.m.: counts today" (r <> None && made.balance = jan10.balance - 10000);
@@ -329,6 +332,62 @@ let () =
   let paid21 = fst (ok (pay t ~at:noon dec21 3500)) in
   check "paying on Mon Dec 21 is on time: nothing past due on Dec 22" (past_due_on paid21 (date 2026 12 22) = 0 && paid21.dues = []);
   check "not paying: past due on Dec 22" (past_due_on dec21 (date 2026 12 22) = 3500);
+
+  section "grace period (level 2)";
+  let g = ok (Terms.make ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+  check "default: grace period, back after 1 statement paid in full" (g.grace = Grace_period 1);
+  check "regain 3 refused" (Terms.make ~grace:(Grace_period 3) ~limit:1 ~rate:1. ~due_day:(day 20) () = Error [ Grace_regain_not_1_or_2 ]);
+  check "28 days before due: some due dates (weekend Feb 20s) fall after the next statement, refused with a grace period"
+    (match Terms.make ~statement_rule:(Days_before_due 28) ~limit:1 ~rate:1. ~due_day:(day 20) () with
+     | Error ps -> List.for_all (function Grace_deadline_after_next_statement _ -> true | _ -> false) ps | Ok _ -> false);
+  check "... and allowed without one" (Result.is_ok (Terms.make ~grace:No_grace_period ~statement_rule:(Days_before_due 28) ~limit:1 ~rate:1. ~due_day:(day 20) ()));
+  let fresh = ok (open_card g ~on_:jan1 ~balance:0) in
+  check "a new card at $0 starts in grace" (fresh.in_grace);
+  check "a card that starts with a balance starts out of grace" (not (ok (open_card g ~on_:jan1 ~balance:5000)).in_grace);
+  let r = 0.24 /. 360. in
+  let grow n = (1. +. r) ** float_of_int n -. 1. in
+  let bought = fst (ok (borrow g fresh 50000)) in
+  let jan27 = days g bought 26 in
+  let st1 = List.hd jan27.statements in
+  check "in grace: the Jan 26 statement charges no interest on the $500 purchase" (st1.interest = 0 && st1.closing = 50000 && jan27.accrued = 0.);
+  check "its window: due Feb 20, interest on it held" (match jan27.window with Some w -> w.holds_statement && w.statement = 50000 && ds w.deadline = "2026-02-20" | None -> false);
+  let feb1 = days g jan27 5 in
+  let feb1b = fst (ok (borrow g feb1 5000)) in
+  let feb10 = days g feb1b 9 in
+  (* paid in full by Feb 20 *)
+  let full = fst (ok (pay g ~at:noon feb10 50000)) in
+  let full24 = days g full (days_between (date 2026 2 10) (date 2026 2 24)) in
+  let st2 = List.hd full24.statements in
+  check "paid in full by the due date: the held interest is dropped, the Feb 23 statement charges $0, closing $50 (the Feb 1 purchase)"
+    (st2.interest = 0 && st2.closing = 5000 && full24.in_grace && full24.paid_in_a_row = 2);
+  (* paid $400 of $500 by Feb 20 *)
+  let part = fst (ok (pay g ~at:noon feb10 40000)) in
+  let part24 = days g part (days_between (date 2026 2 10) (date 2026 2 24)) in
+  let st3 = List.hd part24.statements in
+  let expect = Float.round (10000. *. grow 28 +. 5000. *. grow 23) in
+  check (Printf.sprintf "$400 of $500 paid: interest only on the $100 left, from Jan 27 (28 days), plus the $50 from Feb 1 (23 days) = %.0f cents" expect)
+    (float_of_int st3.interest = expect);
+  check "not in grace after that" (not part24.in_grace && part24.paid_in_a_row = 0);
+  check "never interest for days before the statement (Jan 1-26)" (float_of_int st3.interest < 10000. *. grow 54);
+  (* out of grace: the Feb 23 statement paid in full on Mar 5; a $30 purchase on Mar 1 *)
+  let back regain =
+    let g = ok (Terms.make ~grace:(Grace_period regain) ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+    let s = days g part24 (days_between (date 2026 2 24) (date 2026 3 1)) in
+    let s = fst (ok (borrow g s 3000)) in
+    let s = days g s 4 in
+    let s = fst (ok (pay g ~at:noon s st3.closing)) in
+    days g s (days_between (date 2026 3 5) (date 2026 3 27)) in
+  let b1 = back 1 and b2 = back 2 in
+  let st4 = List.hd b1.statements in
+  let trailing = Float.round (float_of_int st3.closing *. grow 9) in
+  check (Printf.sprintf "regain 1: the Mar 26 statement charges only trailing interest on the Feb 23 balance (Feb 24 - Mar 4, %.0f cents); the Mar 1 purchase is interest-free" trailing)
+    (float_of_int st4.interest = trailing && b1.in_grace);
+  check "regain 2: the Mar 1 purchase builds interest too, and the grace period isn't back yet (1 of 2)"
+    ((List.hd b2.statements).interest > st4.interest && not b2.in_grace && b2.paid_in_a_row = 1);
+  check "regain 2: once the Mar 26 statement is paid in full too, back in grace"
+    (let g2 = ok (Terms.make ~grace:(Grace_period 2) ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+     let s = fst (ok (pay g2 ~at:noon b2 (List.hd b2.statements).closing)) in
+     let s = days g2 s (days_between (date 2026 3 27) (date 2026 4 21)) in s.in_grace && s.paid_in_a_row = 2);
 
   section "charge-off";
   let t = terms 100000 24. in

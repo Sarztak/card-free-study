@@ -102,3 +102,22 @@ Not consumer law: bank regulator policy, the [Uniform Retail Credit Classificati
 **Not modelled, on purpose:**
 - **Re-aging** (the bank marks an overdue account current after at least three on-time minimums; at most once in 12 months, twice in five years, account at least 9 months old): the same policy limits it, but whether to offer it is the bank's choice. It belongs with hardship programs (level 4).
 - **Freezing or closing the card earlier:** real agreements make one missed minimum a default and let the bank close or suspend the card "at any time for any reason ... without prior notice" (Citibank: The Home Depot and My Best Buy agreements). There is no fixed number of misses, so no rule here; at most a later "the bank closes the card" event.
+
+## Level 2: grace period (decided 6 Dec)
+**Law** ([12 CFR 1026.54](https://www.consumerfinance.gov/rules-policy/regulations/1026/54/) and its commentary): no card has to offer a grace period. If one does: the statement goes out at least 21 days before it ends (1026.5(b)(2)(ii)(A)(2)); when it is lost, no interest for days in billing cycles before the most recent one (54(a)(1)(i)), and none on any part of the statement repaid by the due date (54(a)(1)(ii)); the official example charges interest only on the part left unpaid, and on new purchases from their date (comment 54(a)(1)-6).
+
+**How the engine runs it** (worked out together; the law describes the result, this is how it is reached day by day):
+- **In grace**, purchases build up no interest during their period.
+- **From a statement's close to its deadline**, nobody knows yet whether it will be paid in full, so the interest that depends on it is worked out daily and **held**: on that statement (if it was in grace) and on anything added since the close.
+- **On the deadline** (the due date, or the next business day; after the day's payments): paid in full, the held interest is dropped; not, it is kept, the statement's part recalculated on what was left unpaid, and the grace period is lost. Kept interest joins the interest building up and is charged on the next statement, as all interest is.
+- **Out of grace**, interest builds up from the day of each purchase (level 1); paying a statement in full still leaves trailing interest from its close until the payment.
+
+| Setting | Default | Range | Source |
+|---|---|---|---|
+| Grace period | On, back after **1** statement paid in full | None, 1 or 2 | Discover: purchases interest-free when the previous statement was paid in full (1); Citi Best Buy: same wording (1); Capital One Walmart and Citi Home Depot: 2 in a row. Default 1: the general-purpose card's rule, and how comment 54(a)(1)-1.i.A describes eligibility |
+| Starting point | A new card at $0 starts in grace; one that starts with a balance starts out of grace | | That balance wasn't paid off on any statement |
+
+**Our choices:**
+- Payments count toward the statement first, then toward what was added since (comment 54(a)(1)-5 gives this as compliant).
+- Fees added after a close are treated like purchases (held with them).
+- **Limit of this build:** with a grace period, each due date's deadline must come on or before the next statement day (checked 2024-2035), so each statement is settled before the next one closes. Real cards' due dates always come before the next statement; with 26-28 days before the due date, a weekend in February can break it, and those terms are refused with a grace period (allowed without one).
