@@ -15,7 +15,7 @@
    on the opening day and each anniversary. Fees are added to the balance and cleared first by payments.
    Level 1, step 4: the penalty rate. When a minimum is more than 60 days past its due date, notice is given and the
    penalty rate starts 45 days later. It returns to normal from the next statement period after six consecutive on-time
-   minimums, or 45 days after a six-monthly review that finds no minimum more than 60 days late since the last one.
+   minimums, or (by default from the next statement period) after a six-monthly review that finds no minimum more than 60 days late since the last one.
    Charge-off is the next step (README.md).
    Files: calendar.ml -> card.ml (what exists) -> rules.ml (how things happen) -> invariants.ml (what must always hold).
    Default values live in the makers (optional arguments) and are explained in DEFAULTS.md.
@@ -72,7 +72,7 @@ let safe_harbor_repeat = 4100
    its due date, after 45 days' notice (1026.9(g)); it must come back down after six consecutive on-time minimums, counted
    from the first one due after the increase (1026.55(b)(4)(ii)). If one of the six is missed the law no longer requires
    it. The issuer must also review the increase at least every six months (1026.59) and lower it "as appropriate" within
-   45 days; the outcome of a review is the issuer's judgment, so the engine assumes one rule (DEFAULTS.md): a review lowers
+   45 days (when, within the 45 days, is a setting: review_return); the outcome of a review is the issuer's judgment, so the engine assumes one rule (DEFAULTS.md): a review lowers
    the rate if no minimum went more than 60 days late since the last review. *)
 
 (* The card's rate stage: always exactly one.
@@ -83,6 +83,13 @@ let safe_harbor_repeat = 4100
             clean           no minimum more than 60 days late since the last review
             lower_on        the day the rate goes back to normal, once decided *)
 type penalty = { since : date; on_time : int; streak_alive : bool; next_review : date; clean : bool; lower_on : date option }
+(* When the rate comes back down after a clean review (1026.59(b)(2): no later than 45 days after the review). The law
+   sets only the latest day; the day itself is the issuer's choice. Default: from the next statement period, so one
+   statement period has one rate (DEFAULTS.md). *)
+type review_return =
+  | Next_statement_period
+  | Days_after_review of int                                 (* 0-45 *)
+
 type rate_stage =
   | Normal
   | Notice_given of date                                     (* the penalty rate starts on this day *)
@@ -118,6 +125,7 @@ type terms_problem =
   | Late_fee_above_safe_harbor          (* 12 CFR 1026.52(b)(1)(ii) *)
   | Annual_fee_above_quarter_of_limit   (* 12 CFR 1026.52(a) *)
   | Penalty_rate_below_rate             (* a penalty rate lower than the normal rate isn't a penalty *)
+  | Review_return_outside_0_to_45_days  (* 12 CFR 1026.59(b)(2) *)
   | Minimum_percent_outside_0_to_100
 
 (* The card's terms: fixed when the card is opened.
@@ -129,21 +137,21 @@ module Terms : sig
   type t = private { limit : money; rate : percent; day_basis : day_basis; compounding : compounding;
                      due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
                      minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
-                     penalty_rate : percent option }
+                     penalty_rate : percent option; review_return : review_return }
   val make : ?day_basis:day_basis -> ?compounding:compounding -> ?statement_rule:statement_rule -> ?minimum_interest:money ->
     ?credit_cap:money option -> ?minimum:minimum_rule -> ?cutoff:clock -> ?late_fee_first:money -> ?late_fee_repeat:money ->
-    ?annual_fee:money -> ?penalty_rate:percent option -> limit:money -> rate:percent ->
+    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> limit:money -> rate:percent ->
     due_day:day_of_month -> unit ->
     (t, terms_problem list) result
 end = struct
   type t = { limit : money; rate : percent; day_basis : day_basis; compounding : compounding;
              due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
              minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
-             penalty_rate : percent option }
+             penalty_rate : percent option; review_return : review_return }
   let make ?(day_basis = Days_360) ?(compounding = Compounded_daily) ?(statement_rule = Days_before_due 25)
       ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ?(cutoff = five_pm)
       ?(late_fee_first = safe_harbor_first) ?(late_fee_repeat = safe_harbor_repeat) ?(annual_fee = 0)
-      ?penalty_rate ~limit ~rate ~due_day () =
+      ?penalty_rate ?(review_return = Next_statement_period) ~limit ~rate ~due_day () =
     (* default: 29.99 % (Bankrate: penalty rates are often "a whopping 29.99 percent"); none when the card's own rate is
        already that high *)
     let penalty_rate = match penalty_rate with Some p -> p | None -> if rate < 29.99 then Some 29.99 else None in
@@ -162,9 +170,10 @@ end = struct
              @ (if late_fee_first < 0 || late_fee_repeat < 0 || annual_fee < 0 then [ Fee_below_zero ] else [])
              @ (if late_fee_first > safe_harbor_first || late_fee_repeat > safe_harbor_repeat then [ Late_fee_above_safe_harbor ] else [])
              @ (if 4 * annual_fee > limit then [ Annual_fee_above_quarter_of_limit ] else [])
-             @ (match penalty_rate with Some p when p < rate -> [ Penalty_rate_below_rate ] | _ -> []) in
+             @ (match penalty_rate with Some p when p < rate -> [ Penalty_rate_below_rate ] | _ -> [])
+             @ (match review_return with Days_after_review n when n < 0 || n > 45 -> [ Review_return_outside_0_to_45_days ] | _ -> []) in
     if ps = [] then Ok { limit; rate; day_basis; compounding; due_day; statement_rule; minimum_interest; credit_cap; minimum; cutoff;
-                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate } else Error ps
+                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate; review_return } else Error ps
 end
 type terms = Terms.t
 

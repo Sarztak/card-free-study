@@ -188,7 +188,8 @@ let update_stage (t : terms) (s : state) ~(ended : date) =
       let p = if over_60 then { p with clean = false } else p in
       let p = if Date.compare p.next_review today = 0 then
           { p with next_review = add_months p.next_review 6; clean = true;
-                   lower_on = (if p.clean then earliest p.lower_on (add_days today 45) else p.lower_on) }
+                   lower_on = (if p.clean then earliest p.lower_on (match t.Terms.review_return with
+                     | Next_statement_period -> Date.next s.State.next_close | Days_after_review n -> add_days today n) else p.lower_on) }
         else p in
       (match p.lower_on with Some d when Date.compare d today <= 0 -> Normal | _ -> Penalty p)
     | st -> st in
