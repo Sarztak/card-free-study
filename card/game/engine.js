@@ -48,7 +48,7 @@
   const makeClock = (hour, minute) => { const m = hour * 60 + minute;
     return Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? { minutes: m } : { problems: ['time_outside_the_day'] }; };
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate }) {
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next' }) {
     // Penalty rate (card.ml): default 29.99%, none when the card's rate is already that high; null = no penalty rate.
     if (penaltyRate === undefined) penaltyRate = rate < 29.99 ? 29.99 : null;
     const problems = [];
@@ -69,7 +69,9 @@
     if (lateFeeFirst > SAFE_HARBOR_FIRST || lateFeeRepeat > SAFE_HARBOR_REPEAT) problems.push({ kind: 'late_fee_above_safe_harbor' });
     if (4 * annualFee > limit) problems.push({ kind: 'annual_fee_above_quarter_of_limit' });
     if (penaltyRate !== null && penaltyRate < rate) problems.push({ kind: 'penalty_rate_below_rate' });
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate } };
+    // When the rate comes down after a clean review (card.ml): 'next' = from the next statement period, or 0-45 days after.
+    if (reviewReturn !== 'next' && !(Number.isInteger(reviewReturn) && reviewReturn >= 0 && reviewReturn <= 45)) problems.push({ kind: 'review_return_outside_0_to_45_days' });
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -198,7 +200,7 @@
         else p.onTime += 1;
       }
       if (over60) p.clean = false;
-      if (p.nextReview === today) { if (p.clean) p.lowerOn = earliest(p.lowerOn, today + 45); p.nextReview = addMonths(p.nextReview, 6); p.clean = true; }
+      if (p.nextReview === today) { if (p.clean) p.lowerOn = earliest(p.lowerOn, t.reviewReturn === 'next' ? s.nextClose + 1 : today + t.reviewReturn); p.nextReview = addMonths(p.nextReview, 6); p.clean = true; }
       stage = p.lowerOn !== null && p.lowerOn <= today ? { kind: 'normal' } : p;
     }
     return state(t, { ...s, stage });

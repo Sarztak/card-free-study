@@ -260,6 +260,22 @@ let () =
   check "Nov 26: back to normal at 24%" (cured.stage = Normal && abs_float (daily_rate t cured -. 0.24 /. 360.) < 1e-12);
   let four = upto (date 2026 9 25) start in
   check "after four (Jun-Sep): still penalty, 4 on time" (match four.stage with Penalty p -> p.on_time = 4 && p.streak_alive | _ -> false);
+  let t45 = ok (Terms.make ~review_return:(Days_after_review 45) ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+  check "review return 46 days refused (1026.59(b)(2))" (Terms.make ~review_return:(Days_after_review 46) ~limit:1 ~rate:24. ~due_day:(day 20) () = Error [ Review_return_outside_0_to_45_days ]);
+  check "review return -1 days refused" (Terms.make ~review_return:(Days_after_review (-1)) ~limit:1 ~rate:24. ~due_day:(day 20) () = Error [ Review_return_outside_0_to_45_days ]);
+  check "review return 0 and 45 days allowed" (Result.is_ok (Terms.make ~review_return:(Days_after_review 0) ~limit:1 ~rate:24. ~due_day:(day 20) ())
+    && Result.is_ok (Terms.make ~review_return:(Days_after_review 45) ~limit:1 ~rate:24. ~due_day:(day 20) ()));
+  check "default review return: the next statement period" (t.review_return = Next_statement_period);
+  let late10d = play ~late:[ ("2026-08-20", 10) ] t start (days_between start.today (date 2026 12 7)) in
+  check "default: the clean Dec 6 review sets the return for Dec 27, the day after the next statement (Dec 26)"
+    (match late10d.stage with Penalty p -> p.lower_on = Some (date 2026 12 27) | _ -> false);
+  check "default: penalty on Dec 26, normal on Dec 27"
+    ((match (days t late10d (days_between (date 2026 12 7) (date 2026 12 26))).stage with Penalty _ -> true | _ -> false)
+     && (days t late10d (days_between (date 2026 12 7) (date 2026 12 27))).stage = Normal);
+  let late10_0 = play ~late:[ ("2026-08-20", 10) ] (ok (Terms.make ~review_return:(Days_after_review 0) ~limit:100000 ~rate:24. ~due_day:(day 20) ())) start (days_between start.today (date 2026 12 7)) in
+  check "0 days: normal on the review day itself (Dec 6)" (late10_0.stage = Normal);
+  (* the rest of the review tests use 45 days *)
+  let t = t45 in
   let late10 = play ~late:[ ("2026-08-20", 10) ] t start (days_between start.today (date 2027 1 21)) in
   check "Aug 20 paid 10 days late: the six-payment path closes" (match (play ~late:[ ("2026-08-20", 10) ] t start (days_between start.today (date 2026 9 1))).stage with
     | Penalty p -> not p.streak_alive | _ -> false);

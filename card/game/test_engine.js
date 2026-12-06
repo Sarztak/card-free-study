@@ -20,6 +20,22 @@ check('annual fee above 25% of the limit refused', E.makeTerms({ limit: 100000, 
 check('negative fee refused', E.makeTerms({ limit: 100000, rate: 1, dueDay: 20, annualFee: -1 }).problems[0].kind === 'fee_below_zero');
 check('penalty rate below the rate refused', E.makeTerms({ limit: 1, rate: 24, dueDay: 20, penaltyRate: 20 }).problems[0].kind === 'penalty_rate_below_rate');
 check('default penalty 29.99, none when the rate is higher', E.makeTerms({ limit: 1, rate: 24, dueDay: 20 }).terms.penaltyRate === 29.99 && E.makeTerms({ limit: 1, rate: 31, dueDay: 20 }).terms.penaltyRate === null);
+check('review return 46 days refused', E.makeTerms({ limit: 1, rate: 24, dueDay: 20, reviewReturn: 46 }).problems[0].kind === 'review_return_outside_0_to_45_days');
+check('review return 0 and 45 allowed, default next period', !!E.makeTerms({ limit: 1, rate: 24, dueDay: 20, reviewReturn: 0 }).terms && !!E.makeTerms({ limit: 1, rate: 24, dueDay: 20, reviewReturn: 45 }).terms && E.makeTerms({ limit: 1, rate: 24, dueDay: 20 }).terms.reviewReturn === 'next');
+// review path: Aug 20 paid 10 days late (six-in-a-row closes), the Dec 6 review is clean -> normal from Dec 27 (next period) or Jan 20 (45 days)
+for (const [rr, back] of [['next', '2026-12-27'], [45, '2027-01-20']]) {
+  const tt = E.makeTerms({ limit: 100000, rate: 24, dueDay: 20, reviewReturn: rr }).terms;
+  let s2 = E.borrow(tt, E.openCard(tt, E.dayNum(2026, 1, 1), 0).state, 50000).state;
+  while (s2.today < E.dayNum(2026, 6, 6)) s2 = E.endOfDay(tt, s2).state;
+  s2 = E.pay(tt, s2, s2.dues.reduce((a, d) => a + d.left, 0), E.NOON).state;
+  let normalOn = null;
+  while (s2.today < E.dayNum(2027, 2, 1)) {
+    for (const d of s2.dues) if (d.deadline + (E.iso(d.dueOn) === '2026-08-20' ? 10 : 0) === s2.today) s2 = E.pay(tt, s2, d.left, E.NOON).state;
+    s2 = E.endOfDay(tt, s2).state;
+    if (normalOn === null && s2.stage.kind === 'normal') normalOn = E.iso(s2.today);
+  }
+  check(`clean review, return ${rr}: normal from ${back}`, normalOn === back);
+}
 // same story as the model's test: never pay until Jun 6, 2026, then pay each amount due on its deadline -> back to normal on Nov 26
 {
   const tt = E.makeTerms({ limit: 100000, rate: 24, dueDay: 20 }).terms;
