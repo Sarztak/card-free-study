@@ -428,13 +428,21 @@ function heldNote(s) {
 }
 function graceLine(s) {
   const t = G.terms, w = s.window; if (!t.grace) return '';
-  const st = s.statements[0], more = w ? Math.max(0, w.statement - w.paid) : 0;
-  const pay = w ? (more > 0 ? `pay <b>${money(more)}</b> more by <b>${shortY(w.deadline)}</b>` : `already paid in full (settled ${shortY(w.deadline)})`) : '';
+  const st = s.statements[0];
   let text;
-  if (w && w.holdsStatement) text = `In grace: ${pay} and the ${short(st.closedOn)} statement's purchases, and those since, are charged no interest. Otherwise interest is charged on what is left unpaid, from ${short(st.closedOn + 1)}.`;
-  else if (w && w.holdsNew) text = `No grace period now: interest on the ${short(st.closedOn)} statement is charged until it is paid. ${w.statement > 0 ? pay[0].toUpperCase() + pay.slice(1) : 'Nothing to pay'} to get it back: purchases since ${short(st.closedOn + 1)} then interest-free.`;
-  else if (w) text = `No grace period now. ${w.statement > 0 ? pay[0].toUpperCase() + pay.slice(1) : 'Nothing to pay'}: statement ${s.paidInARow + 1} of 2 paid in full in a row; it comes back after 2.`;
-  else if (s.inGrace) text = `In grace: purchases this period build up no interest. Paying the ${short(s.nextClose)} statement in full by its due date keeps it that way.`;
+  if (w) {
+    const more = Math.max(0, w.statement - w.paid), paid = more === 0, name = `the ${short(st.closedOn)} statement`, since = short(st.closedOn + 1);
+    const by = `<b>${money(more)}</b> more by <b>${shortY(w.deadline)}</b>`;
+    if (w.holdsStatement) text = paid
+      ? `In grace: ${name} is paid in full, so its purchases and those since ${since} are charged no interest (settled on its due date, ${shortY(w.deadline)}).`
+      : `In grace: pay ${by} and ${name}'s purchases, and those since ${since}, are charged no interest. Otherwise interest is charged on what is left unpaid, from ${since}.`;
+    else if (w.holdsNew) text = paid
+      ? `${name[0].toUpperCase() + name.slice(1)} is paid in full: the grace period comes back on its due date, ${shortY(w.deadline)}. Purchases since ${since} are then charged no interest. Interest on the statement itself, from ${since} until you paid it, is still charged on the next statement.`
+      : `No grace period now: interest on ${name} builds up until it is paid. Pay ${by} to get the grace period back: purchases since ${since} are then charged no interest.`;
+    else text = paid
+      ? `No grace period now. ${name[0].toUpperCase() + name.slice(1)} is paid in full: ${s.paidInARow + 1} of 2 in a row (counted on ${shortY(w.deadline)}); the grace period comes back after 2.`
+      : `No grace period now. Pay ${by}: that would be ${s.paidInARow + 1} of 2 statements in a row paid in full; the grace period comes back after 2.`;
+  } else if (s.inGrace) text = `In grace: purchases this period build up no interest. Paying the ${short(s.nextClose)} statement in full by its due date keeps it that way.`;
   else text = `No grace period now: interest builds up from the day of each purchase. Paying ${t.grace === 1 ? 'a statement' : '2 statements in a row'} in full by the due date brings it back.`;
   return `<div class="period"><span>${text}</span></div>`;
 }
