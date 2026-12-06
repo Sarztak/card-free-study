@@ -24,7 +24,7 @@ let says = function
   | Late_fee_only_after_a_missed_deadline -> "A late fee is charged only the day after a statement's deadline."
   | Statements_follow_on -> "The first statement opens with the starting balance; each next one opens with the last one's closing, the day after it closed."
   | Interest_only_on_statement_days -> "Interest rows appear only on statement days."
-  | Past_due_within_last_minimum -> "A statement's past due is never more than the minimum before it, less the payments made after that statement closed."
+  | Past_due_within_last_minimum -> "A statement's past due is never more than the minimum before it (plus any earlier minimum not yet late then), less the payments made after that statement closed."
 
 let check (t : terms) ~(start : state) ~(rows : row list) ~(final : state) =
   let sum ?(inside = fun _ -> true) w = List.fold_left (fun a (r : row) -> if r.what = w && inside r.on_ then a + r.amount else a) 0 rows in
@@ -45,11 +45,15 @@ let check (t : terms) ~(start : state) ~(rows : row list) ~(final : state) =
     | Some st -> if r.amount > safe_harbor_repeat || r.amount > st.minimum then fail Late_fee_within_caps) rows;
   let rec follow = function (a : statement) :: ((b : statement) :: _ as tl) -> b.opening = a.closing && Date.compare b.from_ (Date.next a.closed_on) = 0 && follow tl | _ -> true in
   if not (follow sts) || (match sts with f :: _ -> f.opening <> start.balance | [] -> false) then fail Statements_follow_on;
-  let rec carried = function
+  (* An earlier statement whose deadline falls after [a] closed was not yet late on [a], so it is not in [a]'s minimum;
+     its own new part can still become past due by [b] (a due date later than the next statement: long gaps, short months). *)
+  let rec carried before = function
     | (a : statement) :: ((b : statement) :: _ as tl) ->
       let paid_after = sum ~inside:(fun d -> Date.compare d a.closed_on > 0 && Date.compare d b.closed_on <= 0) Paid in
-      b.past_due <= max 0 (a.minimum - paid_after) && carried tl
+      let not_yet_late = List.fold_left (fun x (c : statement) ->
+          if Date.compare (next_business_day c.due) a.closed_on > 0 then x + c.minimum - c.past_due else x) 0 before in
+      b.past_due <= max 0 (a.minimum + not_yet_late - paid_after) && carried (a :: before) tl
     | _ -> true in
-  if not (carried sts) then fail Past_due_within_last_minimum;
+  if not (carried [] sts) then fail Past_due_within_last_minimum;
   List.iter (fun (r : row) -> if r.what = Interest && not (List.exists (fun (st : statement) -> Date.compare st.closed_on r.on_ = 0) sts) then fail Interest_only_on_statement_days) rows;
   List.rev !bad
