@@ -77,7 +77,7 @@ let offer_rate (t : terms) (s : state) i = match (rule t i).offer with
   | Some o when Date.compare s.State.today (add_months s.State.opened_on o.months) < 0 -> Some o.offer_rate
   | _ -> None
 let rate_of (t : terms) (s : state) i = let b = rule t i in match s.State.stage, t.Terms.penalty_rate with
-  | Penalty _, Some p when b.penalty -> Float.max b.rate p          (* a penalty never lowers a rate; it ends an offer *)
+  | Penalty _, Some p when b.penalty -> Float.max b.rate p          (* a penalty never lowers a rate; it replaces an offer while it lasts *)
   | _ -> (match offer_rate t s i with Some r -> r | None -> b.rate)
 let rate_now (t : terms) (s : state) = rate_of t s 0
 

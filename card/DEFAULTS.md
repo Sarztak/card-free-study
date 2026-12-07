@@ -177,7 +177,8 @@ An audit for one bank's practice written in as a rule found five; each is now a 
 | Offer | Per balance (A included): a rate and a number of months from the opening day | Agreements state an intro APR and its length |
 | Length | At least 6 months; the terms refuse less | Law: 12 CFR 1026.55(b)(1) |
 | Rate | The offer's rate before the end date, the balance's own rate from it; looked up by date, so interest each day uses that day's rate | 1026.55(b)(1): after the period, the rate disclosed in advance |
-| Penalty | Ends the offer: once the penalty applies to that balance, the offer does not come back | Law: 1026.55(b)(1)(ii) allows ending it at 60 days late; default |
+| Penalty | Replaces the offer while it lasts. When the penalty ends (six on-time minimums or a review), the balance returns to the rate it would have now: the offer's rate if its months are not up, its own rate if they are | Law, not a setting: 1026.55(b)(4)(ii) and comment 55(b)(4)-3.iv.B–C (return to the rate before the increase; a scheduled rise still happens on its date). Corrected 7 Dec: first written as "does not come back" |
+| Ending it any other way | Not possible: no late payment under 60 days, no other event ends it on what is owed | Law: an increase "contingent on a particular event" is not allowed under the temporary rate exception (comment 55(b)(1)-4); only 1026.55(b)(4) (more than 60 days late) can raise it early. Agreements saying one late payment ends an offer can only reach new transactions, through 1026.55(b)(3) (after the first year, 45 days' notice), which is left out (level 3) |
 | At the end | Nothing special: what is left is a carried balance at the new rate; the whole-statement grace rule decides interest as for any balance | Our reading; no extra rule |
 | Minimum | Unchanged (1 % + interest + fees, $35 floor) | Agreements: same formula during an intro period |
 

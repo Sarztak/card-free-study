@@ -530,7 +530,17 @@ let () =
   let only_min = minimums tp0 p0 (date 2026 7 1) in
   check "0% for 6 months from Jan 1 (minimums paid): A at 0% on Jun 30, 20% from Jul 1"
     (rate_of tp0 (minimums tp0 p0 (date 2026 6 30)) 0 = 0. && rate_of tp0 only_min 0 = 20.);
-  check "never paid: the penalty rate (from Jun 6) ends the offer early (55(b)(4))" (rate_of tp0 (days tp0 p0 160) 0 = 29.99);
+  check "never paid: the penalty rate (from Jun 6) replaces the offer while it lasts (55(b)(4))" (rate_of tp0 (days tp0 p0 160) 0 = 29.99);
+  (* 24 months at 0%: the penalty comes and goes inside the offer; back to 0%, not 20% (comment 55(b)(4)-3.iv.C) *)
+  let t24 = ok (Terms.make ~first_offer:{ offer_rate = 0.; months = 24 } ~limit:100000 ~rate:20. ~due_day:(day 20) ()) in
+  let q = days t24 (fst (ok (borrow t24 (ok (open_card t24 ~on_:jan1 ~balance:0)) 50000))) 160 in
+  let in_pen = (match q.stage with Penalty _ -> true | _ -> false) in
+  let q = fst (ok (pay t24 ~at:noon q q.balance)) in
+  let back = minimums t24 q (date 2027 6 1) in
+  check "penalty inside a 24-month offer: 29.99% during it" (in_pen && rate_of t24 q 0 = 29.99);
+  check "after the penalty ends (offer still running): back to 0%, not 20%"
+    ((match back.stage with Normal -> true | _ -> false) && rate_of t24 back 0 = 0.);
+  check "and 20% once the offer's 24 months are over" (rate_of t24 (minimums t24 back (date 2028 1 1)) 0 = 20.);
   check "paying only minimums during the offer: no interest charged on any statement through Jun"
     (List.for_all (fun (st : statement) -> st.interest = 0) only_min.statements);
   check "the leftover builds interest from Jul 1 (the card is out of grace after not paying in full)"
