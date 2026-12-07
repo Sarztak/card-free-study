@@ -329,7 +329,7 @@ function endDays(n, untilStatement) {
   }
   const made = G.state.statements.length - firstStatements, charged = G.state.interestSoFar - before;
   if (G.state.chargedOff !== null) { note = { text: 'The card was charged off. Game over.', err: true }; return; }
-  if (stopped) { note = { text: `Stopped on ${shortY(G.state.today)}: ${stopped}`, err: true }; return; }
+  if (stopped) { note = { text: `${stopped} (${shortY(G.state.today)}. Time paused here so you don't skip past it; press again to go on.)`, err: true }; return; }
   note = { text: made ? `${made === 1 ? 'A statement closed' : made + ' statements closed'}. Interest charged: ${money(charged)}.` : 'Days passed. Interest builds up and is charged on the statement.', err: false };
 }
 
