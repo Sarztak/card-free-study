@@ -157,6 +157,15 @@ A balance may charge a fee on each transaction into it. A cash advance is not a 
 | Minimum | Inside the 1 % (part of the new balance), not added on top like late fees | Chase's formula adds only interest and late fees |
 | Grace | Stays a free setting on every balance: the law neither requires nor forbids it, so a fee balance with grace is allowed (no real card offers it) | 1026.54; decided 7 Dec |
 
-**Presets:** the game can fill a balance in as a real kind ("Set B up as a cash advance": Chase's 28.49 %, no grace, $10 or 5 %); the engine itself stays general.
+**Presets (kinds):** the game can fill a balance in as a real kind; the engine itself stays general, and every value can be changed after.
 
-**Later steps:** balance transfers (a one-off balance made by a transfer, with its fee), offers (level 4).
+| Kind | Rate | Grace | Fee | Source |
+|---|---|---|---|---|
+| Cash advance | 28.49 % | No | $10 or 5 % | Chase pricing ("Cash Advances ... Either $10 or 5%"; cash APR 28.49 %); Citi the same fee |
+| Balance transfer | Balance A's rate | No | $5 or 5 % | Chase and Citi: "Either $5 or 5% of the amount of each transfer, whichever is greater"; Chase's transfer APR range is its purchase APR range; Citi adds transfers to the purchase balance; both: no grace period on transfers |
+
+A transfer without an offer is a balance like any other (no new rules). A transfer with an offer (0 % for a period, then a rate) is a one-off balance: level 4.
+
+**Equal rates and the minimum (confirmed 7 Dec):** when the lowest rate is shared, the part of a payment that meets the minimum is split in proportion too, the same rule as for the excess. The law leaves the minimum to the issuer (comment 53-1).
+
+**Later:** offers and one-off balances (level 4).
