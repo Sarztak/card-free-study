@@ -15,13 +15,17 @@ let run ?(balance = 12345) label t script =
   Printf.printf "== %s\n" label;
   ignore (List.fold_left (fun s acts ->
     let s', rows, refused, st = run_day t s acts in
-    List.iter (fun r -> Printf.printf "%s  %-9s %10s  balance %10s\n" (Date.to_string r.on_) (name r.what) (money r.amount) (money r.balance_after)) rows;
+    let multi = List.length t.Terms.balances > 1 in
+    List.iter (fun r -> Printf.printf "%s  %-9s %10s  balance %10s%s\n" (Date.to_string r.on_) (name r.what) (money r.amount) (money r.balance_after)
+      (match r.part with Some i when multi -> " in " ^ (List.nth t.Terms.balances i).name | _ -> "")) rows;
     List.iter (fun (_, why) -> Printf.printf "%s  refused   %s\n" (Date.to_string s.today) (match why with
       | Amount_not_above_zero -> "amount not above zero" | Over_available m -> "over available " ^ money m
-      | Over_credit_cap m -> "over credit cap " ^ money m | Charged_off -> "charged off")) refused;
+      | Over_credit_cap m -> "over credit cap " ^ money m | Charged_off -> "charged off" | No_such_balance -> "no such balance")) refused;
     Option.iter (fun x -> Printf.printf "statement %s..%s  opening %s  purchases %s  payments %s  interest %s  late fees %s  annual fee %s  closing %s  due %s  past due %s  minimum %s\n"
       (Date.to_string x.from_) (Date.to_string x.closed_on) (money x.opening) (money x.purchases) (money x.payments)
       (money x.interest) (money x.late_fees) (money x.annual_fees) (money x.closing) (Date.to_string x.due) (money x.past_due) (money x.minimum)) st;
+    if multi then Option.iter (fun (x : statement) -> List.iteri (fun i (p : statement_part) -> Printf.printf "  %s: purchases %s  interest %s  closing %s\n"
+      (List.nth t.Terms.balances i).name (money p.part_purchases) (money p.part_interest) (money p.part_closing)) x.parts) st;
     if s'.stage <> s.stage then Printf.printf "%s  rate stage %s\n" (Date.to_string s'.today) (match s'.stage with
       | Normal -> "normal" | Notice_given d -> "notice, penalty from " ^ Date.to_string d
       | Penalty p -> Printf.sprintf "penalty since %s, on time %d%s, next review %s, %s%s" (Date.to_string p.since) p.on_time
@@ -52,6 +56,15 @@ let () =
   run ~balance:0 "grace period (back after 1)" (ok (Terms.make ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) grace_script;
   run ~balance:0 "grace period (back after 2)" (ok (Terms.make ~grace:(Grace_period 2) ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) grace_script;
   run ~balance:0 "no grace period" (ok (Terms.make ~grace:No_grace_period ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) grace_script
+
+(* Two balances: A 18% and B 28% (B without a grace period, cap $500); purchases into both; payments under, at and above
+   the minimum; equal-rate split checked in the tests. *)
+let two_script = [ [ Borrow 40000; Borrow_in (1, 20000) ] ] @ empty 9 @ [ [ Borrow_in (1, 40000) ] ] @ empty 20 @ [ [ Pay (2000, noon) ] ]
+                 @ empty 10 @ [ [ Pay (15000, noon); Borrow 10000 ] ] @ empty 30 @ [ [ Pay (60000, noon) ] ] @ empty 40 @ [ [ Pay (100000, noon) ] ] @ empty 30
+let () =
+  List.iter (fun (label, grace) ->
+    run ~balance:0 label (ok (Terms.make ~grace ~annual_fee:5000 ~more_balances:[ { name = "B"; rate = 28.; grace = false; cap = Some 50000 } ] ~limit:100000 ~rate:18. ~due_day:(day 20) ())) two_script)
+    [ ("two balances, grace period", Grace_period 1); ("two balances, no grace period", No_grace_period) ]
 
 (* Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays). *)
 let () =

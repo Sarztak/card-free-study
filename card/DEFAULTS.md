@@ -121,3 +121,25 @@ Not consumer law: bank regulator policy, the [Uniform Retail Credit Classificati
 - Payments count toward the statement first, then toward what was added since (comment 54(a)(1)-5 gives this as compliant).
 - Fees added after a close are treated like purchases (held with them).
 - **Limit of this build:** with a grace period, each due date's deadline must come on or before the next statement day (checked 2024-2035), so each statement is settled before the next one closes. Real cards' due dates always come before the next statement; with 26-28 days before the due date, a weekend in February can break it, and those terms are refused with a grace period (allowed without one).
+
+## Level 3, step 1: two balances (decided 6 Dec)
+A card can carry several balances, each with its own rate; they share one limit, one statement, one due date and one minimum. A balance's "type" (purchases, cash advance, transfer) is only a set of rules on it and the uses that go into it, so the engine works with balances in general. Built with two; the code takes any number.
+
+| Rule | What the engine does | Source |
+|---|---|---|
+| Limit | One limit on the total; a balance may have a cap inside it (default none) | Citi: "Part of this credit limit may be available for Cash Advances" |
+| Which balance a transaction goes into | Decided by how the card is used (each use goes to one balance), not chosen by the person | Agreements route by transaction type |
+| Interest | Per balance, at its rate, charged to it as its own row | 12 CFR 1026.7(b)(4), (b)(6): interest and rates shown by balance |
+| Minimum | One, on the total: percent of the whole new balance plus all interest and fees | Chase: "1% of the new balance ... PLUS ... any periodic interest charges and late fees" |
+| Payment up to what is still due of the minimum | Lowest rate first | Issuer's choice (comment 53-1); Chase, Citi, Capital One |
+| Payment above it | Highest rate first | Law: 12 CFR 1026.53(a) |
+| Which balances and rates count | As on the day the payment is credited | Issuer's choice between this and the statement (comment 53-2); Citi and Discover word it this way; default chosen 6 Dec |
+| Equal rates | Split in proportion to what each owes; whole cents, a leftover cent to the first listed | Issuer's choice (comment 53-4); no agreement says; our default |
+| "The minimum part" over several payments | What is left of this period's minimum: $20 then $115 lands the same as $135 at once | Our choice |
+| More than everything owed | A credit on the card, used by the next transaction of any kind | Our choice |
+| Inside a balance | Fees, then interest, then borrowed (as before) | Our assumption |
+| Card fees (late, annual) and the minimum interest top-up | Into the lowest-rate balance today; equal rates, the first listed | Our choice (the cheapest place; agreements put them with purchases) |
+| Grace period | Per balance: gets it or not (Chase: cash advances and transfers don't). One status for the card; paid in full = the whole statement. Not paid in full: each grace balance keeps interest on its own unpaid part, from the statement date | 1026.54; Chase agreement |
+| Penalty rate (60 days late) | On every balance; a balance whose own rate is higher keeps it | Chase: "will apply to all existing balances on your account and new transactions" |
+
+**Later steps:** the rate increase on new transactions only (the old part kept as a protected balance, 1026.55(b)(3), (c)), cash advance and transfer fees, one-off balances (transfers, offers).

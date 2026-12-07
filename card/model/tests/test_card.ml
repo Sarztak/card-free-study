@@ -104,7 +104,8 @@ let () =
   section "makers of statement, state and row";
   let mk ?(from_ = jan1) ?(closed_on = date 2026 1 26) ?(opening = 0) ?(purchases = 50000) ?(payments = 0) ?(interest = 874)
       ?(closing = 50874) ?(due = date 2026 2 20) ?(past_due = 0) ?(minimum = 3500) ?(late_fees = 0) ?(annual_fees = 0) () =
-    Statement.make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~late_fees ~annual_fees ~closing ~due ~past_due ~minimum in
+    Statement.make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~late_fees ~annual_fees ~closing ~due ~past_due ~minimum
+      ~parts:[ { part_purchases = purchases; part_interest = interest; part_closing = max 0 closing } ] in
   check "statement: minimum above the closing balance refused" (mk ~minimum:50875 () = Error [ Minimum_outside_0_to_closing ]);
   check "statement: past due above the minimum refused" (mk ~past_due:3600 () = Error [ Past_due_above_minimum ]);
   check "due: amount 0 refused" (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~deadline:(date 2026 1 22) ~left:0 ~statement_minimum:3500 = Error [ Due_amount_not_above_zero ]);
@@ -118,11 +119,12 @@ let () =
   check "statement: period ending before it starts refused" (mk ~closed_on:(date 2025 12 31) ~due:(date 2026 1 21) () = Error [ Period_ends_before_it_starts ]);
   check "statement: negative interest refused" (mk ~interest:(-1) ~closing:49999 () = Error [ Amount_below_zero ]);
   let f = s0 0 in
-  check "state: unpaid interest above the balance refused" (State.update t f ~balance:100 ~unpaid_interest:101 () = Error [ Unpaid_interest_outside_balance ]);
-  check "state: unpaid interest on a credit refused" (State.update t f ~balance:(-100) ~unpaid_interest:1 () = Error [ Unpaid_interest_outside_balance ]);
-  check "state: negative built-up interest refused" (State.update t f ~accrued:(-0.5) () = Error [ Built_up_interest_below_zero ]);
+  check "state: unpaid interest above the balance refused" (match State.update t f ~balance:100 ~unpaid_interest:101 () with Error ps -> List.mem Unpaid_interest_outside_balance ps | Ok _ -> false);
+  check "state: unpaid interest on a credit refused" (match State.update t f ~balance:(-100) ~unpaid_interest:1 () with Error ps -> List.mem Unpaid_interest_outside_balance ps | Ok _ -> false);
+  check "state: balances that don't add up to the card refused (level 3)" (State.update t f ~balance:100 () = Error [ Balances_do_not_match_the_card ]);
+  check "state: negative built-up interest refused" (match State.update t f ~accrued:(-0.5) () with Error ps -> List.mem Built_up_interest_below_zero ps | Ok _ -> false);
   check "state: next statement in the past refused" (State.update t f ~today:(date 2026 2 1) () = Error [ Next_statement_not_ahead ]);
-  check "row: amount 0 refused" (Row.make ~on_:jan1 ~what:Paid ~amount:0 ~balance_after:0 = Error [ Row_amount_not_above_zero ]);
+  check "row: amount 0 refused" (Row.make ~on_:jan1 ~what:Paid ~amount:0 ~balance_after:0 () = Error [ Row_amount_not_above_zero ]);
 
   section "minimum interest charge and credit cap";
   check "terms: negative minimum interest refused" (Terms.make ~minimum_interest:(-1) ~limit:1 ~rate:1. ~due_day:(day 20) () = Error [ Minimum_interest_below_zero ]);
@@ -389,6 +391,80 @@ let () =
      let s = fst (ok (pay g2 ~at:noon b2 (List.hd b2.statements).closing)) in
      let s = days g2 s (days_between (date 2026 3 27) (date 2026 4 21)) in s.in_grace && s.paid_in_a_row = 2);
 
+  section "two balances (level 3)";
+  let two ?(grace = No_grace_period) ?(b_grace = true) ?cap ?penalty_rate ra rb =
+    ok (Terms.make ~grace ?penalty_rate ~more_balances:[ { name = "B"; rate = rb; grace = b_grace; cap } ] ~limit:200000 ~rate:ra ~due_day:(day 20) ()) in
+  check "a negative cap refused" (match Terms.make ~more_balances:[ { name = "B"; rate = 1.; grace = true; cap = Some (-1) } ] ~limit:1 ~rate:1. ~due_day:(day 20) () with
+    | Error ps -> List.mem Balance_cap_below_zero ps | Ok _ -> false);
+  let t2 = two ~cap:50000 18. 28. in
+  let o = ok (open_card t2 ~on_:jan1 ~balance:0) in
+  check "two balances start at $0" (List.map (fun (p : part) -> p.amount) o.parts = [ 0; 0 ]);
+  check "B's cap: at most $500 in it" (available_in t2 o 1 = 50000 && act t2 o (Borrow_in (1, 50001)) = Error (Over_available 50000));
+  check "no balance 3" (act t2 o (Borrow_in (2, 100)) = Error No_such_balance);
+  let o = fst (ok (borrow_in t2 (fst (ok (borrow_in t2 o 0 50000))) 1 30000)) in
+  check "$500 in A, $300 in B, card balance $800, one limit: $1,200 left" (List.map (fun (p : part) -> p.amount) o.parts = [ 50000; 30000 ] && o.balance = 80000 && available t2 o = 120000);
+  let r18 = 0.18 /. 360. and r28 = 0.28 /. 360. in
+  let g r n = (1. +. r) ** float_of_int n -. 1. in
+  let jan27 = days t2 o 26 in
+  let st = List.hd jan27.statements in
+  let ia = Float.round (50000. *. g r18 26) and ib = Float.round (30000. *. g r28 26) in
+  check (Printf.sprintf "each balance's interest at its own rate: A %.0f, B %.0f cents; statement total and parts" ia ib)
+    (List.map (fun (p : statement_part) -> float_of_int p.part_interest) st.parts = [ ia; ib ] && float_of_int st.interest = ia +. ib
+     && List.map (fun (p : statement_part) -> p.part_closing) st.parts = List.map (fun (p : part) -> p.amount) jan27.parts);
+  check "one minimum on the total: 1% of $800 + interest -> under the $35 floor: $35" (st.minimum = 3500);
+  let pay_on s a = fst (ok (pay t2 ~at:noon s a)) in
+  let amounts (s : state) = List.map (fun (p : part) -> p.amount) s.parts in
+  let a0 = amounts jan27 in
+  let p20 = pay_on jan27 2000 in
+  check "$20 (under the minimum): all to A, the lowest rate" (amounts p20 = [ List.nth a0 0 - 2000; List.nth a0 1 ]);
+  let p135 = pay_on jan27 13500 in
+  check "$135: the $35 minimum to A, the $100 above it to B, the highest rate (12 CFR 1026.53)"
+    (amounts p135 = [ List.nth a0 0 - 3500; List.nth a0 1 - 10000 ]);
+  let split2 = pay_on (pay_on jan27 2000) 11500 in
+  check "the same $135 paid as $20 then $115: the same split (the minimum is what is left of it this period)" (amounts split2 = amounts p135);
+  let big = pay_on jan27 (List.nth a0 1 + 10000) in
+  check "more above the minimum than B owes: B cleared, the rest to A" (amounts big = [ List.nth a0 0 - 10000 + 3500 - 3500; 0 ] || amounts big = [ List.nth a0 0 - 10000; 0 ]);
+  let over = pay_on jan27 (jan27.balance + 5000) in
+  check "paying $50 more than everything: both $0, a $50 credit on the card" (amounts over = [ 0; 0 ] && over.balance = -5000);
+  let used = fst (ok (borrow_in t2 over 1 8000)) in
+  check "the credit is used by the next transaction, whatever its balance: $30 into B" (amounts used = [ 0; 3000 ] && used.balance = 3000);
+  (* equal rates: in proportion *)
+  let te = two 20. 20. in
+  let e = fst (ok (borrow_in te (fst (ok (borrow_in te (ok (open_card te ~on_:jan1 ~balance:0)) 0 20000))) 1 10000)) in
+  check "equal rates, $30.01 (no minimum yet: all above it): in proportion 2:1, $20.01 and $10.00 (the leftover cent to A)"
+    (List.map (fun (p : part) -> p.amount) (fst (ok (pay te ~at:noon e 3001))).parts = [ 20000 - 2001; 10000 - 1000 ]);
+  check "equal rates, one at $0: all to the other" (let e1 = fst (ok (borrow_in te (ok (open_card te ~on_:jan1 ~balance:0)) 1 10000)) in
+    List.map (fun (p : part) -> p.amount) (fst (ok (pay te ~at:noon e1 4000))).parts = [ 0; 6000 ]);
+  (* fees: into the lowest-rate balance *)
+  let unpaid = days t2 o 52 in
+  check "late fee (Feb 21) into A, the lowest rate" ((List.nth unpaid.parts 0).unpaid_fees = 3000 && (List.nth unpaid.parts 1).unpaid_fees = 0);
+  let t3 = two 28. 18. in
+  let o3 = fst (ok (borrow_in t3 (ok (open_card t3 ~on_:jan1 ~balance:0)) 0 50000)) in
+  check "B at the lower rate: the late fee goes into B" ((List.nth (days t3 o3 52).parts 1).unpaid_fees = 3000);
+  (* penalty: on every balance, unless a balance's own rate is higher *)
+  let tp = two ~penalty_rate:(Some 29.99) 18. 35. in
+  let op = fst (ok (borrow_in tp (fst (ok (borrow_in tp (ok (open_card tp ~on_:jan1 ~balance:0)) 0 50000))) 1 10000)) in
+  let pen = days tp op (days_between jan1 (date 2026 6 7)) in
+  check "penalty stage: A at 29.99%, B keeps its own 35%" ((match pen.stage with Penalty _ -> true | _ -> false) && rate_of tp pen 0 = 29.99 && rate_of tp pen 1 = 35.);
+  (* grace with two balances: A $1,000 at 20%, B $500 at 28%; $600 paid by the due date *)
+  let tg = two ~grace:(Grace_period 1) 20. 28. in
+  let og = fst (ok (borrow_in tg (fst (ok (borrow_in tg (ok (open_card tg ~on_:jan1 ~balance:0)) 0 100000))) 1 50000)) in
+  let g27 = days tg og 26 in
+  check "in grace: the Jan 26 statement charges no interest on either balance" ((List.hd g27.statements).interest = 0);
+  let paid600 = days tg (fst (ok (pay tg ~at:noon (days tg g27 14) 60000))) (days_between (date 2026 2 10) (date 2026 2 24)) in
+  let st2 = List.hd paid600.statements in
+  let r20 = 0.20 /. 360. in
+  let want = Float.round (90000. *. g r20 28) in
+  check (Printf.sprintf "$600 of $1,500: $35 to A, $565 to B (clears its $500, $65 more to A); A charged on its $900 left from Jan 27 (%.0f), B nothing" want)
+    (List.map (fun (p : statement_part) -> float_of_int p.part_interest) st2.parts = [ want; 0. ] && not paid600.in_grace);
+  let full = days tg (fst (ok (pay tg ~at:noon (days tg g27 14) 150000))) (days_between (date 2026 2 10) (date 2026 2 24)) in
+  check "the whole $1,500 paid: no interest on either, still in grace" ((List.hd full.statements).interest = 0 && full.in_grace);
+  let tn = two ~grace:(Grace_period 1) ~b_grace:false 20. 28. in
+  let on_ = fst (ok (borrow_in tn (fst (ok (borrow_in tn (ok (open_card tn ~on_:jan1 ~balance:0)) 0 100000))) 1 50000)) in
+  let n27 = days tn on_ 26 in
+  check (Printf.sprintf "B without a grace period builds interest from day one, A doesn't (B %d)" (List.nth (List.hd n27.statements).parts 1).part_interest)
+    ((List.nth (List.hd n27.statements).parts 0).part_interest = 0 && float_of_int (List.nth (List.hd n27.statements).parts 1).part_interest = Float.round (50000. *. g r28 26));
+
   section "charge-off";
   let t = terms 100000 24. in
   let never = fst (ok (borrow t (s0 ~t 0) 50000)) in
@@ -431,13 +507,14 @@ let () =
   check "Statement_matches_rows catches a missing row" (fails Invariants.Statement_matches_rows ~rows:(rows_without first_purchase) ~final);
   let shifted = ok (State.update t final ~statements:(match final.statements with
     | x :: tl -> ok (Statement.make ~from_:x.from_ ~closed_on:x.closed_on ~opening:(x.opening + 1) ~purchases:x.purchases ~payments:x.payments
-                       ~interest:x.interest ~late_fees:x.late_fees ~annual_fees:x.annual_fees ~closing:(x.closing + 1) ~due:x.due ~past_due:x.past_due ~minimum:x.minimum) :: tl | [] -> []) ()) in
+                       ~interest:x.interest ~late_fees:x.late_fees ~annual_fees:x.annual_fees ~closing:(x.closing + 1) ~due:x.due ~past_due:x.past_due ~minimum:x.minimum
+                       ~parts:(List.mapi (fun i p -> if i > 0 then p else { p with part_closing = p.part_closing + max 0 (x.closing + 1) - max 0 x.closing }) x.parts)) :: tl | [] -> []) ()) in
   check "Statements_follow_on catches a statement that doesn't open with the last closing" (fails Invariants.Statements_follow_on ~rows ~final:shifted);
-  let extra = ok (Row.make ~on_:(date 2026 3 31) ~what:Interest ~amount:1 ~balance_after:final.balance) in
+  let extra = ok (Row.make ~on_:(date 2026 3 31) ~what:Interest ~amount:1 ~balance_after:final.balance ()) in
   check "Interest_only_on_statement_days catches interest on another day" (fails Invariants.Interest_only_on_statement_days ~rows:(rows @ [ extra ]) ~final);
-  let big = ok (Row.make ~on_:jan1 ~what:Borrowed ~amount:100001 ~balance_after:100001) in
+  let big = ok (Row.make ~on_:jan1 ~what:Borrowed ~amount:100001 ~balance_after:100001 ()) in
   check "Borrowing_within_limit catches a purchase past the limit" (fails Invariants.Borrowing_within_limit ~rows:[ big ] ~final:st0);
-  let fee_on d amt = ok (Row.make ~on_:d ~what:Late_fee ~amount:amt ~balance_after:final.balance) in
+  let fee_on d amt = ok (Row.make ~on_:d ~what:Late_fee ~amount:amt ~balance_after:final.balance ()) in
   let st_first = List.hd (List.rev final.statements) in
   let after_deadline = Date.next (next_business_day st_first.due) in
   check "Late_fee_within_caps catches a fee above the safe harbor" (fails Invariants.Late_fee_within_caps ~rows:(rows @ [ fee_on after_deadline 4101 ]) ~final);

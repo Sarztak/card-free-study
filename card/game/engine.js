@@ -48,12 +48,16 @@
   const makeClock = (hour, minute) => { const m = hour * 60 + minute;
     return Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? { minutes: m } : { problems: ['time_outside_the_day'] }; };
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1 }) {
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [] }) {
+    // Balances (card.ml, level 3): the first from rate (grace, no cap), then moreBalances [{ name, rate, grace, cap }].
+    const balances = [{ name: 'A', rate, grace: true, cap: null }, ...moreBalances];
+    const lowest = Math.min(...balances.map((b) => b.rate));
     // Penalty rate (card.ml): default 29.99%, none when the card's rate is already that high; null = no penalty rate.
-    if (penaltyRate === undefined) penaltyRate = rate < 29.99 ? 29.99 : null;
+    if (penaltyRate === undefined) penaltyRate = lowest < 29.99 ? 29.99 : null;
     const problems = [];
     if (!(limit > 0)) problems.push({ kind: 'limit_not_above_zero' });
-    if (!(rate >= 0)) problems.push({ kind: 'rate_below_zero' });
+    if (!balances.every((b) => b.rate >= 0)) problems.push({ kind: 'rate_below_zero' });
+    if (balances.some((b) => b.cap !== null && b.cap < 0)) problems.push({ kind: 'balance_cap_below_zero' });
     if (statementRule.kind === 'before') { if (!(statementRule.days >= 21)) problems.push({ kind: 'gap_under_21', days: statementRule.days }); }
     else for (const y of [2024, 2025]) for (let m = 1; m <= 12; m++) {
       const g = fixedGap(y, m, statementRule.day, dueDay);
@@ -68,7 +72,7 @@
     if (!(lateFeeFirst >= 0 && lateFeeRepeat >= 0 && annualFee >= 0)) problems.push({ kind: 'fee_below_zero' });
     if (lateFeeFirst > SAFE_HARBOR_FIRST || lateFeeRepeat > SAFE_HARBOR_REPEAT) problems.push({ kind: 'late_fee_above_safe_harbor' });
     if (4 * annualFee > limit) problems.push({ kind: 'annual_fee_above_quarter_of_limit' });
-    if (penaltyRate !== null && penaltyRate < rate) problems.push({ kind: 'penalty_rate_below_rate' });
+    if (penaltyRate !== null && penaltyRate < lowest) problems.push({ kind: 'penalty_rate_below_rate' });
     // When the rate comes down after a clean review (card.ml): 'next' = from the next statement period, or 0-45 days after.
     if (reviewReturn !== 'next' && !(Number.isInteger(reviewReturn) && reviewReturn >= 0 && reviewReturn <= 45)) problems.push({ kind: 'review_return_outside_0_to_45_days' });
     // Grace period (card.ml): 0 = none, or the statements paid in full in a row to get it back (1 or 2). Each due date's
@@ -81,7 +85,7 @@
         if (nextBusinessDay(due) > c2) problems.push({ kind: 'grace_deadline_after_next_statement', due });
       }
     }
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn, grace } };
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn, grace, balances } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -108,7 +112,11 @@
     if (f.pending.some((a) => a <= 0)) ps.push('pending_payment_not_above_zero');
     if ((f.stage.kind !== 'normal' && t.penaltyRate === null) || (f.stage.kind === 'penalty' && (f.stage.onTime < 0 || f.stage.onTime > 5))) ps.push('penalty_stage_invalid');
     if (f.chargedOff !== null && f.chargedOff !== undefined && f.chargedOff > f.today) ps.push('charged_off_after_today');
-    if (f.paidInARow < 0 || f.paidInARow > 2 || (f.window && (f.window.paid < 0 || f.window.perDollar < 0 || f.window.heldNew < 0))) ps.push('grace_values_invalid');
+    if (f.paidInARow < 0 || f.paidInARow > 2 || (f.window && f.window.paid < 0) || f.parts.some((p) => p.paid < 0 || p.perDollar < 0 || p.heldNew < 0)) ps.push('grace_values_invalid');
+    const sum = (g) => f.parts.reduce((a, p) => a + g(p), 0);
+    if (f.parts.length !== t.balances.length || f.parts.some((p) => p.amount < 0 || p.unpaidFees < 0 || p.unpaidInterest < 0 || p.unpaidFees + p.unpaidInterest > p.amount || p.accrued < 0 || p.purchases < 0)
+      || sum((p) => p.amount) !== Math.max(0, f.balance) || sum((p) => p.unpaidFees) !== f.unpaidFees || sum((p) => p.unpaidInterest) !== f.unpaidInterest
+      || Math.abs(sum((p) => p.accrued) - f.accrued) > 1e-6) ps.push('balances_do_not_match_the_card');
     return ps;
   }
   function statementProblems(f) {
@@ -119,6 +127,8 @@
     if (f.due - f.closedOn < 21) ps.push('due_under_21_days_after_close');
     if (f.minimum < 0 || f.minimum > Math.max(0, f.closing)) ps.push('minimum_outside_0_to_closing');
     if (f.pastDue < 0 || f.pastDue > f.minimum) ps.push('past_due_above_minimum');
+    const sum = (g) => f.parts.reduce((a, p) => a + g(p), 0);
+    if (sum((p) => p.purchases) !== f.purchases || sum((p) => p.interest) !== f.interest || sum((p) => p.closing) !== Math.max(0, f.closing) || f.parts.some((p) => p.closing < 0)) ps.push('balances_do_not_add_up');
     return ps;
   }
   const must = (what, ps, v) => { if (ps.length) throw new Error(`engine bug: ${what} ${ps.join(', ')}`); return v; };
@@ -130,17 +140,38 @@
     const f = { openedOn: on, today: on, balance, unpaidFees: 0, unpaidInterest: 0, accrued: 0, periodFrom: on, periodOpening: balance,
       periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, nextClose: nextCloseAfter(t, on), statements: [],
       interestSoFar: 0, dues: [], pending: [], cycles: 0, lastLateCycle: null, stage: { kind: 'normal' }, chargedOff: null,
-      paidInARow: balance <= 0 ? 2 : 0, inGrace: balance <= 0, window: null };
+      paidInARow: balance <= 0 ? 2 : 0, inGrace: balance <= 0, window: null,
+      parts: t.balances.map((_, i) => ({ ...EMPTY_PART, amount: i === 0 && balance > 0 ? balance : 0 })) };
     const ps = stateProblems(t, f); return ps.length ? { problems: ps } : { state: f };
   }
 
+  // ---------- balances (rules.ml, level 3) ----------
+  const EMPTY_PART = { amount: 0, unpaidFees: 0, unpaidInterest: 0, accrued: 0, purchases: 0, stmt: 0, paid: 0, perDollar: 0, heldNew: 0 };
+  function put(t, s, parts, credit = Math.max(0, -s.balance)) {
+    const owed = parts.reduce((a, p) => a + p.amount, 0);
+    return state(t, { ...s, parts, balance: owed > 0 ? owed : -credit, unpaidFees: parts.reduce((a, p) => a + p.unpaidFees, 0),
+      unpaidInterest: parts.reduce((a, p) => a + p.unpaidInterest, 0), accrued: parts.reduce((a, p) => a + p.accrued, 0) });
+  }
+  const useCredit = (credit, amount) => { const c = Math.min(credit, amount); return [amount - c, credit - c]; };
+
   // ---------- money ----------
   const available = (t, s) => Math.max(0, t.limit - s.balance);
+  const availableIn = (t, s, i) => t.balances[i].cap === null ? available(t, s) : Math.min(available(t, s), Math.max(0, t.balances[i].cap - s.parts[i].amount) + Math.max(0, -s.balance));
   const payable = (t, s) => t.creditCap === null ? null : Math.max(0, s.balance - s.pending.reduce((a, x) => a + x, 0) + t.creditCap);
   const countsToday = (t, at) => at < t.cutoff;
   // Stages: { kind: 'normal' } | { kind: 'notice', start } | { kind: 'penalty', since, onTime, returnOwed }
-  const rateNow = (t, s) => s && s.stage.kind === 'penalty' && t.penaltyRate !== null ? t.penaltyRate : t.rate;
-  const dailyRate = (t, s) => rateNow(t, s) / 100 / t.dayBasis;
+  // Each balance's rate today (rules.ml): the penalty rate on every balance in the penalty stage, unless its own is higher.
+  const rateOf = (t, s, i) => { const r = t.balances[i].rate; return s && s.stage.kind === 'penalty' && t.penaltyRate !== null ? Math.max(r, t.penaltyRate) : r; };
+  const rateNow = (t, s) => rateOf(t, s, 0);
+  const dailyRateOf = (t, s, i) => rateOf(t, s, i) / 100 / t.dayBasis;
+  const dailyRate = (t, s) => dailyRateOf(t, s, 0);
+  // Card fees go into the lowest-rate balance today; equal rates, the first listed.
+  const feePart = (t, s) => { let best = 0; for (let i = 1; i < t.balances.length; i++) if (rateOf(t, s, i) < rateOf(t, s, best)) best = i; return best; };
+  function partBases(t, s) {
+    let credit = Math.max(0, -s.balance);
+    return s.parts.map((p) => { if (t.compounding !== 'daily') return Math.max(0, p.amount - p.unpaidInterest - p.unpaidFees);
+      const b = p.amount + p.accrued, c = Math.min(b, credit); credit -= c; return b - c; });
+  }
   const interestBase = (t, s) => Math.max(0, t.compounding === 'daily' ? s.balance + s.accrued : s.balance - s.unpaidInterest - s.unpaidFees);
 
   // ---------- minimum payment ----------
@@ -158,16 +189,50 @@
     return Math.max(m.floor, pct) + (m.addOverLimit ? Math.max(0, closing - t.limit) : 0);
   }
 
-  function borrow(t, s, a) {
+  function borrowIn(t, s, i, a) {
+    if (!(i >= 0 && i < t.balances.length)) return { refused: 'no_such_balance' };
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
-    if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
-    const n = state(t, { ...s, balance: s.balance + a, periodPurchases: s.periodPurchases + a });
-    return { state: n, row: row({ on: s.today, what: 'borrowed', amount: a, balanceAfter: n.balance }) };
+    if (a > availableIn(t, s, i)) return { refused: 'over_available', limit: availableIn(t, s, i) };
+    const [added, credit] = useCredit(Math.max(0, -s.balance), a);
+    let n = put(t, s, s.parts.map((p, j) => j === i ? { ...p, amount: p.amount + added, purchases: p.purchases + a } : p), credit);
+    n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
+    return { state: n, row: row({ on: s.today, what: 'borrowed', amount: a, balanceAfter: n.balance, part: i }) };
+  }
+  const borrow = (t, s, a) => borrowIn(t, s, 0, a);
+  // Where a payment goes (rules.ml, allocate): what meets the minimum still due to the lowest rate first, the rest to the
+  // highest first; equal rates in proportion (whole cents, a leftover cent to the first listed); what no balance takes is a credit.
+  function split(amounts, order, x) {
+    const give = amounts.map(() => 0);
+    for (const group of order) {
+      const room = (j) => amounts[j] - give[j], total = group.reduce((a, j) => a + room(j), 0);
+      if (x <= 0 || total === 0) continue;
+      if (x >= total) { for (const j of group) give[j] = amounts[j]; x -= total; continue; }
+      const shares = group.map((j) => [j, Math.floor(x * room(j) / total)]);
+      for (const [j, sh] of shares) give[j] += sh;
+      let left = x - shares.reduce((a, [, sh]) => a + sh, 0);
+      for (const j of group) if (left > 0 && room(j) > 0) { const c = Math.min(left, room(j)); give[j] += c; left -= c; }
+      x = 0;
+    }
+    return [give, x];
+  }
+  function rateGroups(t, s, lowestFirst) {
+    const idx = t.balances.map((_, i) => i);
+    let rates = [...new Set(idx.map((i) => rateOf(t, s, i)))].sort((a, b) => a - b);
+    if (!lowestFirst) rates = rates.reverse();
+    return rates.map((r) => idx.filter((j) => rateOf(t, s, j) === r));
+  }
+  function allocate(t, s, a) {
+    const amounts = s.parts.map((p) => p.amount), dueTotal = s.dues.reduce((x, d) => x + d.left, 0), toMin = Math.min(a, dueTotal);
+    const [g1, left1] = split(amounts, rateGroups(t, s, true), toMin);
+    const [g2, left2] = split(amounts.map((x, j) => x - g1[j]), rateGroups(t, s, false), a - toMin + left1);
+    return [g1.map((x, j) => x + g2[j]), left2];
   }
   function post(t, s, a) {
-    const f = Math.min(a, s.unpaidFees), i = Math.min(a - f, s.unpaidInterest);
-    const n = state(t, { ...s, balance: s.balance - a, unpaidFees: s.unpaidFees - f, unpaidInterest: s.unpaidInterest - i, periodPayments: s.periodPayments + a, dues: countTowardDues(s.dues, a),
-      window: s.window ? { ...s.window, paid: s.window.paid + a } : null });
+    const [given, extra] = allocate(t, s, a);
+    const parts = s.parts.map((p, j) => { const x = given[j], f = Math.min(x, p.unpaidFees), i = Math.min(x - f, p.unpaidInterest);
+      return { ...p, amount: p.amount - x, unpaidFees: p.unpaidFees - f, unpaidInterest: p.unpaidInterest - i, paid: p.paid + x }; });
+    let n = state(t, { ...s, periodPayments: s.periodPayments + a, dues: countTowardDues(s.dues, a), window: s.window ? { ...s.window, paid: s.window.paid + a } : null });
+    n = put(t, n, parts, Math.max(0, -s.balance) + extra);
     return { state: n, row: row({ on: s.today, what: 'paid', amount: a, balanceAfter: n.balance }) };
   }
   function pay(t, s, a, at = NOON) {
@@ -178,16 +243,18 @@
     if (countsToday(t, at)) return post(t, s, a);
     return { state: state(t, { ...s, pending: [...s.pending, a] }), row: null, pendingUntil: s.today + 1 };
   }
-  const act = (t, s, [kind, a, at]) => s.chargedOff !== null ? { refused: 'charged_off' } : kind === 'borrow' ? borrow(t, s, a) : pay(t, s, a, at);
+  // Actions: ['borrow', amount] (first balance), ['borrowIn', amount, i], ['pay', amount, time].
+  const act = (t, s, [kind, a, x]) => s.chargedOff !== null ? { refused: 'charged_off' } : kind === 'borrow' ? borrow(t, s, a) : kind === 'borrowIn' ? borrowIn(t, s, x, a) : pay(t, s, a, x);
   // Charge-off (rules.ml): on the last day of a month, if the oldest unpaid amount is 180 or more days past its due date.
   const chargedOffToday = (s, ended) => ymd(ended + 1)[2] === 1 && s.dues.some((d) => d.left > 0 && ended - d.dueOn >= 180);
   const interestCharge = (t, accrued) => { const c = Math.round(accrued); return c > 0 ? Math.max(c, t.minimumInterest) : 0; };
 
   // ---------- fees ----------
   function chargeFee(t, s, what, amount) {
-    const balance = s.balance + amount, unpaidFees = Math.min(s.unpaidFees + amount, Math.max(0, balance - s.unpaidInterest));
-    const n = state(t, what === 'late fee' ? { ...s, balance, unpaidFees, periodLateFees: s.periodLateFees + amount } : { ...s, balance, unpaidFees, periodAnnualFees: s.periodAnnualFees + amount });
-    return { state: n, row: row({ on: s.today, what, amount, balanceAfter: n.balance }) };
+    const i = feePart(t, s), [added, credit] = useCredit(Math.max(0, -s.balance), amount);
+    let n = put(t, s, s.parts.map((p, j) => { if (j !== i) return p; const am = p.amount + added; return { ...p, amount: am, unpaidFees: Math.min(p.unpaidFees + amount, am - p.unpaidInterest) }; }), credit);
+    n = state(t, what === 'late fee' ? { ...n, periodLateFees: s.periodLateFees + amount } : { ...n, periodAnnualFees: s.periodAnnualFees + amount });
+    return { state: n, row: row({ on: s.today, what, amount, balanceAfter: n.balance, part: i }) };
   }
   function anniversary(opened, d) {
     const [oy, om, od] = ymd(opened), [y, m, dd] = ymd(d);
@@ -227,28 +294,36 @@
   // day; then the next day starts: late fees for deadlines that just passed unpaid, then payments made after the cut-off.
   // Grace period (rules.ml): the day's interest; held between a statement's close and its deadline, settled on the deadline.
   function accrue(t, s) {
-    const r = dailyRate(t, s), base = interestBase(t, s), w = s.window;
-    if (t.grace === 0) return state(t, { ...s, accrued: s.accrued + base * r });
-    if (!w) return s.inGrace ? s : state(t, { ...s, accrued: s.accrued + base * r });
-    let owed = Math.max(0, w.statement - w.paid);
-    if (t.compounding !== 'daily') owed = Math.max(0, owed - s.unpaidInterest - s.unpaidFees);
-    const part = Math.min(base, owed), added = base - part + (t.compounding === 'daily' ? w.heldNew : 0);
-    const accrued = s.accrued + (w.holdsStatement ? 0 : part * r) + (w.holdsNew ? 0 : added * r);
-    const perDollar = w.holdsStatement ? w.perDollar + (t.compounding === 'daily' ? (1 + w.perDollar) * r : r) : w.perDollar;
-    const heldNew = w.holdsNew ? w.heldNew + added * r : w.heldNew;
-    return state(t, { ...s, accrued, window: { ...w, perDollar, heldNew } });
+    const bases = partBases(t, s), w = s.window;
+    const parts = s.parts.map((p, i) => {
+      const r = dailyRateOf(t, s, i), base = bases[i];
+      if (!(t.balances[i].grace && t.grace !== 0)) return { ...p, accrued: p.accrued + base * r };
+      if (!w) return s.inGrace ? p : { ...p, accrued: p.accrued + base * r };
+      let owed = Math.max(0, p.stmt - p.paid);
+      if (t.compounding !== 'daily') owed = Math.max(0, owed - p.unpaidInterest - p.unpaidFees);
+      const part = Math.min(base, owed), added = base - part + (t.compounding === 'daily' ? p.heldNew : 0);
+      return { ...p, accrued: p.accrued + (w.holdsStatement ? 0 : part * r) + (w.holdsNew ? 0 : added * r),
+        perDollar: w.holdsStatement ? p.perDollar + (t.compounding === 'daily' ? (1 + p.perDollar) * r : r) : p.perDollar,
+        heldNew: w.holdsNew ? p.heldNew + added * r : p.heldNew };
+    });
+    return put(t, s, parts);
   }
+  const clearWindow = (p) => ({ ...p, stmt: 0, paid: 0, perDollar: 0, heldNew: 0 });
   function settle(t, s) {
     const w = s.window;
     if (t.grace === 0 || !w || w.deadline !== s.today) return s;
-    if (w.paid >= w.statement) { const n = Math.min(2, s.paidInARow + 1); return state(t, { ...s, paidInARow: n, inGrace: n >= t.grace, window: null }); }
-    let left = w.statement - w.paid;
-    if (t.compounding !== 'daily') left = Math.max(0, left - s.unpaidInterest - s.unpaidFees);
-    const kept = w.heldNew + (w.holdsStatement ? left * w.perDollar : 0);
-    return state(t, { ...s, accrued: s.accrued + kept, paidInARow: 0, inGrace: false, window: null });
+    if (w.paid >= w.statement) { const n = Math.min(2, s.paidInARow + 1); s = put(t, s, s.parts.map(clearWindow)); return state(t, { ...s, paidInARow: n, inGrace: n >= t.grace, window: null }); }
+    const parts = s.parts.map((p, i) => {
+      if (!t.balances[i].grace) return clearWindow(p);
+      let left = Math.max(0, p.stmt - p.paid);
+      if (t.compounding !== 'daily') left = Math.max(0, p.stmt - p.paid - p.unpaidInterest - p.unpaidFees);
+      return clearWindow({ ...p, accrued: p.accrued + p.heldNew + (w.holdsStatement ? left * p.perDollar : 0) });
+    });
+    s = put(t, s, parts);
+    return state(t, { ...s, paidInARow: 0, inGrace: false, window: null });
   }
   const openWindow = (t, s, closing, deadline) => t.grace === 0 ? null
-    : { statement: closing, deadline, paid: 0, holdsStatement: s.inGrace, perDollar: 0, holdsNew: s.paidInARow + 1 >= t.grace, heldNew: 0 };
+    : { statement: closing, deadline, paid: 0, holdsStatement: s.inGrace, holdsNew: s.paidInARow + 1 >= t.grace };
 
   function endOfDay(t, s) {
     if (s.chargedOff !== null) return { state: s, rows: [], statement: null };
@@ -257,19 +332,31 @@
     const rows = []; let statement = null;
     if (t.annualFee > 0 && anniversary(s.openedOn, s.today)) { const r = chargeFee(t, s, 'annual fee', t.annualFee); s = r.state; rows.push(r.row); }
     if (s.today === s.nextClose) {
-      const interest = interestCharge(t, s.accrued), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
+      // Each balance's interest rounded and charged to it (its own row); the minimum interest charge tops up the total in the fee balance.
+      let charges = s.parts.map((p) => Math.round(p.accrued));
+      const total = charges.reduce((a, c) => a + c, 0), fp = feePart(t, s);
+      if (total > 0 && total < t.minimumInterest) charges = charges.map((c, j) => j === fp ? c + t.minimumInterest - total : c);
+      let credit = Math.max(0, -s.balance), running = s.balance;
+      const interestRows = [];
+      const charged = s.parts.map((p, j) => { const c = charges[j]; const [added, cr] = useCredit(credit, c); credit = cr; running += c;
+        if (c > 0) interestRows.push(row({ on: s.today, what: 'interest', amount: c, balanceAfter: running, part: j }));
+        const amount = p.amount + added; return { ...p, amount, unpaidInterest: Math.min(p.unpaidInterest + c, amount - p.unpaidFees) }; });
+      const interest = charges.reduce((a, c) => a + c, 0), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
       const pastDue = pastDueOn(s, s.today + 1), already = s.dues.reduce((a, x) => a + x.left, 0);
       const fresh = balance <= 0 ? 0 : Math.min(newMinimum(t, balance, interest, s.periodLateFees, s.periodAnnualFees), Math.max(0, balance - already));
       const minimum = pastDue + fresh;
       const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh, statementMinimum: minimum })] : s.dues;
       statement = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases, payments: s.periodPayments,
-        interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, closing: balance, due: dueOn, pastDue, minimum };
+        interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, closing: balance, due: dueOn, pastDue, minimum,
+        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount })) };
       must('statement', statementProblems(statement), statement);
-      s = state(t, { ...s, balance, unpaidInterest: Math.min(s.unpaidInterest + interest, Math.max(0, balance - s.unpaidFees)), accrued: 0,
+      const window = openWindow(t, s, balance, deadlineFor(dueOn));
+      s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, stmt: window ? p.amount : 0 })), credit);
+      s = state(t, { ...s,
         periodFrom: s.today + 1, periodOpening: balance, periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0,
         nextClose: nextCloseAfter(t, s.today), statements: [statement, ...s.statements], interestSoFar: s.interestSoFar + interest, dues, cycles: s.cycles + 1,
-        window: openWindow(t, s, balance, deadlineFor(dueOn)) });
-      if (interest > 0) rows.push(row({ on: s.today, what: 'interest', amount: interest, balanceAfter: balance }));
+        window });
+      rows.push(...interestRows);
     }
     const ended = s.today, pending = s.pending;
     s = state(t, { ...s, today: ended + 1, pending: [] });
@@ -294,6 +381,6 @@
     return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };
   }
 
-  const api = { chargedOffToday, act, rateNow, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { chargedOffToday, act, rateNow, rateOf, availableIn, borrowIn, feePart, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);

@@ -21,8 +21,12 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 | 0 | A limit, one yearly rate, interest every day (compounded, using the limit), borrow up to what's available, pay any amount (extra stays as a credit) | **Built** |
 | 1 | The monthly rhythm: statement, interest charged on it, due date, the minimum, late fee, penalty rate after 60 days late, charge-off at 180 days | **Built** |
 | 2 | Grace period: a statement paid in full by its due date means its purchases are charged no interest | **Built** |
-| 3 | Different kinds of balance on one card (purchases, cash advances, balance transfers) and where a payment goes | — |
+| 3 | Several balances on one card, each with its own rate; where a payment goes; then the kinds (cash advances, transfers) and the protected balance | **Step 1 built** (two balances) |
 | 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | — |
+
+## Level 3, step 1 in words
+- **Two balances**, each with its own rate, grace yes/no and optional cap, sharing one limit, statement, due date and minimum. Interest per balance, charged as its own row; the statement shows each.
+- **A payment:** what meets the minimum still due goes to the lowest rate, the rest to the highest (law), equal rates in proportion; more than is owed is a credit on the card. Card fees go into the lowest-rate balance. The penalty rate applies to every balance (a higher own rate is kept).
 
 ## Level 2 in words
 - **Grace period** (setting: none, or back after 1 (default) or 2 statements paid in full): in grace, purchases build up no interest. From a statement's close to its deadline the interest that depends on it is held; on the deadline it is dropped if the statement was paid in full, or kept on only the part left unpaid (12 CFR 1026.54) and charged on the next statement.

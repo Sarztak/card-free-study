@@ -26,7 +26,9 @@ let random_terms () =
   let review_return = if Random.bool () then Next_statement_period else Days_after_review (Random.int 46) in
   let statement_rule = if Random.int 3 = 0 then Fixed_day (day (1 + Random.int 28)) else Days_before_due (21 + Random.int 8) in
   let grace = pick [ No_grace_period; Grace_period 1; Grace_period 1; Grace_period 2 ] in
-  match Terms.make ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
+  let more_balances = if Random.bool () then [] else
+      [ { name = "B"; rate = pick [ 0.; 18.; 24.; 28.; 35. ]; grace = Random.bool (); cap = (if Random.bool () then None else Some (pick [ 10000; 30000 ])) } ] in
+  match Terms.make ~more_balances ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
   | Ok t -> Some t
   | Error _ -> None                                           (* a fixed statement day too close to the due day *)
 
@@ -93,7 +95,8 @@ let check_stage seed (t : terms) (mid : state) (s' : state) =
   (* grace: a day in grace outside a statement's window builds up no interest; a window holds interest only on a grace card *)
   if mid.window = None && s'.window = None && mid.in_grace && t.Terms.grace <> No_grace_period && mid.charged_off = None then begin
     note "day in grace";
-    if s'.accrued <> mid.accrued then err "interest built up on a day in grace"
+    List.iteri (fun i (p' : part) -> if (List.nth t.Terms.balances i).grace && p'.accrued <> (List.nth mid.parts i).accrued
+      then err "interest built up on a day in grace") s'.parts
   end;
   if t.Terms.grace = No_grace_period && (s'.window <> None) then err "a window on a card without a grace period";
   (match mid.window, s'.window with
@@ -103,7 +106,7 @@ let check_stage seed (t : terms) (mid : state) (s' : state) =
   (* the rate charged follows the stage *)
   let r = rate_now t s' in
   (match s'.stage, t.Terms.penalty_rate with
-   | Penalty _, Some p -> if r <> p then err "penalty stage but not the penalty rate"
+   | Penalty _, Some p -> if r <> Float.max p t.Terms.rate then err "penalty stage but not the penalty rate"
    | _ -> if r <> t.Terms.rate then err "normal stage but not the card's rate")
 
 let run seed =
@@ -120,7 +123,7 @@ let run seed =
     let borrow_chance = pick [ 3; 10; 30 ] in
     let rec go n s rows = if n = 0 then (s, rows) else
       let acts =
-        (if Random.int 100 < borrow_chance then [ Borrow (1 + Random.int (max 1 (available t s / 3 + 1))) ] else [])
+        (if Random.int 100 < borrow_chance then (let i = Random.int (List.length t.Terms.balances) in [ Borrow_in (i, 1 + Random.int (max 1 (available_in t s i / 3 + 1))) ]) else [])
         @ List.filter_map (fun d -> match plan_for s d with
             | Some k when Date.compare (add_days d.deadline k) s.today = 0 && d.left > 0 ->
               Some (Pay (d.left, if Random.int 10 = 0 then after_cutoff else noon))

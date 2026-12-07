@@ -13,10 +13,12 @@ function run(label, terms, sc = script, balance = 12345) {
   let s = E.openCard(terms, E.dayNum(2026, 1, 14), balance).state;
   for (const acts of sc) {
     const d = E.runDay(terms, s, acts);
-    for (const r of d.rows) console.log(`${E.iso(r.on)}  ${padR(r.what, 9)} ${pad(money(r.amount), 10)}  balance ${pad(money(r.balanceAfter), 10)}`);
+    const multi = terms.balances.length > 1;
+    for (const r of d.rows) console.log(`${E.iso(r.on)}  ${padR(r.what, 9)} ${pad(money(r.amount), 10)}  balance ${pad(money(r.balanceAfter), 10)}${multi && r.part !== undefined ? ' in ' + terms.balances[r.part].name : ''}`);
     for (const r of d.refused) console.log(`${E.iso(s.today)}  refused   ${why(r)}`);
     const x = d.statement;
-    if (x) console.log(`statement ${E.iso(x.from)}..${E.iso(x.closedOn)}  opening ${money(x.opening)}  purchases ${money(x.purchases)}  payments ${money(x.payments)}  interest ${money(x.interest)}  late fees ${money(x.lateFees)}  annual fee ${money(x.annualFees)}  closing ${money(x.closing)}  due ${E.iso(x.due)}  past due ${money(x.pastDue)}  minimum ${money(x.minimum)}`);
+    if (x) { console.log(`statement ${E.iso(x.from)}..${E.iso(x.closedOn)}  opening ${money(x.opening)}  purchases ${money(x.purchases)}  payments ${money(x.payments)}  interest ${money(x.interest)}  late fees ${money(x.lateFees)}  annual fee ${money(x.annualFees)}  closing ${money(x.closing)}  due ${E.iso(x.due)}  past due ${money(x.pastDue)}  minimum ${money(x.minimum)}`);
+      if (multi) x.parts.forEach((p, i) => console.log(`  ${terms.balances[i].name}: purchases ${money(p.purchases)}  interest ${money(p.interest)}  closing ${money(p.closing)}`)); }
     const a = s.stage, b = d.state.stage;
     if (JSON.stringify(a) !== JSON.stringify(b)) console.log(`${E.iso(d.state.today)}  rate stage ${b.kind === 'normal' ? 'normal' : b.kind === 'notice' ? 'notice, penalty from ' + E.iso(b.start) : `penalty since ${E.iso(b.since)}, on time ${b.onTime}${b.streakAlive ? '' : ' (streak broken)'}, next review ${E.iso(b.nextReview)}, ${b.clean ? 'clean' : 'not clean'}${b.lowerOn !== null ? ', returns ' + E.iso(b.lowerOn) : ''}`}`);
     if (s.chargedOff === null && d.state.chargedOff !== null) console.log(`${E.iso(d.state.chargedOff)}  charged off, ${money(d.state.balance)} still owed`);
@@ -35,6 +37,11 @@ const graceScript = [[['borrow', 50000]], ...empty(9), [['borrow', 5000]], ...em
 run('grace period (back after 1)', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20 }).terms, graceScript, 0);
 run('grace period (back after 2)', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20, grace: 2 }).terms, graceScript, 0);
 run('no grace period', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20, grace: 0 }).terms, graceScript, 0);
+// Two balances (same as scenario.ml)
+const twoScript = [[['borrow', 40000], ['borrowIn', 20000, 1]], ...empty(9), [['borrowIn', 40000, 1]], ...empty(20), [['pay', 2000, E.NOON]],
+  ...empty(10), [['pay', 15000, E.NOON], ['borrow', 10000]], ...empty(30), [['pay', 60000, E.NOON]], ...empty(40), [['pay', 100000, E.NOON]], ...empty(30)];
+for (const [label, grace] of [['two balances, grace period', 1], ['two balances, no grace period', 0]])
+  run(label, E.makeTerms({ limit: 100000, rate: 18, dueDay: 20, grace, annualFee: 5000, moreBalances: [{ name: 'B', rate: 28, grace: false, cap: 50000 }] }).terms, twoScript, 0);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).
 for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {
   const due = E.dayNum(y, m, d), dl = E.deadlineFor(due);
