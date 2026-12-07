@@ -140,7 +140,7 @@ function readTerms(raw) {
   return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule, minimumInterest, creditCap, minimum, cutoff: Number(raw.cutoff ?? E.FIVE_PM),
     lateFeeFirst: cents(raw.lf1 ?? '30'), lateFeeRepeat: cents(raw.lf2 ?? '41'), annualFee: cents(raw.af || '0'),
     penaltyRate: String(raw.pen ?? '').trim() === '' ? null : parseFloat(raw.pen), reviewReturn: (raw.rret ?? 'next') === 'next' ? 'next' : Number(raw.rret), grace: Number(raw.grace ?? '1'),
-    moreBalances: String(raw.rateb ?? '').trim() === '' ? [] : [{ name: 'B', rate: parseFloat(raw.rateb), grace: raw.graceb !== 'no', cap: String(raw.capb ?? '').trim() === '' ? null : cents(raw.capb),
+    moreBalances: raw.hasb !== 'yes' ? [] : [{ name: 'B', rate: parseFloat(raw.rateb), grace: raw.graceb !== 'no', cap: String(raw.capb ?? '').trim() === '' ? null : cents(raw.capb),
       fee: String(raw.feeflat ?? '').trim() === '' && String(raw.feepct ?? '').trim() === '' ? null : { flat: cents(raw.feeflat || '0'), percentOf: parseFloat(raw.feepct || '0') } }] });
 }
 function problemText(p) {
@@ -161,26 +161,32 @@ function problemText(p) {
 }
 
 let draft = null;
+const setupState = { bcustom: null, bsaved: null };   // B's own values while a preset or removal hides them
 const takeDraft = () => { const d = draft; draft = null; return d; };
 function setup() {
-  const s = takeDraft() || (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', rret: 'next', grace: '1', rateb: '', graceb: 'yes', capb: '' };
+  const s = takeDraft() || (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', rret: 'next', grace: '1', rateb: '', graceb: 'yes', capb: '', hasb: 'no', kindb: 'custom' };
   const DAYS = [...Array(28)].map((_, i) => [String(i + 1), `${i + 1}${ordinal(i + 1)}`]).concat([['last', 'Last day of the month']]);
   $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
-    <p class="sub">A limit, one yearly rate, interest every day, charged once a month on the statement. Each statement has a minimum payment and a due date. A payment counts that day if made before the cut-off, otherwise the next day; when the due date isn't a business day, the next business day is still on time. Anything left unpaid becomes past due and is added to the next minimum, and a late fee is charged the day after the deadline.</p>
+    <p class="sub">A limit, one or two balances each with its own yearly rate, interest every day, charged once a month on the statement. Late and annual fees go into the balance with the lowest rate. Each statement has a minimum payment and a due date. A payment counts that day if made before the cut-off, otherwise the next day; when the due date isn't a business day, the next business day is still on time. Anything left unpaid becomes past due and is added to the next minimum, and a late fee is charged the day after the deadline.</p>
     <div class="form">
-    <section class="card"><h2>Borrowing and interest</h2><div class="fields">
-      <div class="fld"><label class="lab" for="f-limit">Credit limit</label><span class="money">$<input id="f-limit" inputmode="decimal" value="${esc(s.limit)}"></span></div>
-      <div class="fld"><label class="lab" for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span></div>
+    <section class="card"><h2>Card</h2><div class="fields">
+      <div class="fld"><label class="lab" for="f-limit">Credit limit</label><span class="money">$<input id="f-limit" inputmode="decimal" value="${esc(s.limit)}"></span><div class="hint">One limit for all balances together.</div></div>
       <div class="fld"><span class="lab">Days in the year the bank uses</span>${dropdown('f-basis', [['360', '360 (default)'], ['365', '365']], s.basis)}</div>
       <div class="fld"><span class="lab">Interest on interest</span>${dropdown('f-comp', [['daily', 'Compounded daily (default)'], ['none', 'Not compounded']], s.comp)}</div>
-      <div class="fld"><span class="lab">Grace period</span>${dropdown('f-grace', [['1', 'Back after 1 statement paid in full (default)'], ['2', 'Back after 2 in a row'], ['0', 'None']], s.grace ?? '1')}<div class="hint">Pay a statement in full by its due date and its purchases are charged no interest.</div></div>
-      <div class="fld"><label class="lab" for="f-rateb">Second balance (B): rate per year</label><span class="money"><input id="f-rateb" inputmode="decimal" value="${esc(s.rateb ?? '')}">%</span><div class="hint">Empty = one balance. The first balance (A) uses the rate above.</div></div>
-      <div class="fld"><span class="lab">B gets the grace period</span>${dropdown('f-graceb', [['yes', 'Yes'], ['no', 'No: interest from the day of each purchase']], s.graceb ?? 'yes')}</div>
-      <div class="fld"><span class="lab">B's fee on each transaction (optional)</span><span class="money">$<input id="f-feeflat" inputmode="decimal" value="${esc(s.feeflat ?? '')}" style="width:5em"></span> or <span class="money"><input id="f-feepct" inputmode="decimal" value="${esc(s.feepct ?? '')}" style="width:4em">%</span>, whichever is more<div class="hint">Added on top of each transaction into B, into B. Empty = none.</div></div>
-      <div class="fld"><button type="button" id="preset-cash">Set B up as a cash advance</button><div class="hint">Chase's terms: 28.49%, no grace period, $10 or 5% per advance (you can change them after).</div></div>
-      <div class="fld"><label class="lab" for="f-capb">B's cap (optional)</label><span class="money">$<input id="f-capb" inputmode="decimal" value="${esc(s.capb ?? '')}"></span><div class="hint">At most this much of the limit can be in B. Empty = no cap.</div></div>
+      <div class="fld"><span class="lab">Grace period</span>${dropdown('f-grace', [['1', 'Back after 1 statement paid in full (default)'], ['2', 'Back after 2 in a row'], ['0', 'None']], s.grace ?? '1')}<div class="hint">Pay a statement in full by its due date and the purchases in balances with a grace period are charged no interest.</div></div>
       <div class="fld"><label class="lab" for="f-minint">Minimum interest charge</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span><div class="hint">When any interest is charged.</div></div>
     </div></section>
+    <section class="card"><h2>Balance A</h2><div class="fields">
+      <div class="fld"><label class="lab" for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span><div class="hint">Gets the grace period; no fee, no cap.</div></div>
+    </div>${s.hasb === 'yes' ? '' : `<div class="act" style="margin-top:12px"><button type="button" id="add-b">Add a second balance (B)</button><span class="sub" style="align-self:center">Its own rate, grace period, fee and cap, sharing the card's limit, statement, due date and minimum.</span></div>`}</section>
+    ${s.hasb === 'yes' ? `<section class="card"><h2>Balance B</h2><div class="fields">
+      <div class="fld"><span class="lab">Kind</span>${dropdown('f-kindb', [['custom', 'Custom'], ['cash', 'Cash advance (Chase\'s terms)']], s.kindb || 'custom')}<div class="hint">Cash advance fills in 28.49%, no grace period, $10 or 5% per advance. Custom brings back your own values.</div></div>
+      <div class="fld"><label class="lab" for="f-rateb">Interest rate per year</label><span class="money"><input id="f-rateb" inputmode="decimal" value="${esc(s.rateb ?? '')}">%</span></div>
+      <div class="fld"><span class="lab">Grace period</span>${dropdown('f-graceb', [['yes', 'Yes'], ['no', 'No: interest from the day of each transaction']], s.graceb ?? 'yes')}</div>
+      <div class="fld"><label class="lab" for="f-feeflat">Fee on each transaction: flat</label><span class="money">$<input id="f-feeflat" inputmode="decimal" value="${esc(s.feeflat ?? '')}"></span><div class="hint">Optional. The fee is this or the percent, whichever is more, added on top, into B.</div></div>
+      <div class="fld"><label class="lab" for="f-feepct">Fee on each transaction: percent</label><span class="money"><input id="f-feepct" inputmode="decimal" value="${esc(s.feepct ?? '')}">%</span></div>
+      <div class="fld"><label class="lab" for="f-capb">Cap (optional)</label><span class="money">$<input id="f-capb" inputmode="decimal" value="${esc(s.capb ?? '')}"></span><div class="hint">At most this much of the limit can be in B.</div></div>
+    </div><div class="act" style="margin-top:12px"><button type="button" id="remove-b">Remove balance B</button></div></section>` : ''}
     <section class="card"><h2>Dates</h2><div class="fields">
       <div class="fld"><span class="lab">Card opens on</span>${datePicker('f-date', s.date)}</div>
       <div class="fld"><span class="lab">Payment due on</span>${dropdown('f-due', DAYS, String(s.due))}</div>
@@ -213,7 +219,8 @@ function setup() {
   const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').dataset.value, comp: $('f-comp').dataset.value,
     due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
     date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value,
-    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value, grace: $('f-grace').dataset.value, rateb: $('f-rateb').value, graceb: $('f-graceb').dataset.value, capb: $('f-capb').value, feeflat: $('f-feeflat').value, feepct: $('f-feepct').value });
+    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value, grace: $('f-grace').dataset.value, hasb: $('f-rateb') ? 'yes' : 'no', ...($('f-rateb') ? { kindb: $('f-kindb').dataset.value, rateb: $('f-rateb').value, graceb: $('f-graceb').dataset.value, capb: $('f-capb').value, feeflat: $('f-feeflat').value, feepct: $('f-feepct').value } : {}),
+    bcustom: setupState.bcustom, bsaved: setupState.bsaved });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
     const t = readTerms(r), out = $('f-preview');
@@ -230,9 +237,22 @@ function setup() {
     out.className = 'msg preview'; out.textContent = `First statements: ${list.join(' · ')} …`;
     return t;
   };
-  for (const id of ['f-limit', 'f-rate', 'f-rateb', 'f-capb', 'f-feeflat', 'f-feepct', 'f-gap', 'f-minint', 'f-cap', 'f-balance', 'f-mfloor', 'f-mpct', 'f-lf1', 'f-lf2', 'f-af', 'f-pen']) $(id).addEventListener('input', preview);
-  $('preset-cash').onclick = () => { draft = { ...raw(), rateb: '28.49', graceb: 'no', feeflat: '10', feepct: '5' }; setup(); };
-  wirePickers(preview);
+  for (const id of ['f-limit', 'f-rate', 'f-rateb', 'f-capb', 'f-feeflat', 'f-feepct', 'f-gap', 'f-minint', 'f-cap', 'f-balance', 'f-mfloor', 'f-mpct', 'f-lf1', 'f-lf2', 'f-af', 'f-pen']) if ($(id)) $(id).addEventListener('input', preview);
+  // Balance B: add, remove (its values kept, so adding it back restores them), and the kind presets (Custom restores your values).
+  const B_FIELDS = ['rateb', 'graceb', 'feeflat', 'feepct', 'capb'], pick = (r) => Object.fromEntries(B_FIELDS.map((k) => [k, r[k]]));
+  const CASH = { rateb: '28.49', graceb: 'no', feeflat: '10', feepct: '5', capb: '' };
+  if ($('add-b')) $('add-b').onclick = () => { const r = raw(); draft = { ...r, hasb: 'yes', kindb: 'custom', ...(setupState.bsaved || { rateb: '', graceb: 'yes', feeflat: '', feepct: '', capb: '' }) }; setup(); };
+  if ($('remove-b')) $('remove-b').onclick = () => { const r = raw(); setupState.bsaved = pick(r); draft = { ...r, hasb: 'no' }; setup(); };
+  wirePickers(() => {
+    const k = $('f-kindb') && $('f-kindb').dataset.value;
+    if (k && k !== (s.kindb || 'custom')) {
+      const r = raw();
+      if (k === 'cash') { setupState.bcustom = pick({ ...r }); draft = { ...r, kindb: 'cash', ...CASH }; }
+      else { draft = { ...r, kindb: 'custom', ...(setupState.bcustom || { rateb: '', graceb: 'yes', feeflat: '', feepct: '', capb: '' }) }; }
+      setup(); return;
+    }
+    preview();
+  });
   preview();
   $('begin').onclick = () => {
     const r = raw(), t = preview();
