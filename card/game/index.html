@@ -721,7 +721,9 @@ function play() {
   const avail = E.available(t, s), interestPart = s.unpaidInterest + s.unpaidFees, borrowedPart = Math.max(0, s.balance - interestPart), credit = Math.max(0, -s.balance);
   const last = s.statements[0];
   const waitingSum = s.pending.reduce((a, x) => a + x, 0), owedAfterWaiting = s.balance - waitingSum;
-  const nextDue = (s.dues.find((d) => d.dueOn > s.today) || {}).dueOn || null;
+  // The next due date, whether or not anything is still owed on it: the last statement's if still ahead, else the one after the next statement.
+  const lastDue = s.statements.length ? s.statements[0].due : null;
+  const nextDue = lastDue !== null && lastDue > s.today ? lastDue : E.dueAfterClose(G.terms, s.nextClose);
   const minLeft = Math.max(0, s.dues.reduce((a, d) => a + d.left, 0) - waitingSum);
   $('app').innerHTML = `<div class="band">
     <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${multi() ? t.balances.map((b, i) => `${b.name} ${E.rateOf(t, s, i)}%${b.grace ? '' : ' (no grace)'}${b.cap !== null ? ` (cap ${money(b.cap)})` : ''}`).join(', ') + ` a year ÷ ${t.dayBasis}` : `${E.rateNow(t, s)}% a year ÷ ${t.dayBasis} = ${(E.dailyRate(t, s) * 100).toFixed(5)}% a day`}${s.stage.kind === 'penalty' ? ' (penalty rate)' : ''} · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · ${t.grace ? 'grace period' : 'no grace period'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)}${t.minimumInterest ? ` · minimum interest ${money(t.minimumInterest)}` : ''}${t.creditCap === null ? '' : ` · credit cap ${money(t.creditCap)}`} · cut-off ${clockText(t.cutoff)} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
@@ -753,7 +755,7 @@ function play() {
       <p class="sub" style="margin:0 0 4px">You can pay more than you owe; the extra stays on the card as a credit${t.creditCap === null ? '' : `, up to ${money(t.creditCap)}`}.</p>
       </div>
       <div class="time"><h2>Time</h2><p class="sub" style="margin:0 0 10px">The statement closes at the end of ${short(s.nextClose)}.</p>
-        <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="ddue" ${nextDue ? '' : 'disabled'}>To the due date${nextDue ? ' ' + short(nextDue) : ''}</button><button id="dst">To the statement</button><button id="d365">+1 year</button></div></div>
+        <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="ddue">To the due date ${short(nextDue)}</button><button id="dst">To the statement ${short(s.nextClose)}</button><button id="d365">+1 year</button></div></div>
     </div>
       <p style="margin:10px 0 0" class="msg ${note.err ? 'err' : ''}" id="msg">${esc(note.text)}</p>
     </div>`}
@@ -782,7 +784,7 @@ function play() {
   $('payall').onclick = () => payNow(G.state.balance - G.state.pending.reduce((a, x) => a + x, 0));
   $('d1').onclick = () => { endDays(1); play(); };
   $('d7').onclick = () => { endDays(7); play(); };
-  $('ddue').onclick = () => { if (nextDue) { endDays(nextDue - G.state.today); play(); } };
+  $('ddue').onclick = () => { endDays(nextDue - G.state.today); play(); };
   $('dst').onclick = () => { endDays(400, true); play(); };
   $('d365').onclick = () => { endDays(365); play(); };
 }
