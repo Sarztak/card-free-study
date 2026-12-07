@@ -177,10 +177,10 @@ end = struct
       ?(late_fee_first = safe_harbor_first) ?(late_fee_repeat = safe_harbor_repeat) ?(annual_fee = 0)
       ?penalty_rate ?(review_return = Next_statement_period) ?(grace = Grace_period 1) ?(more_balances = []) ~limit ~rate ~due_day () =
     let balances = { name = "A"; rate; grace = true; cap = None } :: more_balances in
-    let lowest = List.fold_left (fun a (b : balance_rule) -> Float.min a b.rate) rate balances in
+    let highest = List.fold_left (fun a (b : balance_rule) -> Float.max a b.rate) rate balances in
     (* default: 29.99 % (Bankrate: penalty rates are often "a whopping 29.99 percent"); none when the card's own rate is
        already that high *)
-    let penalty_rate = match penalty_rate with Some p -> p | None -> if lowest < 29.99 then Some 29.99 else None in
+    let penalty_rate = match penalty_rate with Some p -> p | None -> if highest < 29.99 then Some 29.99 else None in
     let dates = match statement_rule with
       | Days_before_due n -> if n < 21 then [ Gap_under_21_days n ] else []
       | Fixed_day statement_day ->            (* every month of a leap year and a common year *)
@@ -197,7 +197,7 @@ end = struct
              @ (if late_fee_first < 0 || late_fee_repeat < 0 || annual_fee < 0 then [ Fee_below_zero ] else [])
              @ (if late_fee_first > safe_harbor_first || late_fee_repeat > safe_harbor_repeat then [ Late_fee_above_safe_harbor ] else [])
              @ (if 4 * annual_fee > limit then [ Annual_fee_above_quarter_of_limit ] else [])
-             @ (match penalty_rate with Some p when p < lowest -> [ Penalty_rate_below_rate ] | _ -> [])
+             @ (match penalty_rate with Some p when p < highest -> [ Penalty_rate_below_rate ] | _ -> [])   (* below any balance's rate *)
              @ (match review_return with Days_after_review n when n < 0 || n > 45 -> [ Review_return_outside_0_to_45_days ] | _ -> [])
              @ (match grace with
                 | No_grace_period -> []

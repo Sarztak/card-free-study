@@ -26,7 +26,7 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 
 ## Level 3, step 1 in words
 - **Two balances**, each with its own rate, grace yes/no and optional cap, sharing one limit, statement, due date and minimum. Interest per balance, charged as its own row; the statement shows each.
-- **A payment:** what meets the minimum still due goes to the lowest rate, the rest to the highest (law), equal rates in proportion; more than is owed is a credit on the card. Card fees go into the lowest-rate balance. The penalty rate applies to every balance (a higher own rate is kept).
+- **A payment:** what meets the minimum still due goes to the lowest rate, the rest to the highest (law), equal rates in proportion; more than is owed is a credit on the card. Card fees go into the lowest-rate balance. The penalty rate applies to every balance; it may not be below any balance's rate.
 
 ## Level 2 in words
 - **Grace period** (setting: none, or back after 1 (default) or 2 statements paid in full): in grace, purchases build up no interest. From a statement's close to its deadline the interest that depends on it is held; on the deadline it is dropped if the statement was paid in full, or kept on only the part left unpaid (12 CFR 1026.54) and charged on the next statement.

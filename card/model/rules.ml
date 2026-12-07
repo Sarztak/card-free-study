@@ -71,9 +71,10 @@ let payable (t : terms) (s : state) = match t.Terms.credit_cap with
 let counts_today (t : terms) (at : clock) = clock_minutes at < clock_minutes t.Terms.cutoff
 
 (* The rate a balance has today: in the penalty stage, the penalty rate on every balance (Chase: "will apply to all existing
-   balances on your account"), unless the balance's own rate is higher; otherwise its own rate. rate_now: the first's. *)
+   balances on your account"; the terms refuse a penalty rate below any balance's rate); otherwise its own rate.
+   rate_now: the first balance's. *)
 let rate_of (t : terms) (s : state) i = let r = (rule t i).rate in match s.State.stage, t.Terms.penalty_rate with
-  | Penalty _, Some p -> Float.max r p
+  | Penalty _, Some p -> p
   | _ -> r
 let rate_now (t : terms) (s : state) = rate_of t s 0
 

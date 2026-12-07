@@ -140,6 +140,6 @@ A card can carry several balances, each with its own rate; they share one limit,
 | Inside a balance | Fees, then interest, then borrowed (as before) | Our assumption |
 | Card fees (late, annual) and the minimum interest top-up | Into the lowest-rate balance today; equal rates, the first listed | Our choice (the cheapest place; agreements put them with purchases) |
 | Grace period | Per balance: gets it or not (Chase: cash advances and transfers don't). One status for the card; paid in full = the whole statement. Not paid in full: each grace balance keeps interest on its own unpaid part, from the statement date | 1026.54; Chase agreement |
-| Penalty rate (60 days late) | On every balance; a balance whose own rate is higher keeps it | Chase: "will apply to all existing balances on your account and new transactions" |
+| Penalty rate (60 days late) | On every balance. The terms refuse a penalty rate below any balance's rate (real cards set it at or above all of them; the same rule as for one balance); the default 29.99 % becomes none when a balance is already at 29.99 % or more | Chase: "will apply to all existing balances on your account and new transactions"; Chase pricing: cash 28.49 %, penalty up to 29.99 %. Decided 6 Dec |
 
 **Later steps:** the rate increase on new transactions only (the old part kept as a protected balance, 1026.55(b)(3), (c)), cash advance and transfer fees, one-off balances (transfers, offers).

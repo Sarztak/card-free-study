@@ -106,7 +106,7 @@ let check_stage seed (t : terms) (mid : state) (s' : state) =
   (* the rate charged follows the stage *)
   let r = rate_now t s' in
   (match s'.stage, t.Terms.penalty_rate with
-   | Penalty _, Some p -> if r <> Float.max p t.Terms.rate then err "penalty stage but not the penalty rate"
+   | Penalty _, Some p -> if r <> p then err "penalty stage but not the penalty rate"
    | _ -> if r <> t.Terms.rate then err "normal stage but not the card's rate")
 
 let run seed =

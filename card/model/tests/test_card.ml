@@ -442,10 +442,13 @@ let () =
   let o3 = fst (ok (borrow_in t3 (ok (open_card t3 ~on_:jan1 ~balance:0)) 0 50000)) in
   check "B at the lower rate: the late fee goes into B" ((List.nth (days t3 o3 52).parts 1).unpaid_fees = 3000);
   (* penalty: on every balance, unless a balance's own rate is higher *)
-  let tp = two ~penalty_rate:(Some 29.99) 18. 35. in
+  check "a penalty rate below any balance's rate refused (29.99% with B at 35%)"
+    (Terms.make ~penalty_rate:(Some 29.99) ~more_balances:[ { name = "B"; rate = 35.; grace = true; cap = None } ] ~limit:1 ~rate:18. ~due_day:(day 20) () = Error [ Penalty_rate_below_rate ]);
+  check "default penalty rate: none when any balance is at 29.99% or more" ((two 18. 35.).penalty_rate = None && (two 18. 28.).penalty_rate = Some 29.99);
+  let tp = two 18. 28. in
   let op = fst (ok (borrow_in tp (fst (ok (borrow_in tp (ok (open_card tp ~on_:jan1 ~balance:0)) 0 50000))) 1 10000)) in
   let pen = days tp op (days_between jan1 (date 2026 6 7)) in
-  check "penalty stage: A at 29.99%, B keeps its own 35%" ((match pen.stage with Penalty _ -> true | _ -> false) && rate_of tp pen 0 = 29.99 && rate_of tp pen 1 = 35.);
+  check "penalty stage: both balances at 29.99%" ((match pen.stage with Penalty _ -> true | _ -> false) && rate_of tp pen 0 = 29.99 && rate_of tp pen 1 = 29.99);
   (* grace with two balances: A $1,000 at 20%, B $500 at 28%; $600 paid by the due date *)
   let tg = two ~grace:(Grace_period 1) 20. 28. in
   let og = fst (ok (borrow_in tg (fst (ok (borrow_in tg (ok (open_card tg ~on_:jan1 ~balance:0)) 0 100000))) 1 50000)) in

@@ -51,9 +51,9 @@
   function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [] }) {
     // Balances (card.ml, level 3): the first from rate (grace, no cap), then moreBalances [{ name, rate, grace, cap }].
     const balances = [{ name: 'A', rate, grace: true, cap: null }, ...moreBalances];
-    const lowest = Math.min(...balances.map((b) => b.rate));
+    const highest = Math.max(...balances.map((b) => b.rate));
     // Penalty rate (card.ml): default 29.99%, none when the card's rate is already that high; null = no penalty rate.
-    if (penaltyRate === undefined) penaltyRate = lowest < 29.99 ? 29.99 : null;
+    if (penaltyRate === undefined) penaltyRate = highest < 29.99 ? 29.99 : null;
     const problems = [];
     if (!(limit > 0)) problems.push({ kind: 'limit_not_above_zero' });
     if (!balances.every((b) => b.rate >= 0)) problems.push({ kind: 'rate_below_zero' });
@@ -72,7 +72,7 @@
     if (!(lateFeeFirst >= 0 && lateFeeRepeat >= 0 && annualFee >= 0)) problems.push({ kind: 'fee_below_zero' });
     if (lateFeeFirst > SAFE_HARBOR_FIRST || lateFeeRepeat > SAFE_HARBOR_REPEAT) problems.push({ kind: 'late_fee_above_safe_harbor' });
     if (4 * annualFee > limit) problems.push({ kind: 'annual_fee_above_quarter_of_limit' });
-    if (penaltyRate !== null && penaltyRate < lowest) problems.push({ kind: 'penalty_rate_below_rate' });
+    if (penaltyRate !== null && penaltyRate < highest) problems.push({ kind: 'penalty_rate_below_rate' });
     // When the rate comes down after a clean review (card.ml): 'next' = from the next statement period, or 0-45 days after.
     if (reviewReturn !== 'next' && !(Number.isInteger(reviewReturn) && reviewReturn >= 0 && reviewReturn <= 45)) problems.push({ kind: 'review_return_outside_0_to_45_days' });
     // Grace period (card.ml): 0 = none, or the statements paid in full in a row to get it back (1 or 2). Each due date's
@@ -160,8 +160,8 @@
   const payable = (t, s) => t.creditCap === null ? null : Math.max(0, s.balance - s.pending.reduce((a, x) => a + x, 0) + t.creditCap);
   const countsToday = (t, at) => at < t.cutoff;
   // Stages: { kind: 'normal' } | { kind: 'notice', start } | { kind: 'penalty', since, onTime, returnOwed }
-  // Each balance's rate today (rules.ml): the penalty rate on every balance in the penalty stage, unless its own is higher.
-  const rateOf = (t, s, i) => { const r = t.balances[i].rate; return s && s.stage.kind === 'penalty' && t.penaltyRate !== null ? Math.max(r, t.penaltyRate) : r; };
+  // Each balance's rate today (rules.ml): the penalty rate on every balance in the penalty stage (never below any balance's rate: terms).
+  const rateOf = (t, s, i) => { const r = t.balances[i].rate; return s && s.stage.kind === 'penalty' && t.penaltyRate !== null ? t.penaltyRate : r; };
   const rateNow = (t, s) => rateOf(t, s, 0);
   const dailyRateOf = (t, s, i) => rateOf(t, s, i) / 100 / t.dayBasis;
   const dailyRate = (t, s) => dailyRateOf(t, s, 0);

@@ -154,7 +154,7 @@ function problemText(p) {
   if (p.kind === 'annual_fee_above_quarter_of_limit') return 'The annual fee can be at most 25% of the credit limit (Regulation Z).';
   if (p.kind === 'review_return_outside_0_to_45_days') return 'After a review, the rate must come down within 45 days.';
   if (p.kind === 'grace_deadline_after_next_statement') return `With a grace period, each due date must come before the next statement: some don't (e.g. ${shortY(p.due)}). Use fewer days before the due date.`;
-  if (p.kind === 'penalty_rate_below_rate') return 'The penalty rate must be at least the card\'s rate (or empty for none).';
+  if (p.kind === 'penalty_rate_below_rate') return 'The penalty rate must be at least every balance\'s rate (or empty for none).';
   if (p.kind === 'credit_cap_below_zero') return 'The largest credit can be $0 or more, or left empty for no cap.';
   return null;
 }
