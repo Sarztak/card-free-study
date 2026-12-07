@@ -164,7 +164,7 @@ A balance may charge a fee on each transaction into it. A cash advance is not a 
 | Cash advance | 28.49 % | No | $10 or 5 % | Chase pricing ("Cash Advances ... Either $10 or 5%"; cash APR 28.49 %); Citi the same fee |
 | Balance transfer | Balance A's rate | No | $5 or 5 % | Chase and Citi: "Either $5 or 5% of the amount of each transfer, whichever is greater"; Chase's transfer APR range is its purchase APR range; Citi adds transfers to the purchase balance; both: no grace period on transfers |
 
-A transfer without an offer is a balance like any other (no new rules). A transfer with an offer (0 % for a period, then a rate) is a one-off balance: level 4.
+A transfer without an offer is a balance like any other (no new rules). In the game a transfer is made once, on the opening day, for the amount given at setup (it must fit the limit; its fee goes on top); nothing else goes into a transfer balance, so there is no transfer button while playing. A bank may accept later transfer requests too; those come with offers (level 4). A transfer with an offer (0 % for a period, then a rate) is a one-off balance: level 4.
 
 **Equal rates and the minimum (confirmed 7 Dec):** when the lowest rate is shared, the part of a payment that meets the minimum is split in proportion too, the same rule as for the excess. The law leaves the minimum to the issuer (comment 53-1).
 

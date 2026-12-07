@@ -165,7 +165,7 @@ let draft = null;
 const setupState = { custom: {}, saved: {} };
 const LETTERS = ['A', 'B', 'C'], MAX_EXTRA = 2;
 const KINDS = [['custom', 'Custom'], ['cash', 'Cash advance'], ['transfer', 'Balance transfer']];
-const KIND_NOTE = { cash: 'Cash advance fills in 28.49%, no grace period, $10 or 5% per advance.', transfer: 'Balance transfer fills in balance A\'s rate, no grace period, $5 or 5% per transfer.' };
+const KIND_NOTE = { cash: 'Cash advance fills in 28.49%, no grace period, $10 or 5% per advance.', transfer: 'Balance transfer fills in balance A\'s rate, no grace period, $5 or 5% fee. The transfer is made once, on the opening day; nothing else goes into this balance.' };
 const EMPTY_EXTRA = { kind: 'custom', rate: '', grace: 'yes', feeflat: '', feepct: '', cap: '' };
 const presetFor = (kind, aRate) => kind === 'cash' ? { rate: '28.49', grace: 'no', feeflat: '10', feepct: '5', cap: '' } : { rate: aRate, grace: 'no', feeflat: '5', feepct: '5', cap: '' };
 const kindLabel = (i) => { const b = G && G.setup && G.setup.extra && G.setup.extra[i - 1]; return b && b.kind !== 'custom' ? KINDS.find(([k]) => k === b.kind)[1] : null; };
@@ -187,6 +187,7 @@ function setup() {
     <section class="card"><h2>Extra balances</h2><p class="sub" style="margin:0">${(s.extra || []).length ? 'Each has its own rate, grace period, fee and cap, and shares the card\'s limit, statement, due date and minimum.' : 'None: the card has one balance. An extra balance has its own rate, grace period, fee and cap, and shares the card\'s limit, statement, due date and minimum.'}</p>${(s.extra || []).length < MAX_EXTRA ? `<div class="act" style="margin-top:12px"><button type="button" id="add-bal">Add extra balance ${LETTERS[(s.extra || []).length + 1]}</button></div>` : ''}</section>
     ${(s.extra || []).map((b, k) => { const L = LETTERS[k + 1]; return `<section class="card"><h2>Extra balance ${L}</h2><div class="fields">
       <div class="fld"><span class="lab">Kind</span>${dropdown('f-kind-' + k, KINDS, b.kind || 'custom')}<div class="hint">${b.kind && b.kind !== 'custom' ? KIND_NOTE[b.kind] + ' From current card agreements; see DEFAULTS.md. ' : ''}Custom brings back your own values.</div></div>
+      ${b.kind === 'transfer' ? `<div class="fld"><label class="lab" for="f-amount-${k}">Amount transferred</label><span class="money">$<input id="f-amount-${k}" inputmode="decimal" value="${esc(b.amount ?? '')}"></span><div class="hint">Debt from another card, moved here on the opening day. The bank pays the other card; you get no money to spend. Must fit the limit; its fee is added on top.</div></div>` : ''}
       <div class="fld"><label class="lab" for="f-rate-${k}">Interest rate per year</label><span class="money"><input id="f-rate-${k}" inputmode="decimal" value="${esc(b.rate ?? '')}">%</span></div>
       <div class="fld"><span class="lab">Grace period</span>${dropdown('f-grace-' + k, [['yes', 'Yes'], ['no', 'No: interest from the day of each transaction']], b.grace ?? 'yes')}</div>
       <div class="fld"><label class="lab" for="f-feeflat-${k}">Fee on each transaction: flat</label><span class="money">$<input id="f-feeflat-${k}" inputmode="decimal" value="${esc(b.feeflat ?? '')}"></span><div class="hint">Optional. The fee is this or the percent, whichever is more, added on top, into ${L}.</div></div>
@@ -226,7 +227,7 @@ function setup() {
     due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
     date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value,
     mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value, grace: $('f-grace').dataset.value, extra: [...document.querySelectorAll('[id^="f-kind-"]')].map((d) => { const k = d.id.slice(7);
-      return { kind: d.dataset.value, rate: $('f-rate-' + k).value, grace: $('f-grace-' + k).dataset.value, feeflat: $('f-feeflat-' + k).value, feepct: $('f-feepct-' + k).value, cap: $('f-cap-' + k).value }; }) });
+      return { kind: d.dataset.value, amount: $('f-amount-' + k) ? $('f-amount-' + k).value : '', rate: $('f-rate-' + k).value, grace: $('f-grace-' + k).dataset.value, feeflat: $('f-feeflat-' + k).value, feepct: $('f-feepct-' + k).value, cap: $('f-cap-' + k).value }; }) });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
     const t = readTerms(r), out = $('f-preview');
@@ -243,7 +244,7 @@ function setup() {
     out.className = 'msg preview'; out.textContent = `First statements: ${list.join(' · ')} …`;
     return t;
   };
-  for (const el of document.querySelectorAll('[id^="f-rate-"],[id^="f-feeflat-"],[id^="f-feepct-"],[id^="f-cap-"]')) el.addEventListener('input', preview);
+  for (const el of document.querySelectorAll('[id^="f-amount-"],[id^="f-rate-"],[id^="f-feeflat-"],[id^="f-feepct-"],[id^="f-cap-"]')) el.addEventListener('input', preview);
   for (const id of ['f-limit', 'f-rate', 'f-gap', 'f-minint', 'f-cap', 'f-balance', 'f-mfloor', 'f-mpct', 'f-lf1', 'f-lf2', 'f-af', 'f-pen']) if ($(id)) $(id).addEventListener('input', preview);
   // Extra balances: add (the last removed one's values come back), remove, and kind presets (Custom brings back your own values).
   const FIELDS = ['rate', 'grace', 'feeflat', 'feepct', 'cap'], pick = (b) => Object.fromEntries(FIELDS.map((f) => [f, b[f]]));
@@ -268,9 +269,15 @@ function setup() {
     if (isNaN(cents(r.balance))) { $('f-preview').className = 'msg preview err'; $('f-preview').textContent = 'Enter what is already owed as an amount.'; return; }
     const o = E.openCard(t.terms, fromISO(r.date), cents(r.balance));
     if (o.problems) { $('f-preview').className = 'msg preview err'; $('f-preview').textContent = `The card can't start with a credit above ${money(t.terms.creditCap)}.`; return; }
-    const st = o.state;
-    G = { setup: r, terms: t.terms, state: st, rows: [], path: [{ day: st.today, balance: st.balance }], history: [] };
-    note = { text: 'Card opened. Buy something, pay, or let days pass.', err: false };
+    let st = o.state; const rows = [], moved = [];
+    // Transfers: made once, on the opening day, into their balance (with its fee); nothing else goes into a transfer balance.
+    for (const [k, b] of r.extra.entries()) if (b.kind === 'transfer' && cents(b.amount || '0') > 0) {
+      const x = E.borrowIn(t.terms, st, k + 1, cents(b.amount));
+      if (x.refused) { $('f-preview').className = 'msg preview err'; $('f-preview').textContent = `The transfer into ${LETTERS[k + 1]} doesn't fit: only ${money(x.limit || 0)} is available.`; return; }
+      st = x.state; rows.push(...x.rows); moved.push(`${money(cents(b.amount))} into ${LETTERS[k + 1]}`);
+    }
+    G = { setup: r, terms: t.terms, state: st, rows, path: [{ day: st.today, balance: st.balance }], history: [] };
+    note = { text: `Card opened.${moved.length ? ` Transferred ${moved.join(', ')} (with the fee).` : ''} Buy something, pay, or let days pass.`, err: false };
     play();
   };
   if ($('back')) $('back').onclick = play;
@@ -400,7 +407,7 @@ function play() {
       <p style="margin:10px 0 0" class="msg err" id="msg">${esc(note.text)}</p></div>` : `<div class="panel" style="margin-top:24px"><div class="controls">
       <div>
       <h2>Today</h2>
-      <div class="act"><label for="amt-buy">${multi() ? 'Use the card' : 'Buy'}</label><span class="money">$<input id="amt-buy" inputmode="decimal" value="50.00"></span>${multi() ? G.terms.balances.map((b, i) => `<button class="go" id="buy${i}">${i > 0 && kindLabel(i) ? `${kindLabel(i)} (${esc(b.name)})` : i === 0 ? 'Purchase (A)' : `Into ${esc(b.name)}`}</button>`).join('') : '<button class="go" id="buy">Buy</button>'}</div>
+      <div class="act"><label for="amt-buy">${multi() ? 'Use the card' : 'Buy'}</label><span class="money">$<input id="amt-buy" inputmode="decimal" value="50.00"></span>${multi() ? G.terms.balances.map((b, i) => kindLabel(i) === 'Balance transfer' ? '' : `<button class="go" id="buy${i}">${i > 0 && kindLabel(i) ? `${kindLabel(i)} (${esc(b.name)})` : i === 0 ? 'Purchase (A)' : `Into ${esc(b.name)}`}</button>`).join('') : '<button class="go" id="buy">Buy</button>'}</div>
       ${multi() ? '<p class="sub" style="margin:4px 0 0">A real card decides the balance by how it is used (a shop, an ATM); here each use goes to one balance.</p>' : ''}
       <div class="act"><label for="amt-pay">Pay</label><span class="money">$<input id="amt-pay" inputmode="decimal" value="${((minLeft > 0 ? minLeft : Math.max(0, Math.min(s.balance, 10000))) / 100).toFixed(2)}"></span><span class="at">at</span>${timePicker(G.payAt ?? E.NOON)}<button id="pay">Pay</button><button id="paymin" ${minLeft > 0 ? '' : 'disabled'}>Pay minimum ${money(minLeft)}</button><button id="payall" ${owedAfterWaiting > 0 ? '' : 'disabled'}>Pay balance ${money(Math.max(0, owedAfterWaiting))}</button></div>
       <p class="at-note" id="at-note"></p>
@@ -425,7 +432,7 @@ function play() {
   $('undo').onclick = () => { const h = JSON.parse(G.history.pop()); Object.assign(G, h); note = { text: 'Undone.', err: false }; play(); };
   $('new').onclick = setup;
   if (s.chargedOff !== null) return;
-  if (multi()) G.terms.balances.forEach((_, i) => { $('buy' + i).onclick = () => { today(['borrowIn', cents($('amt-buy').value), i]); play(); }; });
+  if (multi()) G.terms.balances.forEach((_, i) => { if ($('buy' + i)) $('buy' + i).onclick = () => { today(['borrowIn', cents($('amt-buy').value), i]); play(); }; });
   else $('buy').onclick = () => { today(['borrow', cents($('amt-buy').value)]); play(); };
   wireTimePicker();
   const payNow = (amount) => { const at = readTime();
