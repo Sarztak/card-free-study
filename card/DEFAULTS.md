@@ -144,4 +144,19 @@ A card can carry several balances, each with its own rate; they share one limit,
 
 **Not used, on purpose (decided 7 Dec): the rate increase on new transactions only.** The law lets a bank raise the rate on new transactions for any reason, with 45 days' notice, not in the first year, keeping what was owed before (and anything up to 14 days after the notice) at the old rate as a protected balance with its own repayment rules (12 CFR 1026.55(b)(3), (c); 1026.9(g)). Every trigger for it is the bank's own choice (Chase and Citi: one late payment; others: credit score, repricing), and in this model lateness already has the stronger rule: at 60 days the penalty rate applies to everything owed and to new transactions (1026.55(b)(4)). Without a bank's trigger nothing would start it, so it is left out; bank-chosen triggers would plug in here. The payment order already handles the extra balances it would create (checked: four balances, $535 paid with a $35 minimum).
 
-**Later steps:** cash advance and transfer fees, one-off balances (transfers, offers).
+## Level 3, step 2: a fee on each transaction (cash advances; decided 7 Dec)
+A balance may charge a fee on each transaction into it. A cash advance is not a separate type: it is a balance with its own rate, no grace period, an optional cap and this fee.
+
+| Rule | What the engine does | Source |
+|---|---|---|
+| Fee | The greater of a flat amount and a percent of the transaction; per balance; default none | Chase and Citi: "Either $10 or 5% of the amount of each [cash advance], whichever is greater" |
+| Added how | On top: you get the full amount; the fee is added to the balance as its own row | Citi: "We add a Cash Advance fee to the Cash Advance balance" |
+| Where | Into the same balance, as a fee (cleared first inside it); counts toward that balance's cap | Citi; Capital One posts it "as a Cash Advance transaction" |
+| Interest on it | From the day it is charged, like the rest of that balance | Chase: from "the date of a related transaction"; Citi: from "the day a charge is added to that balance" |
+| Limit | The transaction must fit what is available; its fee may take the card over the limit | Citi: "We may authorize Transactions that cause your balance to exceed your credit limit"; our level-0 rule (borrowing can't pass the limit, charges can) |
+| Minimum | Inside the 1 % (part of the new balance), not added on top like late fees | Chase's formula adds only interest and late fees |
+| Grace | Stays a free setting on every balance: the law neither requires nor forbids it, so a fee balance with grace is allowed (no real card offers it) | 1026.54; decided 7 Dec |
+
+**Presets:** the game can fill a balance in as a real kind ("Set B up as a cash advance": Chase's 28.49 %, no grace, $10 or 5 %); the engine itself stays general.
+
+**Later steps:** balance transfers (a one-off balance made by a transfer, with its fee), offers (level 4).

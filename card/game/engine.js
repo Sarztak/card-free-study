@@ -50,7 +50,7 @@
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
   function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [] }) {
     // Balances (card.ml, level 3): the first from rate (grace, no cap), then moreBalances [{ name, rate, grace, cap }].
-    const balances = [{ name: 'A', rate, grace: true, cap: null }, ...moreBalances];
+    const balances = [{ name: 'A', rate, grace: true, cap: null, fee: null }, ...moreBalances.map((b) => ({ fee: null, ...b }))];
     const highest = Math.max(...balances.map((b) => b.rate));
     // Penalty rate (card.ml): default 29.99%, none when the card's rate is already that high; null = no penalty rate.
     if (penaltyRate === undefined) penaltyRate = highest < 29.99 ? 29.99 : null;
@@ -58,6 +58,8 @@
     if (!(limit > 0)) problems.push({ kind: 'limit_not_above_zero' });
     if (!balances.every((b) => b.rate >= 0)) problems.push({ kind: 'rate_below_zero' });
     if (balances.some((b) => b.cap !== null && b.cap < 0)) problems.push({ kind: 'balance_cap_below_zero' });
+    // A fee on each transaction into a balance (card.ml): the greater of flat and percentOf % of it, added on top, into that balance.
+    if (balances.some((b) => b.fee && (b.fee.flat < 0 || b.fee.percentOf < 0))) problems.push({ kind: 'transaction_fee_below_zero' });
     if (statementRule.kind === 'before') { if (!(statementRule.days >= 21)) problems.push({ kind: 'gap_under_21', days: statementRule.days }); }
     else for (const y of [2024, 2025]) for (let m = 1; m <= 12; m++) {
       const g = fixedGap(y, m, statementRule.day, dueDay);
@@ -104,7 +106,7 @@
     const ps = [];
     if (f.unpaidInterest < 0 || f.unpaidFees < 0 || f.unpaidFees + f.unpaidInterest > Math.max(0, f.balance)) ps.push('unpaid_interest_outside_balance');
     if (f.accrued < 0) ps.push('built_up_interest_below_zero');
-    if (f.periodPurchases < 0 || f.periodPayments < 0 || f.periodLateFees < 0 || f.periodAnnualFees < 0 || f.interestSoFar < 0 || f.cycles < 0) ps.push('period_totals_below_zero');
+    if (f.periodPurchases < 0 || f.periodPayments < 0 || f.periodLateFees < 0 || f.periodAnnualFees < 0 || f.periodTransactionFees < 0 || f.interestSoFar < 0 || f.cycles < 0) ps.push('period_totals_below_zero');
     if (f.periodFrom > f.nextClose || f.today > f.nextClose) ps.push('next_statement_not_ahead');
     if (t.creditCap !== null && f.balance < -t.creditCap) ps.push('credit_over_cap');
     if (f.dues.reduce((a, d) => a + d.left, 0) > Math.max(0, f.balance)) ps.push('amounts_due_above_balance');
@@ -122,8 +124,8 @@
   function statementProblems(f) {
     const ps = [];
     if (f.closedOn < f.from) ps.push('period_ends_before_it_starts');
-    if (f.purchases < 0 || f.payments < 0 || f.interest < 0 || f.lateFees < 0 || f.annualFees < 0) ps.push('amount_below_zero');
-    if (f.closing !== f.opening + f.purchases - f.payments + f.interest + f.lateFees + f.annualFees) ps.push('closing_does_not_add_up');
+    if (f.purchases < 0 || f.payments < 0 || f.interest < 0 || f.lateFees < 0 || f.annualFees < 0 || f.transactionFees < 0) ps.push('amount_below_zero');
+    if (f.closing !== f.opening + f.purchases - f.payments + f.interest + f.lateFees + f.annualFees + f.transactionFees) ps.push('closing_does_not_add_up');
     if (f.due - f.closedOn < 21) ps.push('due_under_21_days_after_close');
     if (f.minimum < 0 || f.minimum > Math.max(0, f.closing)) ps.push('minimum_outside_0_to_closing');
     if (f.pastDue < 0 || f.pastDue > f.minimum) ps.push('past_due_above_minimum');
@@ -138,7 +140,7 @@
     ...(f.deadline === nextBusinessDay(f.dueOn) ? [] : ['deadline_not_next_business_day']), ...(f.left <= f.statementMinimum ? [] : ['due_above_statement_minimum'])], f);
   function openCard(t, on, balance) {
     const f = { openedOn: on, today: on, balance, unpaidFees: 0, unpaidInterest: 0, accrued: 0, periodFrom: on, periodOpening: balance,
-      periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, nextClose: nextCloseAfter(t, on), statements: [],
+      periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, periodTransactionFees: 0, nextClose: nextCloseAfter(t, on), statements: [],
       interestSoFar: 0, dues: [], pending: [], cycles: 0, lastLateCycle: null, stage: { kind: 'normal' }, chargedOff: null,
       paidInARow: balance <= 0 ? 2 : 0, inGrace: balance <= 0, window: null,
       parts: t.balances.map((_, i) => ({ ...EMPTY_PART, amount: i === 0 && balance > 0 ? balance : 0 })) };
@@ -196,7 +198,15 @@
     const [added, credit] = useCredit(Math.max(0, -s.balance), a);
     let n = put(t, s, s.parts.map((p, j) => j === i ? { ...p, amount: p.amount + added, purchases: p.purchases + a } : p), credit);
     n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
-    return { state: n, row: row({ on: s.today, what: 'borrowed', amount: a, balanceAfter: n.balance, part: i }) };
+    const rows = [row({ on: s.today, what: 'borrowed', amount: a, balanceAfter: n.balance, part: i })];
+    const f = t.balances[i].fee, fee = f ? Math.max(f.flat, Math.round(f.percentOf / 100 * a)) : 0;
+    if (fee > 0) {
+      const [add2, credit2] = useCredit(Math.max(0, -n.balance), fee);
+      n = put(t, n, n.parts.map((p, j) => { if (j !== i) return p; const am = p.amount + add2; return { ...p, amount: am, unpaidFees: Math.min(p.unpaidFees + fee, am - p.unpaidInterest) }; }), credit2);
+      n = state(t, { ...n, periodTransactionFees: n.periodTransactionFees + fee });
+      rows.push(row({ on: s.today, what: 'fee', amount: fee, balanceAfter: n.balance, part: i }));
+    }
+    return { state: n, rows, row: rows[0] };
   }
   const borrow = (t, s, a) => borrowIn(t, s, 0, a);
   // Where a payment goes (rules.ml, allocate): what meets the minimum still due to the lowest rate first, the rest to the
@@ -347,13 +357,13 @@
       const minimum = pastDue + fresh;
       const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh, statementMinimum: minimum })] : s.dues;
       statement = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases, payments: s.periodPayments,
-        interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, closing: balance, due: dueOn, pastDue, minimum,
+        interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, transactionFees: s.periodTransactionFees, closing: balance, due: dueOn, pastDue, minimum,
         parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount })) };
       must('statement', statementProblems(statement), statement);
       const window = openWindow(t, s, balance, deadlineFor(dueOn));
       s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, stmt: window ? p.amount : 0 })), credit);
       s = state(t, { ...s,
-        periodFrom: s.today + 1, periodOpening: balance, periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0,
+        periodFrom: s.today + 1, periodOpening: balance, periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, periodTransactionFees: 0,
         nextClose: nextCloseAfter(t, s.today), statements: [statement, ...s.statements], interestSoFar: s.interestSoFar + interest, dues, cycles: s.cycles + 1,
         window });
       rows.push(...interestRows);
@@ -375,7 +385,7 @@
     const rows = [], refused = [];
     for (const a of actions) {
       const r = act(t, s, a);
-      if (r.refused) refused.push({ action: a, why: r.refused, limit: r.limit }); else { s = r.state; if (r.row) rows.push(r.row); }
+      if (r.refused) refused.push({ action: a, why: r.refused, limit: r.limit }); else { s = r.state; if (r.rows) rows.push(...r.rows); else if (r.row) rows.push(r.row); }
     }
     const e = endOfDay(t, s);
     return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };

@@ -31,14 +31,15 @@ let check (t : terms) ~(start : state) ~(rows : row list) ~(final : state) =
   let sts = List.rev final.statements in
   let bad = ref [] in
   let fail i = if not (List.mem i !bad) then bad := i :: !bad in
-  if final.balance <> start.balance + sum Borrowed + sum Interest + sum Late_fee + sum Annual_fee - sum Paid then fail Balance_adds_up;
+  if final.balance <> start.balance + sum Borrowed + sum Interest + sum Late_fee + sum Annual_fee + sum Transaction_fee - sum Paid then fail Balance_adds_up;
   List.iter (fun (r : row) -> if r.what = Borrowed && r.balance_after > t.Terms.limit then fail Borrowing_within_limit) rows;
   let rec ordered = function (a : row) :: ((b : row) :: _ as tl) -> Date.compare a.on_ b.on_ <= 0 && ordered tl | _ -> true in
   if not (ordered rows) then fail Rows_in_date_order;
   List.iter (fun (st : statement) ->
     let inside d = Date.compare d st.from_ >= 0 && Date.compare d st.closed_on <= 0 in
     if st.purchases <> sum ~inside Borrowed || st.payments <> sum ~inside Paid || st.interest <> sum ~inside Interest
-       || st.late_fees <> sum ~inside Late_fee || st.annual_fees <> sum ~inside Annual_fee then fail Statement_matches_rows) sts;
+       || st.late_fees <> sum ~inside Late_fee || st.annual_fees <> sum ~inside Annual_fee
+       || st.transaction_fees <> sum ~inside Transaction_fee then fail Statement_matches_rows) sts;
   List.iter (fun (r : row) -> if r.what = Late_fee then
     match List.find_opt (fun (st : statement) -> Date.compare (Date.next (next_business_day st.due)) r.on_ = 0) sts with
     | None -> fail Late_fee_only_after_a_missed_deadline

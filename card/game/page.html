@@ -124,7 +124,7 @@ const short = (n) => { const [, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}`; }
 const shortY = (n) => { const [y, m, d] = E.ymd(n); return `${MON[m - 1]} ${d}, ${y}`; };
 const multi = () => G && G.terms && G.terms.balances.length > 1;
 const bname = (i) => G.terms.balances[i].name;
-const WHAT = { borrowed: 'Purchase', paid: 'Payment, thank you', interest: 'Interest charge', 'late fee': 'Late fee', 'annual fee': 'Annual fee' };
+const WHAT = { borrowed: 'Purchase', paid: 'Payment, thank you', interest: 'Interest charge', 'late fee': 'Late fee', 'annual fee': 'Annual fee', fee: 'Transaction fee' };
 const WHY = { amount_not_above_zero: 'Enter an amount above $0.', no_such_balance: 'This card has no such balance.', over_available: (l) => `Only ${money(l)} is available to borrow${G.terms.balances.length > 1 ? ' into that balance' : ''}.`, over_credit_cap: (l) => `This card holds a credit of at most ${money(G.terms.creditCap)}, so you can pay up to ${money(l)} now.` };
 
 let G = null;            // game: { setup, terms, state, rows, path, history }
@@ -140,7 +140,8 @@ function readTerms(raw) {
   return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule, minimumInterest, creditCap, minimum, cutoff: Number(raw.cutoff ?? E.FIVE_PM),
     lateFeeFirst: cents(raw.lf1 ?? '30'), lateFeeRepeat: cents(raw.lf2 ?? '41'), annualFee: cents(raw.af || '0'),
     penaltyRate: String(raw.pen ?? '').trim() === '' ? null : parseFloat(raw.pen), reviewReturn: (raw.rret ?? 'next') === 'next' ? 'next' : Number(raw.rret), grace: Number(raw.grace ?? '1'),
-    moreBalances: String(raw.rateb ?? '').trim() === '' ? [] : [{ name: 'B', rate: parseFloat(raw.rateb), grace: raw.graceb !== 'no', cap: String(raw.capb ?? '').trim() === '' ? null : cents(raw.capb) }] });
+    moreBalances: String(raw.rateb ?? '').trim() === '' ? [] : [{ name: 'B', rate: parseFloat(raw.rateb), grace: raw.graceb !== 'no', cap: String(raw.capb ?? '').trim() === '' ? null : cents(raw.capb),
+      fee: String(raw.feeflat ?? '').trim() === '' && String(raw.feepct ?? '').trim() === '' ? null : { flat: cents(raw.feeflat || '0'), percentOf: parseFloat(raw.feepct || '0') } }] });
 }
 function problemText(p) {
   if (p.kind === 'limit_not_above_zero') return 'The limit must be above $0.';
@@ -159,8 +160,10 @@ function problemText(p) {
   return null;
 }
 
+let draft = null;
+const takeDraft = () => { const d = draft; draft = null; return d; };
 function setup() {
-  const s = (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', rret: 'next', grace: '1', rateb: '', graceb: 'yes', capb: '' };
+  const s = takeDraft() || (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', rret: 'next', grace: '1', rateb: '', graceb: 'yes', capb: '' };
   const DAYS = [...Array(28)].map((_, i) => [String(i + 1), `${i + 1}${ordinal(i + 1)}`]).concat([['last', 'Last day of the month']]);
   $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
     <p class="sub">A limit, one yearly rate, interest every day, charged once a month on the statement. Each statement has a minimum payment and a due date. A payment counts that day if made before the cut-off, otherwise the next day; when the due date isn't a business day, the next business day is still on time. Anything left unpaid becomes past due and is added to the next minimum, and a late fee is charged the day after the deadline.</p>
@@ -173,6 +176,8 @@ function setup() {
       <div class="fld"><span class="lab">Grace period</span>${dropdown('f-grace', [['1', 'Back after 1 statement paid in full (default)'], ['2', 'Back after 2 in a row'], ['0', 'None']], s.grace ?? '1')}<div class="hint">Pay a statement in full by its due date and its purchases are charged no interest.</div></div>
       <div class="fld"><label class="lab" for="f-rateb">Second balance (B): rate per year</label><span class="money"><input id="f-rateb" inputmode="decimal" value="${esc(s.rateb ?? '')}">%</span><div class="hint">Empty = one balance. The first balance (A) uses the rate above.</div></div>
       <div class="fld"><span class="lab">B gets the grace period</span>${dropdown('f-graceb', [['yes', 'Yes'], ['no', 'No: interest from the day of each purchase']], s.graceb ?? 'yes')}</div>
+      <div class="fld"><span class="lab">B's fee on each transaction (optional)</span><span class="money">$<input id="f-feeflat" inputmode="decimal" value="${esc(s.feeflat ?? '')}" style="width:5em"></span> or <span class="money"><input id="f-feepct" inputmode="decimal" value="${esc(s.feepct ?? '')}" style="width:4em">%</span>, whichever is more<div class="hint">Added on top of each transaction into B, into B. Empty = none.</div></div>
+      <div class="fld"><button type="button" id="preset-cash">Set B up as a cash advance</button><div class="hint">Chase's terms: 28.49%, no grace period, $10 or 5% per advance (you can change them after).</div></div>
       <div class="fld"><label class="lab" for="f-capb">B's cap (optional)</label><span class="money">$<input id="f-capb" inputmode="decimal" value="${esc(s.capb ?? '')}"></span><div class="hint">At most this much of the limit can be in B. Empty = no cap.</div></div>
       <div class="fld"><label class="lab" for="f-minint">Minimum interest charge</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span><div class="hint">When any interest is charged.</div></div>
     </div></section>
@@ -208,7 +213,7 @@ function setup() {
   const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').dataset.value, comp: $('f-comp').dataset.value,
     due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
     date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value,
-    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value, grace: $('f-grace').dataset.value, rateb: $('f-rateb').value, graceb: $('f-graceb').dataset.value, capb: $('f-capb').value });
+    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value, grace: $('f-grace').dataset.value, rateb: $('f-rateb').value, graceb: $('f-graceb').dataset.value, capb: $('f-capb').value, feeflat: $('f-feeflat').value, feepct: $('f-feepct').value });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
     const t = readTerms(r), out = $('f-preview');
@@ -225,7 +230,8 @@ function setup() {
     out.className = 'msg preview'; out.textContent = `First statements: ${list.join(' · ')} …`;
     return t;
   };
-  for (const id of ['f-limit', 'f-rate', 'f-rateb', 'f-capb', 'f-gap', 'f-minint', 'f-cap', 'f-balance', 'f-mfloor', 'f-mpct', 'f-lf1', 'f-lf2', 'f-af', 'f-pen']) $(id).addEventListener('input', preview);
+  for (const id of ['f-limit', 'f-rate', 'f-rateb', 'f-capb', 'f-feeflat', 'f-feepct', 'f-gap', 'f-minint', 'f-cap', 'f-balance', 'f-mfloor', 'f-mpct', 'f-lf1', 'f-lf2', 'f-af', 'f-pen']) $(id).addEventListener('input', preview);
+  $('preset-cash').onclick = () => { draft = { ...raw(), rateb: '28.49', graceb: 'no', feeflat: '10', feepct: '5' }; setup(); };
   wirePickers(preview);
   preview();
   $('begin').onclick = () => {
@@ -288,10 +294,10 @@ function today(a) {
   if (r.refused) { note = { text: typeof WHY[r.refused] === 'function' ? WHY[r.refused](r.limit) : WHY[r.refused], err: true }; return; }
   if (r.pendingUntil) { snapshot(); G.waiting = [...(G.waiting || []), { on: G.state.today, at: a[2], amount: a[1] }]; note = { text: `Paid ${money(a[1])} at ${clockText(a[2])}, at or after the ${clockText(G.terms.cutoff)} cut-off: it counts tomorrow, ${shortY(r.pendingUntil)}.`, err: false }; G.state = r.state; return; }
   const dueBefore = G.state.dues.reduce((x, d) => x + d.left, 0);
-  snapshot(); G.state = r.state; G.rows.push(r.row);
+  snapshot(); G.state = r.state; G.rows.push(...(r.rows || [r.row]));
   const counted = dueBefore - G.state.dues.reduce((x, d) => x + d.left, 0);
   const went = a[0] === 'pay' && multi() ? ' Went to ' + before.map((x, i) => `${bname(i)} ${money(x - G.state.parts[i].amount)}`).join(', ') + '.' : '';
-  note = { text: `${a[0] === 'pay' ? 'Paid' : 'Bought'} ${money(a[1])}${a[0] === 'borrowIn' && multi() ? ' into ' + bname(a[2]) : ''}.${went}${a[0] === 'pay' && dueBefore ? ` ${money(counted)} counted toward the minimum due${G.state.dues.length ? `; ${money(G.state.dues.reduce((x, d) => x + d.left, 0))} still due` : ', which is now paid'}.` : ''} ${G.state.balance < 0 ? `The card holds a credit of ${money(-G.state.balance)}.` : `Balance ${money(G.state.balance)}.`}`, err: false };
+  note = { text: `${a[0] === 'pay' ? 'Paid' : 'Bought'} ${money(a[1])}${a[0] === 'borrowIn' && multi() ? ' into ' + bname(a[2]) : ''}${r.rows && r.rows.length > 1 ? `, plus a ${money(r.rows[1].amount)} fee` : ''}.${went}${a[0] === 'pay' && dueBefore ? ` ${money(counted)} counted toward the minimum due${G.state.dues.length ? `; ${money(G.state.dues.reduce((x, d) => x + d.left, 0))} still due` : ', which is now paid'}.` : ''} ${G.state.balance < 0 ? `The card holds a credit of ${money(-G.state.balance)}.` : `Balance ${money(G.state.balance)}.`}`, err: false };
 }
 // What changed in the rate stage between two days, in words (shown as a row, and stops +7 days / To the statement / +1 year).
 // The normal rates in words: "20%" for one balance, "their own rates (A 20%, B 28%)" for several.
@@ -379,12 +385,12 @@ function play() {
   </div>
   <div class="band" style="padding-top:0"><h2>Statements</h2>
     <div class="scroll" style="max-height:340px"><table><thead><tr><th>Period</th><th class="n">Owed at start</th><th class="n">Purchases</th><th class="n">Payments</th><th class="n">Interest</th><th class="n">Fees</th><th class="n">Owed at close</th><th class="n">Unpaid from earlier minimums</th><th class="n">Minimum due (includes unpaid)</th><th>Due</th></tr></thead><tbody>
-    ${s.statements.length ? s.statements.map((x) => `<tr><td>${short(x.from)} – ${shortY(x.closedOn)}</td><td class="n">${money(x.opening)}</td><td class="n">${money(x.purchases)}</td><td class="n">${money(x.payments)}</td><td class="n" style="color:var(--mintInk)">${money(x.interest)}</td><td class="n" style="${x.lateFees ? 'color:var(--red)' : ''}">${money(x.lateFees + x.annualFees)}</td><td class="n"><b>${money(x.closing)}</b></td><td class="n" style="${x.pastDue ? 'color:var(--red)' : ''}">${money(x.pastDue)}</td><td class="n"><b>${money(x.minimum)}</b></td><td>${shortY(x.due)}</td></tr>${multi() ? x.parts.map((p, i) => `<tr class="sub"><td style="padding-left:18px">${esc(bname(i))}</td><td></td><td class="n">${money(p.purchases)}</td><td></td><td class="n">${money(p.interest)}</td><td></td><td class="n">${money(p.closing)}</td><td colspan="3"></td></tr>`).join('') : ''}`).join('') : `<tr><td colspan="10" class="sub">The first statement closes on ${shortY(s.nextClose)}.</td></tr>`}
+    ${s.statements.length ? s.statements.map((x) => `<tr><td>${short(x.from)} – ${shortY(x.closedOn)}</td><td class="n">${money(x.opening)}</td><td class="n">${money(x.purchases)}</td><td class="n">${money(x.payments)}</td><td class="n" style="color:var(--mintInk)">${money(x.interest)}</td><td class="n" style="${x.lateFees ? 'color:var(--red)' : ''}">${money(x.lateFees + x.annualFees + (x.transactionFees || 0))}</td><td class="n"><b>${money(x.closing)}</b></td><td class="n" style="${x.pastDue ? 'color:var(--red)' : ''}">${money(x.pastDue)}</td><td class="n"><b>${money(x.minimum)}</b></td><td>${shortY(x.due)}</td></tr>${multi() ? x.parts.map((p, i) => `<tr class="sub"><td style="padding-left:18px">${esc(bname(i))}</td><td></td><td class="n">${money(p.purchases)}</td><td></td><td class="n">${money(p.interest)}</td><td></td><td class="n">${money(p.closing)}</td><td colspan="3"></td></tr>`).join('') : ''}`).join('') : `<tr><td colspan="10" class="sub">The first statement closes on ${shortY(s.nextClose)}.</td></tr>`}
     </tbody></table></div></div>
   <div class="band" style="padding-top:0"><h2>Card rows</h2>
     <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>
     ${(G.waiting || []).slice().reverse().map((w) => `<tr class="waiting"><td>${esc(fmt(w.on))}, ${clockText(w.at)}</td><td>Payment, counts ${short(w.on + 1)} (after the cut-off)</td><td class="n">−${money(w.amount)}</td><td class="n">—</td></tr>`).join('')}
-    ${G.rows.length ? G.rows.slice().reverse().map((r) => r.what === 'event' ? `<tr class="event"><td>${esc(fmt(r.on))}</td><td colspan="3">${esc(r.text)}</td></tr>` : `<tr class="${r.what === 'interest' ? 'int' : r.what === 'late fee' ? 'fee' : r.what === 'annual fee' ? 'annual' : r.what === 'paid' ? 'paid' : ''}"><td>${esc(fmt(r.on))}</td><td>${WHAT[r.what]}${multi() && r.part !== undefined ? ` <span class="sub">(${esc(bname(r.part))})</span>` : ''}${r.made ? ` <span class="sub">(made ${short(r.made.on)}, ${clockText(r.made.at)}, after the cut-off)</span>` : ''}</td><td class="n">${r.what === 'paid' ? '−' : '+'}${money(r.amount)}</td><td class="n">${money(r.balanceAfter)}</td></tr>`).join('') : '<tr><td colspan="4" class="sub">No rows yet. Buy something or let days pass.</td></tr>'}
+    ${G.rows.length ? G.rows.slice().reverse().map((r) => r.what === 'event' ? `<tr class="event"><td>${esc(fmt(r.on))}</td><td colspan="3">${esc(r.text)}</td></tr>` : `<tr class="${r.what === 'interest' ? 'int' : r.what === 'late fee' ? 'fee' : r.what === 'annual fee' || r.what === 'fee' ? 'annual' : r.what === 'paid' ? 'paid' : ''}"><td>${esc(fmt(r.on))}</td><td>${WHAT[r.what]}${multi() && r.part !== undefined ? ` <span class="sub">(${esc(bname(r.part))})</span>` : ''}${r.made ? ` <span class="sub">(made ${short(r.made.on)}, ${clockText(r.made.at)}, after the cut-off)</span>` : ''}</td><td class="n">${r.what === 'paid' ? '−' : '+'}${money(r.amount)}</td><td class="n">${money(r.balanceAfter)}</td></tr>`).join('') : '<tr><td colspan="4" class="sub">No rows yet. Buy something or let days pass.</td></tr>'}
     </tbody></table></div></div>`;
   drawBar(); drawChart();
   $('undo').onclick = () => { const h = JSON.parse(G.history.pop()); Object.assign(G, h); note = { text: 'Undone.', err: false }; play(); };

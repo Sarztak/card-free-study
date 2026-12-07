@@ -17,7 +17,7 @@ function run(label, terms, sc = script, balance = 12345) {
     for (const r of d.rows) console.log(`${E.iso(r.on)}  ${padR(r.what, 9)} ${pad(money(r.amount), 10)}  balance ${pad(money(r.balanceAfter), 10)}${multi && r.part !== undefined ? ' in ' + terms.balances[r.part].name : ''}`);
     for (const r of d.refused) console.log(`${E.iso(s.today)}  refused   ${why(r)}`);
     const x = d.statement;
-    if (x) { console.log(`statement ${E.iso(x.from)}..${E.iso(x.closedOn)}  opening ${money(x.opening)}  purchases ${money(x.purchases)}  payments ${money(x.payments)}  interest ${money(x.interest)}  late fees ${money(x.lateFees)}  annual fee ${money(x.annualFees)}  closing ${money(x.closing)}  due ${E.iso(x.due)}  past due ${money(x.pastDue)}  minimum ${money(x.minimum)}`);
+    if (x) { console.log(`statement ${E.iso(x.from)}..${E.iso(x.closedOn)}  opening ${money(x.opening)}  purchases ${money(x.purchases)}  payments ${money(x.payments)}  interest ${money(x.interest)}  late fees ${money(x.lateFees)}  annual fee ${money(x.annualFees)}${x.transactionFees > 0 ? '  fees ' + money(x.transactionFees) : ''}  closing ${money(x.closing)}  due ${E.iso(x.due)}  past due ${money(x.pastDue)}  minimum ${money(x.minimum)}`);
       if (multi) x.parts.forEach((p, i) => console.log(`  ${terms.balances[i].name}: purchases ${money(p.purchases)}  interest ${money(p.interest)}  closing ${money(p.closing)}`)); }
     const a = s.stage, b = d.state.stage;
     if (JSON.stringify(a) !== JSON.stringify(b)) console.log(`${E.iso(d.state.today)}  rate stage ${b.kind === 'normal' ? 'normal' : b.kind === 'notice' ? 'notice, penalty from ' + E.iso(b.start) : `penalty since ${E.iso(b.since)}, on time ${b.onTime}${b.streakAlive ? '' : ' (streak broken)'}, next review ${E.iso(b.nextReview)}, ${b.clean ? 'clean' : 'not clean'}${b.lowerOn !== null ? ', returns ' + E.iso(b.lowerOn) : ''}`}`);
@@ -41,7 +41,7 @@ run('no grace period', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20, gra
 const twoScript = [[['borrow', 40000], ['borrowIn', 20000, 1]], ...empty(9), [['borrowIn', 40000, 1]], ...empty(20), [['pay', 2000, E.NOON]],
   ...empty(10), [['pay', 15000, E.NOON], ['borrow', 10000]], ...empty(30), [['pay', 60000, E.NOON]], ...empty(40), [['pay', 100000, E.NOON]], ...empty(30)];
 for (const [label, grace] of [['two balances, grace period', 1], ['two balances, no grace period', 0]])
-  run(label, E.makeTerms({ limit: 100000, rate: 18, dueDay: 20, grace, annualFee: 5000, moreBalances: [{ name: 'B', rate: 28, grace: false, cap: 50000 }] }).terms, twoScript, 0);
+  run(label, E.makeTerms({ limit: 100000, rate: 18, dueDay: 20, grace, annualFee: 5000, moreBalances: [{ name: 'B', rate: 28, grace: false, cap: 50000, fee: { flat: 1000, percentOf: 5 } }] }).terms, twoScript, 0);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).
 for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {
   const due = E.dayNum(y, m, d), dl = E.deadlineFor(due);

@@ -34,7 +34,7 @@ let due_after_close (t : terms) (close : date) = match t.Terms.statement_rule wi
    maker refuses one above the card's credit cap. *)
 let open_card (t : terms) ~(on_ : date) ~balance =
   State.make t ~opened_on:on_ ~today:on_ ~balance ~unpaid_fees:0 ~unpaid_interest:0 ~accrued:0. ~period_from:on_ ~period_opening:balance
-    ~period_purchases:0 ~period_payments:0 ~period_late_fees:0 ~period_annual_fees:0 ~next_close:(next_close_after t on_)
+    ~period_purchases:0 ~period_payments:0 ~period_late_fees:0 ~period_annual_fees:0 ~period_transaction_fees:0 ~next_close:(next_close_after t on_)
     ~statements:[] ~interest_so_far:0 ~dues:[] ~pending:[] ~cycles:0 ~last_late_cycle:None ~stage:Normal ~charged_off:None
     ~paid_in_a_row:(if balance <= 0 then 2 else 0) ~in_grace:(balance <= 0) ~window:None
     ~parts:(List.mapi (fun i _ -> if i = 0 && balance > 0 then { empty_part with amount = balance } else empty_part) t.Terms.balances)
@@ -144,8 +144,19 @@ let borrow_in (t : terms) (s : state) i a =
     let parts = List.mapi (fun j p -> if j = i then { p with amount = p.amount + added; purchases = p.purchases + a } else p) s.State.parts in
     let s' = put t s ~credit parts in
     let s' = must "state" (state t s' ~period_purchases:(s.State.period_purchases + a) ()) in
-    Ok (s', row ~part:i ~on_:s.State.today ~what:Borrowed ~amount:a ~balance_after:s'.State.balance ())
-let borrow (t : terms) (s : state) a = borrow_in t s 0 a
+    let r = row ~part:i ~on_:s.State.today ~what:Borrowed ~amount:a ~balance_after:s'.State.balance () in
+    (* its fee, if the balance has one: on top, into the same balance, a fee (may take the card over its limit) *)
+    match (rule t i).fee with
+    | Some f when max f.flat (int_of_float (Float.round (f.percent_of /. 100. *. float_of_int a))) > 0 ->
+      let fee = max f.flat (int_of_float (Float.round (f.percent_of /. 100. *. float_of_int a))) in
+      let added, credit = use_credit (max 0 (- s'.State.balance)) fee in
+      let parts = List.mapi (fun j p -> if j <> i then p else
+          let amount = p.amount + added in { p with amount; unpaid_fees = min (p.unpaid_fees + fee) (amount - p.unpaid_interest) }) s'.State.parts in
+      let s'' = put t s' ~credit parts in
+      let s'' = must "state" (state t s'' ~period_transaction_fees:(s'.State.period_transaction_fees + fee) ()) in
+      Ok (s'', [ r; row ~part:i ~on_:s.State.today ~what:Transaction_fee ~amount:fee ~balance_after:s''.State.balance () ])
+    | _ -> Ok (s', [ r ])
+let borrow (t : terms) (s : state) a = borrow_in t s 0 a   (* rows: the purchase, then its fee if any *)
 
 (* Where a payment goes across balances (12 CFR 1026.53; DEFAULTS.md). The part of it that meets what is still due of the
    minimum goes to the lowest rate first (the issuer's choice: Chase, Citi, Capital One); the rest to the highest rate first
@@ -206,9 +217,9 @@ let pay (t : terms) (s : state) ~(at : clock) a =
       else Ok (must "state" (state t s ~pending:(s.State.pending @ [ a ]) ()), None)
 
 let act (t : terms) (s : state) a = if s.State.charged_off <> None then Error Charged_off else match a with
-  | Borrow a -> Result.map (fun (s, r) -> (s, Some r)) (borrow t s a)
-  | Borrow_in (i, a) -> Result.map (fun (s, r) -> (s, Some r)) (borrow_in t s i a)
-  | Pay (a, at) -> pay t s ~at a
+  | Borrow a -> borrow t s a
+  | Borrow_in (i, a) -> borrow_in t s i a
+  | Pay (a, at) -> Result.map (fun (s, r) -> (s, Option.to_list r)) (pay t s ~at a)
 
 (* ---------- fees ---------- *)
 (* Charging a fee: into the fee balance (fee_part), added to its unpaid fees (a fee charged onto a credit is covered by it). *)
@@ -397,14 +408,14 @@ let end_of_day (t : terms) (s : state) =
       let dues = if fresh > 0 then s.dues @ [ must "due" (Due.make ~statement_closed:s.today ~due_on ~deadline:(deadline_for due_on) ~left:fresh ~statement_minimum:minimum) ] else s.dues in
       let st = must "statement" (Statement.make ~from_:s.period_from ~closed_on:s.today ~opening:s.period_opening
         ~purchases:s.period_purchases ~payments:s.period_payments ~interest ~late_fees:s.period_late_fees
-        ~annual_fees:s.period_annual_fees ~closing:balance ~due:due_on ~past_due ~minimum
+        ~annual_fees:s.period_annual_fees ~transaction_fees:s.period_transaction_fees ~closing:balance ~due:due_on ~past_due ~minimum
         ~parts:(List.map2 (fun (p : part) c -> { part_purchases = p.purchases; part_interest = c; part_closing = p.amount }) parts charges)) in
       let window = open_window t s ~closing:balance ~deadline:(deadline_for due_on) in
       let parts = List.map (fun (p : part) -> { (clear_window p) with accrued = 0.; purchases = 0;
                                                 stmt = (if window = None then 0 else p.amount) }) parts in
       let s' = put t s ~credit:!credit parts in
       let s' = must "state" (state t s' ~period_from:(Date.next s.today) ~period_opening:balance ~period_purchases:0 ~period_payments:0
-        ~period_late_fees:0 ~period_annual_fees:0 ~next_close:(next_close_after t s.today) ~statements:(st :: s.statements)
+        ~period_late_fees:0 ~period_annual_fees:0 ~period_transaction_fees:0 ~next_close:(next_close_after t s.today) ~statements:(st :: s.statements)
         ~interest_so_far:(s.interest_so_far + interest) ~dues ~cycles:(s.cycles + 1) ~window ()) in
       (s', fee_rows @ List.concat interest_rows, Some st) in
   let ended = s.State.today and pending = s.State.pending in
@@ -426,7 +437,7 @@ let end_of_day (t : terms) (s : state) =
 (* A whole day: the actions in order (a refused one changes nothing and is reported), then the end of the day. *)
 let run_day (t : terms) (s : state) (actions : action list) =
   let s, rows, refused = List.fold_left (fun (s, rows, refused) a -> match act t s a with
-    | Ok (s', r) -> (s', (match r with Some r -> r :: rows | None -> rows), refused)
+    | Ok (s', rs) -> (s', List.rev_append rs rows, refused)
     | Error why -> (s, rows, (a, why) :: refused)) (s, [], []) actions in
   let s', later, st = end_of_day t s in
   (s', List.rev rows @ later, List.rev refused, st)
