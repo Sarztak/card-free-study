@@ -574,22 +574,21 @@ function setup() {
     <div class="form">
     <section class="card"><h2>Card</h2><div class="fields">
       <div class="fld"><label class="lab" for="f-limit">Credit limit</label><span class="money">$<input id="f-limit" inputmode="decimal" value="${esc(s.limit)}"></span><div class="hint">One limit for all balances together.</div></div>
+      <div class="fld"><label class="lab" for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span><div class="hint">The card\'s own balance (A): what every purchase goes into. Follows the card's grace period; no fee, no cap.</div></div>
       <div class="fld"><span class="lab">Days in the year the bank uses</span>${dropdown('f-basis', [['360', '360 (default)'], ['365', '365']], s.basis)}</div>
       <div class="fld"><span class="lab">Interest on interest</span>${dropdown('f-comp', [['daily', 'Compounded daily (default)'], ['none', 'Not compounded']], s.comp)}</div>
       <div class="fld"><span class="lab">Grace period</span>${dropdown('f-grace', [['1', 'Back after 1 statement paid in full (default)'], ['2', 'Back after 2 in a row'], ['0', 'None']], s.grace ?? '1')}<div class="hint">Pay a statement in full by its due date and the purchases in balances with a grace period are charged no interest.</div></div>
       <div class="fld"><label class="lab" for="f-minint">Minimum interest charge</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span><div class="hint">When any interest is charged.</div></div>
     </div></section>
-    <section class="card"><h2>Balance A</h2><div class="fields">
-      <div class="fld"><label class="lab" for="f-rate">Interest rate per year</label><span class="money"><input id="f-rate" inputmode="decimal" value="${esc(s.rate)}">%</span><div class="hint">Gets the grace period; no fee, no cap.</div></div>
-    </div>${(s.extra || []).length < MAX_EXTRA ? `<div class="act" style="margin-top:12px"><button type="button" id="add-bal">Add balance ${LETTERS[(s.extra || []).length + 1]}</button><span class="sub" style="align-self:center">Its own rate, grace period, fee and cap, sharing the card's limit, statement, due date and minimum.</span></div>` : ''}</section>
-    ${(s.extra || []).map((b, k) => { const L = LETTERS[k + 1]; return `<section class="card"><h2>Balance ${L}</h2><div class="fields">
+    <section class="card"><h2>Extra balances</h2><p class="sub" style="margin:0">${(s.extra || []).length ? 'Each has its own rate, grace period, fee and cap, and shares the card\'s limit, statement, due date and minimum.' : 'None: the card has one balance. An extra balance has its own rate, grace period, fee and cap, and shares the card\'s limit, statement, due date and minimum.'}</p>${(s.extra || []).length < MAX_EXTRA ? `<div class="act" style="margin-top:12px"><button type="button" id="add-bal">Add extra balance ${LETTERS[(s.extra || []).length + 1]}</button></div>` : ''}</section>
+    ${(s.extra || []).map((b, k) => { const L = LETTERS[k + 1]; return `<section class="card"><h2>Extra balance ${L}</h2><div class="fields">
       <div class="fld"><span class="lab">Kind</span>${dropdown('f-kind-' + k, KINDS, b.kind || 'custom')}<div class="hint">${b.kind && b.kind !== 'custom' ? KIND_NOTE[b.kind] + ' From current card agreements; see DEFAULTS.md. ' : ''}Custom brings back your own values.</div></div>
       <div class="fld"><label class="lab" for="f-rate-${k}">Interest rate per year</label><span class="money"><input id="f-rate-${k}" inputmode="decimal" value="${esc(b.rate ?? '')}">%</span></div>
       <div class="fld"><span class="lab">Grace period</span>${dropdown('f-grace-' + k, [['yes', 'Yes'], ['no', 'No: interest from the day of each transaction']], b.grace ?? 'yes')}</div>
       <div class="fld"><label class="lab" for="f-feeflat-${k}">Fee on each transaction: flat</label><span class="money">$<input id="f-feeflat-${k}" inputmode="decimal" value="${esc(b.feeflat ?? '')}"></span><div class="hint">Optional. The fee is this or the percent, whichever is more, added on top, into ${L}.</div></div>
       <div class="fld"><label class="lab" for="f-feepct-${k}">Fee on each transaction: percent</label><span class="money"><input id="f-feepct-${k}" inputmode="decimal" value="${esc(b.feepct ?? '')}">%</span></div>
       <div class="fld"><label class="lab" for="f-cap-${k}">Cap (optional)</label><span class="money">$<input id="f-cap-${k}" inputmode="decimal" value="${esc(b.cap ?? '')}"></span><div class="hint">At most this much of the limit can be in ${L}.</div></div>
-    </div><div class="act" style="margin-top:12px"><button type="button" id="remove-${k}">Remove balance ${L}</button></div></section>`; }).join('')}
+    </div><div class="act" style="margin-top:12px"><button type="button" id="remove-${k}">Remove extra balance ${L}</button></div></section>`; }).join('')}
     <section class="card"><h2>Dates</h2><div class="fields">
       <div class="fld"><span class="lab">Card opens on</span>${datePicker('f-date', s.date)}</div>
       <div class="fld"><span class="lab">Payment due on</span>${dropdown('f-due', DAYS, String(s.due))}</div>
