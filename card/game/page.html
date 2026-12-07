@@ -515,7 +515,7 @@ function dueLine(s) {
   const next = upcoming[0];
   const pend = s.pending.reduce((a, x) => a + x, 0);
   const total = s.dues.reduce((a, d) => a + d.left, 0);
-  const oldest = s.dues.find((d) => d.left > 0 && d.dueOn < s.today);
+  const oldest = s.dues.find((d) => d.left > 0 && d.deadline < s.today);   // past due only once its deadline has passed; the days are still counted from the due date
   const lateLine = oldest ? (() => { const n = s.today - oldest.dueOn, d180 = oldest.dueOn + 180, [y, m] = E.ymd(d180);
     const monthEnd = (m === 12 ? E.dayNum(y + 1, 1, 1) : E.dayNum(y, m + 1, 1)) - 1;
     const notice = G.terms.penaltyRate !== null && s.stage.kind === 'normal' && n <= 60
