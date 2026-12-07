@@ -27,8 +27,9 @@ let random_terms () =
   let statement_rule = if Random.int 3 = 0 then Fixed_day (day (1 + Random.int 28)) else Days_before_due (21 + Random.int 8) in
   let grace = pick [ No_grace_period; Grace_period 1; Grace_period 1; Grace_period 2 ] in
   let more_balances = if Random.bool () then [] else
-      [ { name = "B"; rate = pick [ 0.; 18.; 24.; 28.; 35. ]; grace = Random.bool (); cap = (if Random.bool () then None else Some (pick [ 10000; 30000 ])); fee = (if Random.bool () then None else Some { flat = 1000; percent_of = 5. }) } ] in
-  match Terms.make ~more_balances ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
+      [ { name = "B"; rate = pick [ 0.; 18.; 24.; 28.; 35. ]; grace = Random.bool (); cap = (if Random.bool () then None else Some (pick [ 10000; 30000 ])); fee = (if Random.bool () then None else Some { flat = 1000; percent_of = 5.; into_first = false }); penalty = Random.bool (); offer = (if Random.bool () then None else Some { offer_rate = 0.; months = 6 + Random.int 13 }) } ] in
+  let minimum_to = pick [ Lowest_rate_first; In_proportion; Highest_rate_first ] and judged_on = pick [ Payment_day; Statement_first ] in
+  match Terms.make ~minimum_to ~judged_on ~more_balances ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
   | Ok t -> Some t
   | Error _ -> None                                           (* a fixed statement day too close to the due day *)
 
@@ -106,7 +107,7 @@ let check_stage seed (t : terms) (mid : state) (s' : state) =
   (* the rate charged follows the stage *)
   let r = rate_now t s' in
   (match s'.stage, t.Terms.penalty_rate with
-   | Penalty _, Some p -> if r <> p then err "penalty stage but not the penalty rate"
+   | Penalty _, Some p -> if r <> Float.max p t.Terms.rate then err "penalty stage but not the penalty rate"
    | _ -> if r <> t.Terms.rate then err "normal stage but not the card's rate")
 
 let run seed =

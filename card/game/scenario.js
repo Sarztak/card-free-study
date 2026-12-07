@@ -42,6 +42,10 @@ const twoScript = [[['borrow', 40000], ['borrowIn', 20000, 1]], ...empty(9), [['
   ...empty(10), [['pay', 15000, E.NOON], ['borrow', 10000]], ...empty(30), [['pay', 60000, E.NOON]], ...empty(40), [['pay', 100000, E.NOON]], ...empty(30)];
 for (const [label, grace] of [['two balances, grace period', 1], ['two balances, no grace period', 0]])
   run(label, E.makeTerms({ limit: 100000, rate: 18, dueDay: 20, grace, annualFee: 5000, moreBalances: [{ name: 'B', rate: 28, grace: false, cap: 50000, fee: { flat: 1000, percentOf: 5 } }] }).terms, twoScript, 0);
+// Settings (same as scenario.ml)
+for (const [label, minimumTo, judgedOn] of [['settings: minimum in proportion, statement first, offer', 'proportion', 'statement'], ['settings: minimum to the highest rate', 'highest', 'payment']])
+  run(label, E.makeTerms({ limit: 100000, rate: 18, dueDay: 20, minimumTo, judgedOn, firstOffer: { rate: 0, months: 6 }, annualFee: 5000,
+    moreBalances: [{ name: 'B', rate: 28, grace: false, cap: 50000, fee: { flat: 1000, percentOf: 5, intoFirst: true }, penalty: false }] }).terms, twoScript, 0);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).
 for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {
   const due = E.dayNum(y, m, d), dl = E.deadlineFor(due);

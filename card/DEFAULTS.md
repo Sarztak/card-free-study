@@ -131,16 +131,16 @@ A card can carry several balances, each with its own rate; they share one limit,
 | Which balance a transaction goes into | Decided by how the card is used (each use goes to one balance), not chosen by the person | Agreements route by transaction type |
 | Interest | Per balance, at its rate, charged to it as its own row | 12 CFR 1026.7(b)(4), (b)(6): interest and rates shown by balance |
 | Minimum | One, on the total: percent of the whole new balance plus all interest and fees | Chase: "1% of the new balance ... PLUS ... any periodic interest charges and late fees" |
-| Payment up to what is still due of the minimum | Lowest rate first | Issuer's choice (comment 53-1); Chase, Citi, Capital One |
+| Payment up to what is still due of the minimum | A card setting: **lowest rate first** (default), in proportion, or highest rate first | Issuer's choice (comment 53-1); the default is what Chase, Citi and Capital One write; a setting since 7 Dec |
 | Payment above it | Highest rate first | Law: 12 CFR 1026.53(a) |
-| Which balances and rates count | As on the day the payment is credited | Issuer's choice between this and the statement (comment 53-2); Citi and Discover word it this way; default chosen 6 Dec |
+| Which balances and rates count | A card setting: **as on the day the payment is credited** (default), or the statement's balances first, then what was added after | Issuer's choice (comment 53-2); Citi and Discover word the default; a setting since 7 Dec |
 | Equal rates | Split in proportion to what each owes; whole cents, a leftover cent to the first listed | Issuer's choice (comment 53-4); no agreement says; our default |
 | "The minimum part" over several payments | What is left of this period's minimum: $20 then $115 lands the same as $135 at once | Our choice |
 | More than everything owed | A credit on the card, used by the next transaction of any kind | Our choice |
 | Inside a balance | Fees, then interest, then borrowed (as before) | Our assumption |
 | Card fees (late, annual) and the minimum interest top-up | Into the lowest-rate balance today; equal rates, the first listed | Our choice (the cheapest place; agreements put them with purchases) |
-| Grace period | Per balance: gets it or not (Chase: cash advances and transfers don't). One status for the card; paid in full = the whole statement. Not paid in full: each grace balance keeps interest on its own unpaid part, from the statement date | 1026.54; Chase agreement |
-| Penalty rate (60 days late) | On every balance. The terms refuse a penalty rate below any balance's rate (real cards set it at or above all of them; the same rule as for one balance); the default 29.99 % becomes none when a balance is already at 29.99 % or more | Chase: "will apply to all existing balances on your account and new transactions"; Chase pricing: cash 28.49 %, penalty up to 29.99 %. Decided 6 Dec |
+| Grace period | Per balance: gets it or not (agreements commonly give none to cash advances and transfers; a setting here). One status for the card; paid in full = the whole statement (no exception for offer balances: an earlier proposal to leave them out was a bank's practice and was dropped 7 Dec). Not paid in full: each grace balance keeps interest on its own unpaid part, from the statement date | 1026.54; Chase agreement |
+| Penalty rate (60 days late) | A setting per balance: **applies** (default) or not. Where it applies, the balance pays the higher of its own rate and the penalty rate. The terms refuse only a penalty rate below every balance's rate (it could raise nothing); the default 29.99 % becomes none when a balance is already at 29.99 % or more | Law: 1026.55(b)(4) allows, does not require. The default is the common agreement wording ("will apply to all existing balances"). Changed 7 Dec: a penalty below one balance's rate is allowed, that balance keeps its own |
 
 **Not used, on purpose (decided 7 Dec): the rate increase on new transactions only.** The law lets a bank raise the rate on new transactions for any reason, with 45 days' notice, not in the first year, keeping what was owed before (and anything up to 14 days after the notice) at the old rate as a protected balance with its own repayment rules (12 CFR 1026.55(b)(3), (c); 1026.9(g)). Every trigger for it is the bank's own choice (Chase and Citi: one late payment; others: credit score, repricing), and in this model lateness already has the stronger rule: at 60 days the penalty rate applies to everything owed and to new transactions (1026.55(b)(4)). Without a bank's trigger nothing would start it, so it is left out; bank-chosen triggers would plug in here. The payment order already handles the extra balances it would create (checked: four balances, $535 paid with a $35 minimum).
 
@@ -151,7 +151,7 @@ A balance may charge a fee on each transaction into it. A cash advance is not a 
 |---|---|---|
 | Fee | The greater of a flat amount and a percent of the transaction; per balance; default none | Chase and Citi: "Either $10 or 5% of the amount of each [cash advance], whichever is greater" |
 | Added how | On top: you get the full amount; the fee is added to the balance as its own row | Citi: "We add a Cash Advance fee to the Cash Advance balance" |
-| Where | Into the same balance, as a fee (cleared first inside it); counts toward that balance's cap | Citi; Capital One posts it "as a Cash Advance transaction" |
+| Where | A setting per balance: **into the same balance** (default) or into balance A; as a fee (cleared first inside it) | Default: Citi; Capital One posts it "as a Cash Advance transaction"; some agreements post fees with purchases, so a setting since 7 Dec |
 | Interest on it | From the day it is charged, like the rest of that balance | Chase: from "the date of a related transaction"; Citi: from "the day a charge is added to that balance" |
 | Limit | The transaction must fit what is available; its fee may take the card over the limit | Citi: "We may authorize Transactions that cause your balance to exceed your credit limit"; our level-0 rule (borrowing can't pass the limit, charges can) |
 | Minimum | Inside the 1 % (part of the new balance), not added on top like late fees | Chase's formula adds only interest and late fees |
@@ -168,4 +168,17 @@ A transfer without an offer is a balance like any other (no new rules). In the g
 
 **Equal rates and the minimum (confirmed 7 Dec):** when the lowest rate is shared, the part of a payment that meets the minimum is split in proportion too, the same rule as for the excess. The law leaves the minimum to the issuer (comment 53-1).
 
-**Later:** offers and one-off balances (level 4).
+## Bank practice moved into settings (7 Dec)
+An audit for one bank's practice written in as a rule found five; each is now a setting whose default is the common practice, labelled as such above: where the minimum part goes, which balances a payment is judged on, whether the penalty applies to a balance, where a transaction fee goes, and (dropped, not a setting) leaving offer balances out of "paid in full". The only refusals left are the law's and arithmetic's.
+
+## Level 4, step 1: a promotional rate (decided 7 Dec)
+| Rule | What the engine does | Source |
+|---|---|---|
+| Offer | Per balance (A included): a rate and a number of months from the opening day | Agreements state an intro APR and its length |
+| Length | At least 6 months; the terms refuse less | Law: 12 CFR 1026.55(b)(1) |
+| Rate | The offer's rate before the end date, the balance's own rate from it; looked up by date, so interest each day uses that day's rate | 1026.55(b)(1): after the period, the rate disclosed in advance |
+| Penalty | Ends the offer: once the penalty applies to that balance, the offer does not come back | Law: 1026.55(b)(1)(ii) allows ending it at 60 days late; default |
+| At the end | Nothing special: what is left is a carried balance at the new rate; the whole-statement grace rule decides interest as for any balance | Our reading; no extra rule |
+| Minimum | Unchanged (1 % + interest + fees, $35 floor) | Agreements: same formula during an intro period |
+
+**Later in level 4:** deferred interest, fixed-payment plans, hardship plans.

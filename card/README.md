@@ -22,11 +22,14 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 | 1 | The monthly rhythm: statement, interest charged on it, due date, the minimum, late fee, penalty rate after 60 days late, charge-off at 180 days | **Built** |
 | 2 | Grace period: a statement paid in full by its due date means its purchases are charged no interest | **Built** |
 | 3 | Several balances on one card, each with its own rate; where a payment goes; then the kinds (cash advances, transfers) and the protected balance | **Built**: several balances (the game: up to three), a fee on each transaction, kinds as presets (cash advance, balance transfer) |
-| 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | — |
+| 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | **Step 1 built**: a promotional rate on any balance (at least 6 months; the penalty ends it) |
+
+## Level 4, step 1 in words
+- **A promotional rate** on any balance for at least 6 months from opening, then its own rate. Being 60 days late ends it. Nothing special happens at the end: the leftover is a carried balance.
 
 ## Level 3, step 1 in words
 - **Two balances**, each with its own rate, grace yes/no and optional cap, sharing one limit, statement, due date and minimum. Interest per balance, charged as its own row; the statement shows each.
-- **A payment:** what meets the minimum still due goes to the lowest rate, the rest to the highest (law), equal rates in proportion; more than is owed is a credit on the card. Card fees go into the lowest-rate balance. The penalty rate applies to every balance; it may not be below any balance's rate.
+- **A payment:** what meets the minimum still due goes per a setting (lowest rate first by default, or in proportion, or highest first), the rest to the highest rate (law), equal rates in proportion; judged on the payment day (default) or on the statement's balances first. More than is owed is a credit on the card. Card fees go into the lowest-rate balance. The penalty rate applies per balance (default all), each paying the higher of its own rate and the penalty.
 
 ## Level 2 in words
 - **Grace period** (setting: none, or back after 1 (default) or 2 statements paid in full): in grace, purchases build up no interest. From a statement's close to its deadline the interest that depends on it is held; on the deadline it is dropped if the statement was paid in full, or kept on only the part left unpaid (12 CFR 1026.54) and charged on the next statement.

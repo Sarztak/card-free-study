@@ -127,8 +127,23 @@ let noon = match Clock.make ~hour:12 ~minute:0 with Ok c -> c | Error _ -> asser
 (* A fee on each transaction into a balance (a cash advance, a transfer): the greater of a flat amount and a percent of the
    transaction, added on top of it into the same balance (Chase, Citi: "$10 or 5% ... whichever is greater"; Citi: "We add a
    Cash Advance fee to the Cash Advance balance"). *)
-type transaction_fee = { flat : money; percent_of : percent }
-type balance_rule = { name : string; rate : percent; grace : bool; cap : money option; fee : transaction_fee option }
+(* into_first: the fee goes into the first balance (A) instead of the transaction's own (Citi puts transfer fees "to the
+   Purchase balance"); default the same balance (Capital One; Citi for cash advances). *)
+type transaction_fee = { flat : money; percent_of : percent; into_first : bool }
+(* A promotional rate (level 4): this rate for this many months from the card's opening, then the balance's own rate. The
+   law: at least 6 months (12 CFR 1026.55(b)(1)); ended early only by the 60-day penalty (55(b)(4)). *)
+type offer = { offer_rate : percent; months : int }
+(* penalty: the 60-day penalty rate applies to this balance (default yes: Chase and Citi apply it "to all existing balances";
+   the law allows it, 55(b)(4), but doesn't require it on every balance). *)
+type balance_rule = { name : string; rate : percent; grace : bool; cap : money option; fee : transaction_fee option;
+                      penalty : bool; offer : offer option }
+
+(* Where the part of a payment that meets the minimum goes (the law leaves it to the issuer, comment 53-1): lowest rate
+   first (default: Chase, Citi, Capital One), in proportion to what each owes, or highest rate first (like the excess). *)
+type minimum_to = Lowest_rate_first | In_proportion | Highest_rate_first
+(* Which balances a payment is judged on (comment 53-2): as on the day it is credited (default: Citi, Discover), or the last
+   statement's balances first, then new transactions (Chase). *)
+type judged_on = Payment_day | Statement_first
 
 (* ---------- terms ---------- *)
 type terms_problem =
@@ -152,6 +167,8 @@ type terms_problem =
   | Minimum_percent_outside_0_to_100
   | Balance_cap_below_zero
   | Transaction_fee_below_zero
+  | Offer_shorter_than_6_months           (* 12 CFR 1026.55(b)(1) *)
+  | Offer_rate_below_zero
 
 (* The card's terms: fixed when the card is opened.
    due_day           the same date every month (12 CFR 1026.7(b)(11); comment 7(b)(11)-6: a numbered day or the last day).
@@ -165,10 +182,10 @@ module Terms : sig
                      due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
                      minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
                      penalty_rate : percent option; review_return : review_return; grace : grace_rule;
-                     balances : balance_rule list }
+                     balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on }
   val make : ?day_basis:day_basis -> ?compounding:compounding -> ?statement_rule:statement_rule -> ?minimum_interest:money ->
     ?credit_cap:money option -> ?minimum:minimum_rule -> ?cutoff:clock -> ?late_fee_first:money -> ?late_fee_repeat:money ->
-    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> ?grace:grace_rule -> ?more_balances:balance_rule list -> limit:money -> rate:percent ->
+    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> ?grace:grace_rule -> ?more_balances:balance_rule list -> ?minimum_to:minimum_to -> ?judged_on:judged_on -> ?first_offer:offer -> limit:money -> rate:percent ->
     due_day:day_of_month -> unit ->
     (t, terms_problem list) result
 end = struct
@@ -176,12 +193,13 @@ end = struct
              due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
              minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
              penalty_rate : percent option; review_return : review_return; grace : grace_rule;
-                     balances : balance_rule list }
+                     balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on }
   let make ?(day_basis = Days_360) ?(compounding = Compounded_daily) ?(statement_rule = Days_before_due 25)
       ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ?(cutoff = five_pm)
       ?(late_fee_first = safe_harbor_first) ?(late_fee_repeat = safe_harbor_repeat) ?(annual_fee = 0)
-      ?penalty_rate ?(review_return = Next_statement_period) ?(grace = Grace_period 1) ?(more_balances = []) ~limit ~rate ~due_day () =
-    let balances = { name = "A"; rate; grace = true; cap = None; fee = None } :: more_balances in
+      ?penalty_rate ?(review_return = Next_statement_period) ?(grace = Grace_period 1) ?(more_balances = []) ?(minimum_to = Lowest_rate_first) ?(judged_on = Payment_day) ?first_offer ~limit ~rate ~due_day () =
+    let balances = { name = "A"; rate; grace = true; cap = None; fee = None; penalty = true; offer = first_offer } :: more_balances in
+    let lowest = List.fold_left (fun a (b : balance_rule) -> Float.min a b.rate) rate balances in
     let highest = List.fold_left (fun a (b : balance_rule) -> Float.max a b.rate) rate balances in
     (* default: 29.99 % (Bankrate: penalty rates are often "a whopping 29.99 percent"); none when the card's own rate is
        already that high *)
@@ -203,7 +221,9 @@ end = struct
              @ (if late_fee_first < 0 || late_fee_repeat < 0 || annual_fee < 0 then [ Fee_below_zero ] else [])
              @ (if late_fee_first > safe_harbor_first || late_fee_repeat > safe_harbor_repeat then [ Late_fee_above_safe_harbor ] else [])
              @ (if 4 * annual_fee > limit then [ Annual_fee_above_quarter_of_limit ] else [])
-             @ (match penalty_rate with Some p when p < highest -> [ Penalty_rate_below_rate ] | _ -> [])   (* below any balance's rate *)
+             @ (match penalty_rate with Some p when p < lowest -> [ Penalty_rate_below_rate ] | _ -> [])   (* below every balance's rate: no penalty at all; above some: those keep their higher rate *)
+             @ (if List.exists (fun (b : balance_rule) -> match b.offer with Some o -> o.months < 6 | None -> false) balances then [ Offer_shorter_than_6_months ] else [])
+             @ (if List.exists (fun (b : balance_rule) -> match b.offer with Some o -> o.offer_rate < 0. | None -> false) balances then [ Offer_rate_below_zero ] else [])
              @ (match review_return with Days_after_review n when n < 0 || n > 45 -> [ Review_return_outside_0_to_45_days ] | _ -> [])
              @ (match grace with
                 | No_grace_period -> []
@@ -223,7 +243,7 @@ end = struct
                     if Date.compare (next_business_day due) c' > 0 then Some (Grace_deadline_after_next_statement due) else None) all_months)
                     (List.init 12 (fun i -> 2024 + i))) in
     if ps = [] then Ok { limit; rate; day_basis; compounding; due_day; statement_rule; minimum_interest; credit_cap; minimum; cutoff;
-                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate; review_return; grace; balances } else Error ps
+                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate; review_return; grace; balances; minimum_to; judged_on } else Error ps
 end
 type terms = Terms.t
 
@@ -308,13 +328,14 @@ type window = { statement : money; deadline : date; paid : money; holds_statemen
                  borrowed money, inside each balance)
    accrued       interest built up since the last statement, unrounded, at this balance's rate
    purchases     borrowed into it since the last statement
+   on_stmt       what is left of its amount on the last statement (payments reduce it first; for judging payments on the statement)
    With a grace period, between a statement's close and its deadline (the card's window):
    stmt, paid    what this balance closed at, and the payments that reached it since
    per_dollar    interest one dollar of it would have built up since the close (held while it was in grace)
    held_new      held interest on what was added to it since the close *)
-type part = { amount : money; unpaid_fees : money; unpaid_interest : money; accrued : float; purchases : money;
+type part = { amount : money; unpaid_fees : money; unpaid_interest : money; accrued : float; purchases : money; on_stmt : money;
               stmt : money; paid : money; per_dollar : float; held_new : float }
-let empty_part = { amount = 0; unpaid_fees = 0; unpaid_interest = 0; accrued = 0.; purchases = 0; stmt = 0; paid = 0; per_dollar = 0.; held_new = 0. }
+let empty_part = { amount = 0; unpaid_fees = 0; unpaid_interest = 0; accrued = 0.; purchases = 0; on_stmt = 0; stmt = 0; paid = 0; per_dollar = 0.; held_new = 0. }
 
 (* ---------- state ---------- *)
 type state_problem =
