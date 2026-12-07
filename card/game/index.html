@@ -786,17 +786,21 @@ function today(a) {
 }
 // What changed in the rate stage between two days, in words (shown as a row, and stops +7 days / To the statement / +1 year).
 // The normal rates in words: "20%" for one balance, "their own rates (A 20%, B 28%)" for several.
-const normalRates = (t) => t.balances.length > 1 ? `their own rates (${t.balances.map((b) => `${b.name} ${b.rate}%`).join(', ')})` : `${t.rate}%`;
-const goesBack = (t) => t.balances.length > 1 ? `all balances go back to ${normalRates(t)}` : `the rate goes back to ${t.rate}%`;
+// The rate a balance has outside the penalty, as of a date: its offer while that runs ("0% until Aug 7, 2028, then 24%"), else its own rate.
+const rateOutside = (t, i, on) => { const b = t.balances[i], o = b.offer, end = o ? E.addMonths(G.state.openedOn, o.months) : null;
+  return end !== null && on < end ? `${o.rate}% until ${shortY(end)}, then ${b.rate}%` : `${b.rate}%`; };
+const penalised = (t) => t.balances.map((b, i) => i).filter((i) => t.balances[i].penalty);
+const normalRates = (t, on) => { const ps = penalised(t); return t.balances.length > 1 ? `their own rates (${ps.map((i) => `${t.balances[i].name} ${rateOutside(t, i, on)}`).join(', ')})` : rateOutside(t, 0, on); };
+const goesBack = (t, on) => penalised(t).length > 1 ? `${penalised(t).map((i) => t.balances[i].name).join(' and ')} go back to ${normalRates(t, on)}` : t.balances.length > 1 ? `${t.balances[penalised(t)[0]].name} goes back to ${rateOutside(t, penalised(t)[0], on)}` : `the rate goes back to ${rateOutside(t, 0, on)}`;
 function stageEvent(t, a, b, today) {
   if (a.kind === 'normal' && b.kind === 'notice') { const late = G.state.dues.find((d) => d.left > 0 && today - d.dueOn > 60);
     return `Notice: the minimum due ${late ? shortY(late.dueOn) : ''} is more than 60 days late. The penalty rate ${t.penaltyRate}% starts ${shortY(b.start)}.`; }
-  if (a.kind === 'notice' && b.kind === 'penalty') return `The penalty rate ${t.penaltyRate}% starts today, on ${t.balances.length > 1 ? 'all balances' : 'the whole balance'}.`;
-  if (a.kind === 'penalty' && b.kind === 'normal') return `${goesBack(t)[0].toUpperCase() + goesBack(t).slice(1)}.`;
+  if (a.kind === 'notice' && b.kind === 'penalty') return `The penalty rate ${t.penaltyRate}% starts today, on ${t.balances.length === 1 ? 'the whole balance' : penalised(t).length === t.balances.length ? 'all balances' : penalised(t).map((i) => t.balances[i].name).join(' and ')}.`;
+  if (a.kind === 'penalty' && b.kind === 'normal') { const g = goesBack(t, today); return `${g[0].toUpperCase() + g.slice(1)}.`; }
   if (a.kind === 'penalty' && b.kind === 'penalty') {
     if (a.streakAlive && !b.streakAlive) { const missed = G.state.dues.find((d) => d.deadline === today - 1 && d.left > 0);
       return `The minimum due ${missed ? shortY(missed.dueOn) : ''} was not paid in full by its deadline: six on-time minimums in a row no longer applies.`; }
-    if (a.lowerOn === null && b.lowerOn !== null) return b.onTime === 5 && a.onTime === 5 ? `Six on-time minimums: ${goesBack(t)} on ${shortY(b.lowerOn)}.` : `Review: no minimum more than 60 days late, so ${goesBack(t)} on ${shortY(b.lowerOn)}.`;
+    if (a.lowerOn === null && b.lowerOn !== null) return b.onTime === 5 && a.onTime === 5 ? `Six on-time minimums: ${goesBack(t, b.lowerOn)} on ${shortY(b.lowerOn)}.` : `Review: no minimum more than 60 days late, so ${goesBack(t, b.lowerOn)} on ${shortY(b.lowerOn)}.`;
     if (b.onTime > a.onTime) return `On-time minimum: ${b.onTime} of 6.`;
     if (a.nextReview !== b.nextReview && b.lowerOn === null) return `Review: a minimum was more than 60 days late, so the penalty rate stays. Next review ${shortY(b.nextReview)}.`;
   }
@@ -958,7 +962,7 @@ function graceLine(s) {
 function stageLine(s) {
   const t = G.terms, st = s.stage;
   if (st.kind === 'notice') return `<div class="period" style="color:var(--red)"><span>Notice given: a minimum is over 60 days late. The penalty rate <b>${t.penaltyRate}%</b> starts <b>${shortY(st.start)}</b>.</span></div>`;
-  if (st.kind === 'penalty') return `<div class="period" style="color:var(--red)"><span>Penalty rate <b>${t.penaltyRate}%</b>${t.balances.length > 1 ? ' on all balances' : ''} since ${shortY(st.since)}. ${st.lowerOn !== null ? `${t.balances.length > 1 ? 'They go back to' : 'It goes back to'} ${normalRates(t)} on <b>${shortY(st.lowerOn)}</b>.` : st.streakAlive ? `On-time minimums in a row: <b>${st.onTime} of 6</b>; at 6 ${t.balances.length > 1 ? 'they go' : 'it goes'} back to ${normalRates(t)} from the next statement period.` : `A minimum was missed, so six in a row no longer applies.`} Next review ${shortY(st.nextReview)}: back to ${normalRates(t)} ${t.reviewReturn === 'next' ? 'from the next statement period' : t.reviewReturn === 0 ? 'that day' : t.reviewReturn + (t.reviewReturn === 1 ? ' day' : ' days') + ' later'} if no minimum is more than 60 days late by then.</span></div>`;
+  if (st.kind === 'penalty') return `<div class="period" style="color:var(--red)"><span>Penalty rate <b>${t.penaltyRate}%</b>${t.balances.length > 1 ? (penalised(t).length === t.balances.length ? ' on all balances' : ' on ' + penalised(t).map((i) => t.balances[i].name).join(' and ')) : ''} since ${shortY(st.since)}. ${st.lowerOn !== null ? `${t.balances.length > 1 ? 'They go back to' : 'It goes back to'} ${normalRates(t, st.lowerOn)} on <b>${shortY(st.lowerOn)}</b>.` : st.streakAlive ? `On-time minimums in a row: <b>${st.onTime} of 6</b>; at 6, from the next statement period, ${t.balances.length > 1 ? 'they go' : 'it goes'} back to ${normalRates(t, s.today)}.` : `A minimum was missed, so six in a row no longer applies.`} Next review ${shortY(st.nextReview)}: if no minimum is more than 60 days late by then, ${t.reviewReturn === 'next' ? 'from the next statement period' : t.reviewReturn === 0 ? 'that day' : t.reviewReturn + (t.reviewReturn === 1 ? ' day' : ' days') + ' later'} back to ${normalRates(t, st.nextReview)}.</span></div>`;
   return '';
 }
 function dueLine(s) {
