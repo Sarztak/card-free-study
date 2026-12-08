@@ -48,7 +48,7 @@
   const makeClock = (hour, minute) => { const m = hour * 60 + minute;
     return Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? { minutes: m } : { problems: ['time_outside_the_day'] }; };
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [], minimumTo = 'lowest', judgedOn = 'payment', equalRates = 'proportion', deferred = null, deferredRank = 'zero', firstOffer = null }) {
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [], minimumTo = 'lowest', judgedOn = 'payment', equalRates = 'proportion', deferred = null, deferredRank = 'zero', promo = null, plansLeftOutOfGrace = true, floorOrdinaryOnly = true, firstOffer = null }) {
     // Balances (card.ml, level 3): the first from rate (grace, no cap), then moreBalances [{ name, rate, grace, cap }].
     const balances = [{ name: 'A', rate, grace: true, cap: null, fee: null, penalty: true, offer: firstOffer, minPercent: minimum.percent }, ...moreBalances.map((b) => ({ fee: null, penalty: true, offer: null, minPercent: 1, ...b }))]
       .map((b) => ({ ...b, fee: b.fee ? { intoFirst: false, ...b.fee } : null }));
@@ -66,7 +66,11 @@
     if (balances.some((b) => b.offer && b.offer.months < 6)) problems.push({ kind: 'offer_shorter_than_6_months' });
     if (balances.some((b) => b.offer && b.offer.rate < 0)) problems.push({ kind: 'offer_rate_below_zero' });
     // Deferred interest (card.ml, level 4): { months (at least 6), minPercent }; each purchase under it is its own balance.
-    if (deferred) deferred = { rate, penalty: true, graceLeftOut: true, floorOrdinary: true, minPercent: 1, ...deferred };
+    if (deferred) deferred = { rate, penalty: true, minPercent: 1, ...deferred };
+    // Promotional purchase plan (card.ml, level 4): { months (at least 6), rate, afterRate, minPercent, penalty }; each purchase its own balance.
+    if (promo) promo = { afterRate: rate, penalty: true, minPercent: 1, ...promo };
+    if (promo && promo.months < 6) problems.push({ kind: 'promo_shorter_than_6_months' });
+    if (promo && !(promo.rate >= 0 && promo.afterRate >= 0) && !problems.some((p) => p.kind === 'rate_below_zero')) problems.push({ kind: 'rate_below_zero' });
     if (deferred && deferred.months < 6) problems.push({ kind: 'deferred_shorter_than_6_months' });
     if (deferred && !(deferred.rate >= 0) && !problems.some((p) => p.kind === 'rate_below_zero')) problems.push({ kind: 'rate_below_zero' });
     if (statementRule.kind === 'before') { if (!(statementRule.days >= 21)) problems.push({ kind: 'gap_under_21', days: statementRule.days }); }
@@ -77,7 +81,7 @@
     if (!(minimumInterest >= 0)) problems.push({ kind: 'minimum_interest_below_zero' });
     if (creditCap !== null && !(creditCap >= 0)) problems.push({ kind: 'credit_cap_below_zero' });
     if (!(minimum.floor >= 0)) problems.push({ kind: 'minimum_floor_below_zero' });
-    if (!balances.every((b) => b.minPercent >= 0 && b.minPercent <= 100) || (deferred && !(deferred.minPercent > 0 && deferred.minPercent <= 100))) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
+    if (!balances.every((b) => b.minPercent >= 0 && b.minPercent <= 100) || (deferred && !(deferred.minPercent > 0 && deferred.minPercent <= 100)) || (promo && !(promo.minPercent > 0 && promo.minPercent <= 100))) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
     if (clockProblems(cutoff).length) problems.push({ kind: 'time_outside_the_day' });
     else if (cutoff < FIVE_PM) problems.push({ kind: 'cutoff_before_5pm' });
     if (!(lateFeeFirst >= 0 && lateFeeRepeat >= 0 && annualFee >= 0)) problems.push({ kind: 'fee_below_zero' });
@@ -96,7 +100,7 @@
         if (nextBusinessDay(due) > c2) problems.push({ kind: 'grace_deadline_after_next_statement', due });
       }
     }
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn, grace, balances, equalRates, deferred, deferredRank, minimumTo, judgedOn } };
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn, grace, balances, equalRates, deferred, deferredRank, promo, plansLeftOutOfGrace, floorOrdinaryOnly, minimumTo, judgedOn } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -126,7 +130,7 @@
     if (f.paidInARow < 0 || f.paidInARow > 2 || (f.window && f.window.paid < 0) || f.parts.some((p) => p.paid < 0 || p.perDollar < 0 || p.heldNew < 0)) ps.push('grace_values_invalid');
     const sum = (g) => f.parts.reduce((a, p) => a + g(p), 0);
     const n = t.balances.length;
-    if (f.parts.length < n || f.parts.some((p, j) => (p.lot !== null) !== (j >= n) || (p.lot && p.lot.built < 0)) || (!t.deferred && f.parts.length > n) || f.parts.some((p) => p.amount < 0 || p.unpaidFees < 0 || p.unpaidInterest < 0 || p.unpaidFees + p.unpaidInterest > p.amount || p.accrued < 0 || p.purchases < 0)
+    if (f.parts.length < n || f.parts.some((p, j) => (p.lot !== null) !== (j >= n) || (p.lot && p.lot.built < 0)) || (!t.deferred && !t.promo && f.parts.length > n) || f.parts.some((p) => p.amount < 0 || p.unpaidFees < 0 || p.unpaidInterest < 0 || p.unpaidFees + p.unpaidInterest > p.amount || p.accrued < 0 || p.purchases < 0)
       || sum((p) => p.amount) !== Math.max(0, f.balance) || sum((p) => p.unpaidFees) !== f.unpaidFees || sum((p) => p.unpaidInterest) !== f.unpaidInterest
       || Math.abs(sum((p) => p.accrued) - f.accrued) > 1e-6) ps.push('balances_do_not_match_the_card');
     return ps;
@@ -171,10 +175,11 @@
   // A balance's rules (rules.ml rule): the terms' own, or for a deferred purchase D1, D2, ... (A's own rate; grace only after its end).
   function ruleOf(t, s, i) {
     if (i < t.balances.length) return t.balances[i];
-    const l = s.parts[i].lot;
-    return { name: 'D' + (i - t.balances.length + 1), rate: t.deferred.rate, grace: l.ended, cap: null, fee: null, penalty: t.deferred.penalty, offer: null, minPercent: t.deferred.minPercent };
+    const l = s.parts[i].lot, k = 1 + s.parts.filter((p, j) => j >= t.balances.length && j < i && p.lot && p.lot.deferred === l.deferred).length;
+    if (l.deferred) return { name: 'D' + k, rate: t.deferred.rate, grace: false, cap: null, fee: null, penalty: t.deferred.penalty, offer: null, minPercent: t.deferred.minPercent };
+    return { name: 'P' + k, rate: l.ended ? t.promo.afterRate : t.promo.rate, grace: false, cap: null, fee: null, penalty: t.promo.penalty, offer: null, minPercent: t.promo.minPercent };
   }
-  const running = (s, i) => { const l = s.parts[i].lot; return !!l && l.holding && !l.ended; };
+  const running = (s, i) => { const l = s.parts[i].lot; return !!l && l.deferred && l.holding && !l.ended; };
   const availableIn = (t, s, i) => ruleOf(t, s, i).cap === null ? available(t, s) : Math.min(available(t, s), Math.max(0, ruleOf(t, s, i).cap - s.parts[i].amount) + Math.max(0, -s.balance));
   const payable = (t, s) => t.creditCap === null ? null : Math.max(0, s.balance - s.pending.reduce((a, x) => a + x, 0) + t.creditCap);
   const countsToday = (t, at) => at < t.cutoff;
@@ -310,14 +315,27 @@
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
     if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
     const endsOn = addMonths(s.today, t.deferred.months);
-    const lot = { boughtOn: s.today, endsOn, lastTwoFrom: lastTwoFrom(t, endsOn, s.today), built: 0, holding: s.stage.kind !== 'penalty', ended: false, builtAtClose: 0 };
+    const lot = { deferred: true, boughtOn: s.today, endsOn, lastTwoFrom: lastTwoFrom(t, endsOn, s.today), built: 0, holding: s.stage.kind !== 'penalty', ended: false, builtAtClose: 0 };
     const [added, credit] = useCredit(Math.max(0, -s.balance), a);
     let n = put(t, s, [...s.parts, { ...EMPTY_PART, amount: added, purchases: a, lot }], credit);
     n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
     const r = row({ on: s.today, what: 'borrowed', amount: a, balanceAfter: n.balance, part: s.parts.length });
     return { state: n, rows: [r], row: r };
   }
-  const act = (t, s, [kind, a, x]) => s.chargedOff !== null ? { refused: 'charged_off' } : kind === 'borrow' ? borrow(t, s, a) : kind === 'borrowIn' ? borrowIn(t, s, x, a) : kind === 'borrowDeferred' ? borrowDeferred(t, s, a) : pay(t, s, a, x);
+  // A purchase under the promotional plan (rules.ml borrow_promo).
+  function borrowPromo(t, s, a) {
+    if (!t.promo) return { refused: 'no_promo_plan' };
+    if (!(a > 0)) return { refused: 'amount_not_above_zero' };
+    if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
+    const endsOn = addMonths(s.today, t.promo.months);
+    const lot = { deferred: false, boughtOn: s.today, endsOn, lastTwoFrom: endsOn, built: 0, holding: false, ended: false, builtAtClose: 0 };
+    const [added, credit] = useCredit(Math.max(0, -s.balance), a);
+    let n = put(t, s, [...s.parts, { ...EMPTY_PART, amount: added, purchases: a, lot }], credit);
+    n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
+    const r = row({ on: s.today, what: 'borrowed', amount: a, balanceAfter: n.balance, part: s.parts.length });
+    return { state: n, rows: [r], row: r };
+  }
+  const act = (t, s, [kind, a, x]) => s.chargedOff !== null ? { refused: 'charged_off' } : kind === 'borrow' ? borrow(t, s, a) : kind === 'borrowIn' ? borrowIn(t, s, x, a) : kind === 'borrowDeferred' ? borrowDeferred(t, s, a) : kind === 'borrowPromo' ? borrowPromo(t, s, a) : pay(t, s, a, x);
   // Charge-off (rules.ml): on the last day of a month, if the oldest unpaid amount is 180 or more days past its due date.
   const chargedOffToday = (s, ended) => ymd(ended + 1)[2] === 1 && s.dues.some((d) => d.left > 0 && ended - d.dueOn >= 180);
   const interestCharge = (t, accrued) => { const c = Math.round(accrued); return c > 0 ? Math.max(c, t.minimumInterest) : 0; };
@@ -361,7 +379,7 @@
       stage = p.lowerOn !== null && p.lowerOn <= today ? { kind: 'normal' } : p;
     }
     // Deferred purchases (rules.ml): the penalty starting charges the held interest; its end holds interest again.
-    const lots = (f) => put(t, s, s.parts.map((p) => p.lot && !p.lot.ended ? f(p, p.lot) : p));
+    const lots = (f) => put(t, s, s.parts.map((p) => p.lot && p.lot.deferred && !p.lot.ended ? f(p, p.lot) : p));
     if (st.kind === 'notice' && stage.kind === 'penalty') s = lots((p, l) => l.holding ? { ...p, accrued: p.accrued + l.built, oldHeld: p.oldHeld + l.builtAtClose, lot: { ...l, built: 0, builtAtClose: 0, holding: false } } : p);
     else if (st.kind === 'penalty' && stage.kind === 'normal') s = lots((p, l) => ({ ...p, lot: { ...l, holding: true } }));
     return state(t, { ...s, stage });
@@ -370,7 +388,7 @@
   function endLots(t, s) {
     const due = (p) => p.lot && !p.lot.ended && p.lot.endsOn === s.today;
     if (!s.parts.some(due)) return s;
-    return put(t, s, s.parts.map((p) => due(p) ? { ...p, accrued: p.accrued + (p.amount > 0 ? p.lot.built : 0), oldHeld: p.oldHeld + (p.amount > 0 ? p.lot.builtAtClose : 0), lot: { ...p.lot, built: 0, builtAtClose: 0, holding: false, ended: true } } : p));
+    return put(t, s, s.parts.map((p) => due(p) && !p.lot.deferred ? { ...p, lot: { ...p.lot, ended: true } } : due(p) ? { ...p, accrued: p.accrued + (p.amount > 0 ? p.lot.built : 0), oldHeld: p.oldHeld + (p.amount > 0 ? p.lot.builtAtClose : 0), lot: { ...p.lot, built: 0, builtAtClose: 0, holding: false, ended: true } } : p));
   }
 
   // End of a day (rules.ml): interest builds up; annual fee on the opening day and anniversaries; the statement closes on its
@@ -432,7 +450,7 @@
       const fresh_i = s.parts.map((p, j) => charges[j] - Math.min(charges[j], Math.round(p.oldHeld)));
       const bases = charged.map((p, j) => [ruleOf(t, s, j).minPercent, Math.max(0, t.minimum.base === 'whole' ? p.amount : p.amount - fresh_i[j] - p.cardFees)]);
       const inPlan = (p) => !!p.lot && !p.lot.ended, m = t.minimum;
-      const split = !!t.deferred && t.deferred.floorOrdinary && charged.some(inPlan);
+      const split = t.floorOrdinaryOnly && charged.some(inPlan);
       let formula, ordPart = null;
       if (balance <= 0) formula = 0;
       else if (!split) formula = newMinimum(t, balance, fresh_i.reduce((a, c) => a + c, 0), s.periodLateFees, s.periodAnnualFees, bases);
@@ -451,14 +469,14 @@
       const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh, statementMinimum: minimum })] : s.dues;
       statement = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases, payments: s.periodPayments,
         interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, transactionFees: s.periodTransactionFees, closing: balance, due: dueOn, pastDue, minimum,
-        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, ...(p.lot && !p.lot.ended ? { payBy: p.lot.endsOn } : {}) })) };  // payBy: the game shows it (12 CFR 1026.7(b)(14))
+        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, ...(p.lot && !p.lot.ended ? (p.lot.deferred ? { payBy: p.lot.endsOn } : { promoEnds: p.lot.endsOn }) : {}) })) };  // payBy: the game shows it (12 CFR 1026.7(b)(14))
       // How the minimum was worked out (the game shows it; not on a real statement, and not part of the model's statement).
       const workings = { bases, formula, fresh, cappedBy: balance - already, freshInterest: fresh_i, ordPart };
       must('statement', statementProblems(statement), statement);
       statement.workings = workings;
       // The amount to pay in full for the grace period (rules.ml to_pay).
       let toPay = balance;
-      if (t.deferred && t.deferred.graceLeftOut) toPay = Math.max(0, balance - charged.reduce((a, p, j) => a + (p.lot && !p.lot.ended && p.lot.endsOn >= dueOn ? Math.max(0, p.amount - (Math.round(bases[j][0] / 100 * bases[j][1]) + (m.addInterest ? fresh_i[j] : 0))) : 0), 0));  // its own required payment: its share of the minimum
+      if (t.plansLeftOutOfGrace) toPay = Math.max(0, balance - charged.reduce((a, p, j) => a + (p.lot && !p.lot.ended && p.lot.endsOn >= dueOn ? Math.max(0, p.amount - (Math.round(bases[j][0] / 100 * bases[j][1]) + (m.addInterest ? fresh_i[j] : 0))) : 0), 0));  // its own required payment: its share of the minimum
       statement.toPay = toPay;
       const window = openWindow(t, s, toPay, deadlineFor(dueOn));
       s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, cardFees: 0, oldHeld: 0, lot: p.lot ? { ...p.lot, builtAtClose: p.lot.built } : null, stmt: window ? p.amount : 0 })), credit);
@@ -491,6 +509,6 @@
     return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };
   }
 
-  const api = { addMonths, ruleOf, running, borrowDeferred, lastTwoFrom, chargedOffToday, act, rateNow, rateOf, availableIn, borrowIn, feePart, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { addMonths, ruleOf, running, borrowDeferred, borrowPromo, lastTwoFrom, chargedOffToday, act, rateNow, rateOf, availableIn, borrowIn, feePart, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);

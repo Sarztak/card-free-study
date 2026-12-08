@@ -563,8 +563,8 @@ let () =
 
   section "deferred interest (level 4)";
   check "a deferred plan shorter than 6 months refused (12 CFR 1026.55(b)(1))"
-    (match Terms.make ~deferred:{ d_months = 5; d_min_percent = 1.; d_rate = 20.; d_penalty = true; d_grace_left_out = true; d_floor_ordinary = true } ~limit:1 ~rate:20. ~due_day:(day 20) () with Error ps -> List.mem Deferred_shorter_than_6_months ps | Ok _ -> false);
-  let td ?(rank = Deferred_at_zero) () = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true; d_grace_left_out = true; d_floor_ordinary = true } ~deferred_rank:rank ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+    (match Terms.make ~deferred:{ d_months = 5; d_min_percent = 1.; d_rate = 20.; d_penalty = true} ~limit:1 ~rate:20. ~due_day:(day 20) () with Error ps -> List.mem Deferred_shorter_than_6_months ps | Ok _ -> false);
+  let td ?(rank = Deferred_at_zero) () = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true} ~deferred_rank:rank ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
   let t0 = ok (Terms.make ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
   check "no deferred plan: a deferred purchase is refused" (match act t0 (ok (open_card t0 ~on_:jan1 ~balance:0)) (Borrow_deferred 100) with Error No_deferred_plan -> true | _ -> false);
   let t = td () in
@@ -595,10 +595,10 @@ let () =
     (List.nth z 1 = 60000 - m1 && List.nth z 0 = a1 - (20000 - m1));
   let only_d = days t d0 26 in
   check "only D1 $600 on the card: the minimum is its 1%, $6 (no floor)" ((List.hd only_d.statements).minimum = 600);
-  let tw = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true; d_grace_left_out = true; d_floor_ordinary = false } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let tw = ok (Terms.make ~grace:No_grace_period ~floor_ordinary_only:false ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true} ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
   let dw = fst (ok (act tw (ok (open_card tw ~on_:jan1 ~balance:0)) (Borrow_deferred 60000))) in
   check "floor on the whole (setting): only D1 $600 owes the $35 floor" ((List.hd (days tw dw 26).statements).minimum = 3500);
-  let tg left_out = ok (Terms.make ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true; d_grace_left_out = left_out; d_floor_ordinary = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let tg left_out = ok (Terms.make ~plans_left_out_of_grace:left_out ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true} ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
   let grace_after left_out = let t = tg left_out in
     let s = fst (ok (act t (ok (open_card t ~on_:jan1 ~balance:0)) (Borrow_deferred 60000))) in
     let s = fst (ok (borrow t s 20000)) in
@@ -607,7 +607,7 @@ let () =
     (days t s 20).in_grace in
   check "grace: D1 left out (default): paying A's $200 + D1's $6 keeps the grace period" (grace_after true);
   check "grace: D1 included (setting): the same payment loses it" (not (grace_after false));
-  let tr = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 12.; d_penalty = false; d_grace_left_out = true; d_floor_ordinary = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let tr = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 12.; d_penalty = false} ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
   let dr = fst (ok (act tr (ok (open_card tr ~on_:jan1 ~balance:0)) (Borrow_deferred 60000))) in
   check "the plan's own rate: D1 builds interest at 12%, not A's 24%" (rate_of tr dr 1 = 12.);
   check "penalty off for the plan: D1 keeps 12% when the penalty starts" (rate_of tr (days tr dr 160) 1 = 12. && (match (days tr dr 160).stage with Penalty _ -> true | _ -> false));
@@ -634,7 +634,7 @@ let () =
   (* due the 20th, statement 25 days before (May 26 due Jun 20, Jun 25 due Jul 20, Jul 26 due Aug 20); 6-month plan at 24 %;
      a: bought Jan 10, ends Jul 10 (after the Jun 25 statement, before its Jul 20 due date)
      b: bought Jan 22, ends Jul 22 (after the Jul 20 due date, before the Jul 26 statement) *)
-  let tx = ok (Terms.make ~grace:(Grace_period 1) ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true; d_grace_left_out = true; d_floor_ordinary = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let tx = ok (Terms.make ~grace:(Grace_period 1) ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true} ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
   let bought on_ = fst (ok (act tx (ok (open_card tx ~on_ ~balance:0)) (Borrow_deferred 60000))) in
   let a0 = bought (date 2026 1 10) and b0 = bought (date 2026 1 22) in
   let lotx (s : state) = Option.get (List.nth s.parts 1).lot in
@@ -664,6 +664,34 @@ let () =
   let b_on_time = upto (pay_off b0 (date 2026 7 22) noon) (date 2026 8 1) and b_late = upto (pay_off b0 (date 2026 7 22) after_cutoff) (date 2026 8 1) in
   check "b: paid in full on Jul 22 before the cut-off: nothing charged" (interest_of b_on_time = 0);
   check "b: paid on Jul 22 after the cut-off (counts Jul 23, too late): all the held interest is charged" (interest_of b_late > 4000);
+
+  section "promotional purchases (level 4)";
+  let pp = { p_months = 6; p_rate = 0.; p_after_rate = 24.; p_min_percent = 2.; p_penalty = true } in
+  check "a promotional plan shorter than 6 months refused (12 CFR 1026.55(b)(1))"
+    (match Terms.make ~promo:{ pp with p_months = 5 } ~limit:1 ~rate:24. ~due_day:(day 20) () with Error ps -> List.mem Promo_shorter_than_6_months ps | Ok _ -> false);
+  check "no promotional plan: a promotional purchase is refused" (match act t0 (ok (open_card t0 ~on_:jan1 ~balance:0)) (Borrow_promo 100) with Error No_promo_plan -> true | _ -> false);
+  let tp = ok (Terms.make ~promo:pp ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let p0 = fst (ok (act tp (ok (open_card tp ~on_:jan1 ~balance:0)) (Borrow_promo 50000))) in
+  check "its own balance P1 at 0 %, ending Jul 1 (6 months after the purchase)"
+    ((rule tp p0 1).name = "P1" && rate_of tp p0 1 = 0. && Date.compare (Option.get (List.nth p0.parts 1).lot).ends_on (date 2026 7 1) = 0);
+  let rec mins (s : state) until = if Date.compare s.today until >= 0 then s else
+      let s = List.fold_left (fun s (d : due) -> if Date.compare d.deadline s.today = 0 && d.left > 0 then fst (ok (pay tp ~at:noon s d.left)) else s) s s.dues in
+      mins (days tp s 1) until in
+  let jul1 = mins p0 (date 2026 7 1) and jul2 = mins p0 (date 2026 7 3) in
+  check "during the plan, no interest at all" (List.for_all (fun (st : statement) -> st.interest = 0) jul1.statements && (List.nth jul1.parts 1).accrued = 0.);
+  check "the day after its end date: 24 %, interest from that day, nothing charged back"
+    (rate_of tp jul2 1 = 24. && (List.nth jul2.parts 1).accrued > 0. && (List.nth jul2.parts 1).accrued < 50.);
+  check "its minimum: its own 2 % ($10 on $500), no floor (only plan balances on the card)" ((List.hd (days tp p0 26).statements).minimum = 1000);
+  let pa = fst (ok (borrow tp p0 20000)) in
+  let pa26 = days tp pa 26 in
+  check "with A $200: A's part raised to the $35 floor + P1's $10 = $45" ((List.hd pa26.statements).minimum = 4500);
+  check "grace amount: A's $200 + P1's $10 (P1 left out, its share in)" ((match pa26.window with Some w -> w.statement | None -> -1) = 21000);
+  check "card fees never go into a promotional balance (at 0 % it would take them all)" (fee_part tp pa26 = 0);
+  let pen = days tp pa 160 in
+  check "the 60-day penalty replaces its promotional rate (1026.55(b)(4))" ((match pen.stage with Penalty _ -> true | _ -> false) && rate_of tp pen 1 = 29.99);
+  let tpn = ok (Terms.make ~promo:{ pp with p_penalty = false } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let pn = days tpn (fst (ok (borrow tpn (fst (ok (act tpn (ok (open_card tpn ~on_:jan1 ~balance:0)) (Borrow_promo 50000)))) 20000))) 160 in
+  check "penalty off for the plan: P1 keeps 0 %" (rate_of tpn pn 1 = 0.);
 
   section "charge-off";
   let t = terms 100000 24. in

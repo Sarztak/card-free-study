@@ -29,9 +29,11 @@ let random_terms () =
   let more_balances = if Random.bool () then [] else
       [ { min_percent = pick [ 1.; 2.; 3.5 ]; name = "B"; rate = pick [ 0.; 18.; 24.; 28.; 35. ]; grace = Random.bool (); cap = (if Random.bool () then None else Some (pick [ 10000; 30000 ])); fee = (if Random.bool () then None else Some { flat = 1000; percent_of = 5.; into_first = false }); penalty = Random.bool (); offer = (if Random.bool () then None else Some { offer_rate = 0.; months = 6 + Random.int 13 }) } ] in
   let minimum_to = pick [ Lowest_rate_first; In_proportion; Highest_rate_first ] and judged_on = pick [ Payment_day; Statement_first ] and equal_rates = pick [ Share_in_proportion; Soonest_end_first ] in
-  let deferred = if Random.bool () then None else Some { d_months = 6 + Random.int 19; d_min_percent = pick [ 1.; 3.5 ]; d_rate = pick [ rate; 0.; 26.99 ]; d_penalty = Random.bool (); d_grace_left_out = Random.bool (); d_floor_ordinary = Random.bool () } in
+  let deferred = if Random.bool () then None else Some { d_months = 6 + Random.int 19; d_min_percent = pick [ 1.; 3.5 ]; d_rate = pick [ rate; 0.; 26.99 ]; d_penalty = Random.bool () } in
   let deferred_rank = pick [ Deferred_at_zero; Deferred_at_its_rate ] in
-  match Terms.make ?deferred ~deferred_rank ~equal_rates ~minimum_to ~judged_on ~more_balances ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
+  let promo = if Random.bool () then None else Some { p_months = 6 + Random.int 19; p_rate = pick [ 0.; 5.99 ]; p_after_rate = pick [ rate; 29.99 ]; p_min_percent = pick [ 1.; 2.5 ]; p_penalty = Random.bool () } in
+  let plans_left_out_of_grace = Random.bool () and floor_ordinary_only = Random.bool () in
+  match Terms.make ?deferred ~deferred_rank ?promo ~plans_left_out_of_grace ~floor_ordinary_only ~equal_rates ~minimum_to ~judged_on ~more_balances ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
   | Ok t -> Some t
   | Error _ -> None                                           (* a fixed statement day too close to the due day *)
 
@@ -113,12 +115,15 @@ let check_stage seed (t : terms) (mid : state) (s' : state) =
       if l'.built < 0. then err "held interest below zero";
       let penalty_starts = (match mid.stage, s'.stage with Notice_given _, Penalty _ -> true | _ -> false) in
       if running mid i && Date.compare l.ends_on mid.today <> 0 && not penalty_starts && p'.accrued > (List.nth mid.parts i).accrued +. 1e-9 then err "a running deferred balance built up charged interest";
-      if not l.ended && Date.compare l.ends_on mid.today = 0 then begin
+      if not l.deferred && (l'.built <> 0. || l'.holding) then err "a promotional balance held interest";
+      if not l.deferred && not l.ended && Date.compare l.ends_on mid.today = 0 then begin
+        note "promotional plan ended"; if not l'.ended then err "promotional plan not ended on its end date" end
+      else if not l.ended && Date.compare l.ends_on mid.today = 0 then begin
         if not l'.ended then err "deferred plan not ended on its end date";
         note (if (List.nth mid.parts i).amount = 0 then "deferred paid by its end date" else "deferred interest charged at the end");
         if (List.nth mid.parts i).amount = 0 && p'.accrued > (List.nth mid.parts i).accrued +. 1e-9 && l.holding then err "held interest charged though paid in full"
       end;
-      (match mid.stage, s'.stage with Notice_given _, Penalty _ when not l.ended && l.holding -> note "deferred charged by the penalty";
+      (match mid.stage, s'.stage with Notice_given _, Penalty _ when l.deferred && not l.ended && l.holding -> note "deferred charged by the penalty";
          if l'.holding || l'.built <> 0. then err "penalty started but deferred interest still held" | _ -> ())
     | None, None -> () | _ -> err "a balance changed kind") (List.filteri (fun i _ -> i < List.length mid.parts) s'.parts);
   (* the rate charged follows the stage *)
@@ -143,6 +148,7 @@ let run seed =
       let acts =
         (if Random.int 100 < borrow_chance then (let i = Random.int (List.length t.Terms.balances) in [ Borrow_in (i, 1 + Random.int (max 1 (available_in t s i / 3 + 1))) ]) else [])
         @ (if t.Terms.deferred <> None && Random.int 100 < borrow_chance / 3 then [ Borrow_deferred (1 + Random.int (max 1 (available t s / 3 + 1))) ] else [])
+        @ (if t.Terms.promo <> None && Random.int 100 < borrow_chance / 3 then [ Borrow_promo (1 + Random.int (max 1 (available t s / 3 + 1))) ] else [])
         @ List.filter_map (fun d -> match plan_for s d with
             | Some k when Date.compare (add_days d.deadline k) s.today = 0 && d.left > 0 ->
               Some (Pay (d.left, if Random.int 10 = 0 then after_cutoff else noon))

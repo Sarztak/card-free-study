@@ -21,14 +21,16 @@ let run ?(balance = 12345) label t script =
       (match r.part with Some i when multi -> " in " ^ nm i | _ -> "")) rows;
     List.iter (fun (_, why) -> Printf.printf "%s  refused   %s\n" (Date.to_string s.today) (match why with
       | Amount_not_above_zero -> "amount not above zero" | Over_available m -> "over available " ^ money m
-      | Over_credit_cap m -> "over credit cap " ^ money m | Charged_off -> "charged off" | No_such_balance -> "no such balance" | No_deferred_plan -> "no deferred plan")) refused;
+      | Over_credit_cap m -> "over credit cap " ^ money m | Charged_off -> "charged off" | No_such_balance -> "no such balance" | No_deferred_plan -> "no deferred plan" | No_promo_plan -> "no promotional plan")) refused;
     Option.iter (fun x -> Printf.printf "statement %s..%s  opening %s  purchases %s  payments %s  interest %s  late fees %s  annual fee %s%s  closing %s  due %s  past due %s  minimum %s\n"
       (Date.to_string x.from_) (Date.to_string x.closed_on) (money x.opening) (money x.purchases) (money x.payments)
       (money x.interest) (money x.late_fees) (money x.annual_fees) (if x.transaction_fees > 0 then "  fees " ^ money x.transaction_fees else "") (money x.closing) (Date.to_string x.due) (money x.past_due) (money x.minimum)) st;
     if multi then Option.iter (fun (x : statement) -> List.iteri (fun i (p : statement_part) -> Printf.printf "  %s: purchases %s  interest %s  closing %s%s\n"
       (nm i) (money p.part_purchases) (money p.part_interest) (money p.part_closing)
-      (match (List.nth s'.parts i).lot with Some l -> Printf.sprintf "  held %s ends %s%s%s" (money (int_of_float (Float.round l.built))) (Date.to_string l.ends_on)
-         (if l.holding then "" else " charging") (if l.ended then " ended" else "") | None -> "")) x.parts) st;
+      (match (List.nth s'.parts i).lot with
+       | Some l when l.deferred -> Printf.sprintf "  held %s ends %s%s%s" (money (int_of_float (Float.round l.built))) (Date.to_string l.ends_on)
+         (if l.holding then "" else " charging") (if l.ended then " ended" else "")
+       | Some l -> Printf.sprintf "  promo ends %s%s" (Date.to_string l.ends_on) (if l.ended then " ended" else "") | None -> "")) x.parts) st;
     if s'.stage <> s.stage then Printf.printf "%s  rate stage %s\n" (Date.to_string s'.today) (match s'.stage with
       | Normal -> "normal" | Notice_given d -> "notice, penalty from " ^ Date.to_string d
       | Penalty p -> Printf.sprintf "penalty since %s, on time %d%s, next review %s, %s%s" (Date.to_string p.since) p.on_time
@@ -94,15 +96,21 @@ let () =
    $200 a month; the minimum part at 0 % or at the balance's rate; late and then paid (18 months, 3.5 %); no plan. *)
 let monthly x n = List.concat (List.init n (fun _ -> empty 29 @ [ [ Pay (x, noon) ] ]))
 let def_script x = [ [ Borrow_deferred 60000; Borrow 20000 ] ] @ empty 40 @ [ [ Borrow_deferred 30000 ] ] @ monthly x 9 @ empty 40
-let plan ?(rate = 24.) ?(pen = true) ?(left_out = true) ?(ord = true) months pct =
-  { d_months = months; d_min_percent = pct; d_rate = rate; d_penalty = pen; d_grace_left_out = left_out; d_floor_ordinary = ord }
+let plan ?(rate = 24.) ?(pen = true) months pct = { d_months = months; d_min_percent = pct; d_rate = rate; d_penalty = pen }
 let () =
-  List.iter (fun (label, x, deferred_rank, d) ->
-    run ~balance:0 label (ok (Terms.make ~deferred:d ~deferred_rank ~limit:200000 ~rate:24. ~due_day:(day 20) ())) (def_script x))
-    [ ("deferred, $100 a month", 10000, Deferred_at_zero, plan 6 1.); ("deferred, $200 a month, included in grace, floor on the whole", 20000, Deferred_at_zero, plan ~left_out:false ~ord:false 6 1.);
-      ("deferred, $100 a month, minimum part at its rate, plan at 18% without the penalty", 10000, Deferred_at_its_rate, plan ~rate:18. ~pen:false 6 1.) ];
+  List.iter (fun (label, x, deferred_rank, d, left_out, ord) ->
+    run ~balance:0 label (ok (Terms.make ~deferred:d ~deferred_rank ~plans_left_out_of_grace:left_out ~floor_ordinary_only:ord ~limit:200000 ~rate:24. ~due_day:(day 20) ())) (def_script x))
+    [ ("deferred, $100 a month", 10000, Deferred_at_zero, plan 6 1., true, true); ("deferred, $200 a month, included in grace, floor on the whole", 20000, Deferred_at_zero, plan 6 1., false, false);
+      ("deferred, $100 a month, minimum part at its rate, plan at 18% without the penalty", 10000, Deferred_at_its_rate, plan ~rate:18. ~pen:false 6 1., true, true) ];
   run ~balance:0 "deferred, late then paid" (ok (Terms.make ~deferred:(plan 18 3.5) ~limit:200000 ~rate:24. ~due_day:(day 20) ()))
     ([ [ Borrow_deferred 80000; Borrow 10000 ] ] @ empty 150 @ monthly 20000 12 @ empty 30);
+ (* promotional purchases: P1 $500 at 0 % for 6 months (then 24 %), a deferred D1 $300, A $200; paying $80 a month;
+     late for three months in the second run *)
+  let pp = { p_months = 6; p_rate = 0.; p_after_rate = 24.; p_min_percent = 2.; p_penalty = true } in
+  run ~balance:0 "promotional and deferred purchases, $80 a month" (ok (Terms.make ~promo:pp ~deferred:(plan 9 1.) ~limit:200000 ~rate:24. ~due_day:(day 20) ()))
+    ([ [ Borrow_promo 50000; Borrow_deferred 30000; Borrow 20000 ] ] @ monthly 8000 11);
+  run ~balance:0 "promotional purchase, late then paid" (ok (Terms.make ~promo:{ pp with p_months = 12; p_rate = 5. } ~limit:200000 ~rate:24. ~due_day:(day 20) ()))
+    ([ [ Borrow_promo 50000; Borrow 5000 ] ] @ empty 150 @ monthly 15000 10);
   run ~balance:0 "no deferred plan" (ok (Terms.make ~limit:200000 ~rate:24. ~due_day:(day 20) ())) [ [ Borrow_deferred 1000 ] ]
 
 (* Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays). *)
