@@ -380,14 +380,18 @@
         const amount = p.amount + added; return { ...p, amount, unpaidInterest: Math.min(p.unpaidInterest + c, amount - p.unpaidFees) }; });
       const interest = charges.reduce((a, c) => a + c, 0), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
       const pastDue = pastDueOn(s, s.today + 1), already = s.dues.reduce((a, x) => a + x.left, 0);
-      const fresh = balance <= 0 ? 0 : Math.min(newMinimum(t, balance, interest, s.periodLateFees, s.periodAnnualFees,
-        charged.map((p, j) => [t.balances[j].minPercent, Math.max(0, t.minimum.base === 'whole' ? p.amount : p.amount - charges[j] - p.cardFees)])), Math.max(0, balance - already));
+      const bases = charged.map((p, j) => [t.balances[j].minPercent, Math.max(0, t.minimum.base === 'whole' ? p.amount : p.amount - charges[j] - p.cardFees)]);
+      const formula = balance <= 0 ? 0 : newMinimum(t, balance, interest, s.periodLateFees, s.periodAnnualFees, bases);
+      const fresh = balance <= 0 ? 0 : Math.min(formula, Math.max(0, balance - already));
       const minimum = pastDue + fresh;
       const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh, statementMinimum: minimum })] : s.dues;
       statement = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases, payments: s.periodPayments,
         interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, transactionFees: s.periodTransactionFees, closing: balance, due: dueOn, pastDue, minimum,
         parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount })) };
+      // How the minimum was worked out (the game shows it; not on a real statement, and not part of the model's statement).
+      const workings = { bases, formula, fresh, cappedBy: balance - already };
       must('statement', statementProblems(statement), statement);
+      statement.workings = workings;
       const window = openWindow(t, s, balance, deadlineFor(dueOn));
       s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, cardFees: 0, stmt: window ? p.amount : 0 })), credit);
       s = state(t, { ...s,

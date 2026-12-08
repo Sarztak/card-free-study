@@ -435,7 +435,7 @@ function play() {
         <div><div class="fig-l">Interest building up, charged ${short(s.nextClose)}</div><div class="fig-n" style="color:var(--mintInk)">${money(Math.round(s.accrued))}</div>${byBalance(s.parts.map((p) => Math.round(p.accrued)))}${heldNote(s)}</div>`}
       </div>
       <div class="period"><span>This statement period: <b>${short(s.periodFrom)} – ${short(s.nextClose)}</b></span>${last ? `<span>Last statement ${short(last.closedOn)}: <b>${money(last.closing)}</b></span>` : '<span>No statement yet</span>'}</div>
-      ${s.chargedOff !== null ? '' : dueLine(s) + graceLine(s) + stageLine(s)}
+      ${s.chargedOff !== null ? '' : dueLine(s) + workingsLine(s) + graceLine(s) + stageLine(s)}
       <div class="bar" id="bar" role="img" aria-label="Limit used"></div>
       <div class="legend"><span><i style="background:var(--ink)"></i>Borrowed ${money(borrowedPart)}</span><span><i style="background:var(--mint)"></i>Interest and fees not yet paid off ${money(interestPart)}</span><span><i style="background:#fffdf8;border:1px solid var(--sub)"></i>Available ${money(avail)}${credit ? ` (limit ${money(t.limit)} + credit ${money(credit)})` : ''}</span>${s.balance > t.limit ? `<span style="color:var(--red)"><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>Past the limit ${money(s.balance - t.limit)}</span>` : ''}</div>
       <p class="sub" style="margin:8px 0 0">Interest is worked out every day${t.compounding === 'daily' ? ' (on the balance plus the interest built up so far)' : ''} and charged once, on the statement. ${credit ? 'A credit earns no interest; new purchases use it up first. ' : ''}Paying the whole balance mid-period still leaves the interest built up so far to be charged.</p>
@@ -566,6 +566,22 @@ function dueLine(s) {
       ? ` If it is still unpaid at 61 days (<b>${shortY(oldest.dueOn + 61)}</b>), notice is given and the penalty rate ${G.terms.penaltyRate}% starts 45 days later (${shortY(oldest.dueOn + 61 + 45)}).` : '';
     return `<div class="period" style="color:var(--red)"><span>The oldest unpaid minimum (due ${shortY(oldest.dueOn)}) is <b>${n} ${n === 1 ? 'day' : 'days'} past due</b>.${notice} If it is still unpaid at 180 days (${shortY(d180)}), the card is charged off on <b>${shortY(monthEnd)}</b>.</span></div>`; })() : '';
   return lateLine + `<div class="period" style="font-size:1.05em">${total ? `<span>Minimum to pay: <b>${money(total)}</b> ${next ? `by <b>${shortY(next.dueOn)}</b>${next.deadline !== next.dueOn ? ` (not a business day: on time until <b>${shortY(next.deadline)}</b>)` : ''}, before ${clockText(G.terms.cutoff)}` : '<b>now</b>'}${past ? ` <span style="color:var(--red)">· includes <b>${money(past)}</b> past due</span>` : ''}</span>` : ''}${pend ? `<span>Counts tomorrow: <b>${money(pend)}</b> paid after the cut-off</span>` : ''}</div>`;
+}
+// How the latest statement's minimum was worked out (game information; a real statement shows only the total).
+function workingsLine(s) {
+  const st = s.statements[0], w = st && st.workings; if (!w || !w.fresh) return '';
+  const t = G.terms, m = t.minimum, sum = w.bases.reduce((a, [p, b]) => a + p / 100 * b, 0);
+  const shares = w.bases.map(([p, b], j) => `${t.balances[j].name} ${p}% of ${money(b)} (${money(Math.round(p / 100 * b))})`).join(' + ');
+  const added = [st.interest ? `interest ${money(st.interest)}` : '', st.lateFees ? `late fees ${money(st.lateFees)}` : '', st.annualFees ? `annual fee ${money(st.annualFees)}` : ''].filter(Boolean);
+  const raw = sum + st.interest + st.lateFees + st.annualFees;
+  const pct = m.rounding === 'up' ? 100 * Math.ceil(raw / 100 - 1e-9) : m.rounding === 'down' ? 100 * Math.floor(raw / 100 + 1e-9) : Math.round(raw);
+  const steps = [`${shares}${added.length ? ' + ' + added.join(' + ') : ''} = ${money(Math.round(raw))}`];
+  if (pct !== Math.round(raw)) steps.push(`rounded ${m.rounding === 'up' ? 'up' : 'down'} to ${money(pct)}`);
+  if (pct < m.floor) steps.push(`below the ${money(m.floor)} floor, so ${money(m.floor)}`);
+  if (m.addOverLimit && st.closing > t.limit) steps.push(`plus ${money(st.closing - t.limit)} over the limit = ${money(w.formula)}`);
+  if (w.fresh < w.formula) steps.push(`more than what is owed beyond earlier minimums, so ${money(w.fresh)}`);
+  if (st.pastDue) steps.push(`plus ${money(st.pastDue)} unpaid from earlier = ${money(st.minimum)}`);
+  return `<div class="period" style="color:var(--sub);font-size:.92em"><span>How the ${shortY(st.closedOn)} minimum was worked out (shown here only; a statement shows the total): ${steps.join('; ')}.</span></div>`;
 }
 function ordinal(n) { return n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'; }
 
