@@ -573,7 +573,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
       statement.workings = workings;
       // The amount to pay in full for the grace period (rules.ml to_pay).
       let toPay = balance;
-      if (t.deferred && t.deferred.graceLeftOut) toPay = Math.max(0, balance - charged.reduce((a, p, j) => a + (p.lot && !p.lot.ended && p.lot.endsOn >= dueOn ? p.amount - Math.round(ruleOf(t, s, j).minPercent / 100 * p.amount) : 0), 0));
+      if (t.deferred && t.deferred.graceLeftOut) toPay = Math.max(0, balance - charged.reduce((a, p, j) => a + (p.lot && !p.lot.ended && p.lot.endsOn >= dueOn ? Math.max(0, p.amount - (Math.round(bases[j][0] / 100 * bases[j][1]) + (m.addInterest ? fresh_i[j] : 0))) : 0), 0));  // its own required payment: its share of the minimum
       statement.toPay = toPay;
       const window = openWindow(t, s, toPay, deadlineFor(dueOn));
       s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, cardFees: 0, oldHeld: 0, lot: p.lot ? { ...p.lot, builtAtClose: p.lot.built } : null, stmt: window ? p.amount : 0 })), credit);

@@ -546,10 +546,12 @@ let end_of_day (t : terms) (s : state) =
          date is not before the due date, plus its own share of the minimum. *)
       let to_pay = match t.Terms.deferred with
         | Some d when d.d_grace_left_out ->
-          let left_out = List.mapi (fun j (p : part) -> match p.lot with
+          (* its own required payment: its share of the minimum (percent of its base, plus this period's interest on it) *)
+          let left_out = List.mapi (fun j ((p : part), c) -> match p.lot with
               | Some l when not l.ended && Date.compare l.ends_on due_on >= 0 ->
-                p.amount - int_of_float (Float.round ((rule t s j).min_percent /. 100. *. float_of_int p.amount))
-              | _ -> 0) parts in
+                let share = int_of_float (Float.round ((rule t s j).min_percent /. 100. *. float_of_int (base_of j p c))) + (if m.add_interest then c else 0) in
+                max 0 (p.amount - share)
+              | _ -> 0) (List.combine parts fresh_interest) in
           max 0 (balance - List.fold_left ( + ) 0 left_out)
         | _ -> balance in
       let window = open_window t s ~closing:to_pay ~deadline:(deadline_for due_on) in
