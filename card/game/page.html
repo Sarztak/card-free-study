@@ -150,7 +150,7 @@ function readTerms(raw) {
     moreBalances: (raw.extra || []).map((b, k) => ({ name: LETTERS[k + 1], rate: parseFloat(b.rate), grace: b.grace !== 'no', cap: String(b.cap ?? '').trim() === '' ? null : cents(b.cap),
       fee: String(b.feeflat ?? '').trim() === '' && String(b.feepct ?? '').trim() === '' ? null : { flat: cents(b.feeflat || '0'), percentOf: parseFloat(b.feepct || '0'), intoFirst: b.feeinto === 'a' },
       penalty: b.pen !== 'no', minPercent: parseFloat(b.mpct ?? '1'), offer: String(b.orate ?? '').trim() === '' ? null : { rate: parseFloat(b.orate), months: Number(b.omonths || 12) } })),
-    minimumTo: raw.minto || 'lowest', judgedOn: raw.judged || 'payment', equalRates: raw.eqr || 'proportion', deferredRank: raw.drank || 'zero', deferred: (raw.dmonths || 'none') === 'none' ? null : { months: Number(raw.dmonths), minPercent: parseFloat(raw.dpct ?? '1') },
+    minimumTo: raw.minto || 'lowest', judgedOn: raw.judged || 'payment', equalRates: raw.eqr || 'proportion', deferredRank: raw.drank || 'zero', deferred: (raw.dmonths || 'none') === 'none' ? null : { months: Number(raw.dmonths), minPercent: parseFloat(raw.dpct ?? '1'), rate: String(raw.drate ?? '').trim() === '' ? parseFloat(raw.rate) : parseFloat(raw.drate), penalty: raw.dpen !== 'no', graceLeftOut: raw.dgrace !== 'in', floorOrdinary: raw.dfloor !== 'whole' },
     firstOffer: String(raw.orate ?? '').trim() === '' ? null : { rate: parseFloat(raw.orate), months: Number(raw.omonths || 12) } });
 }
 function problemText(p) {
@@ -219,8 +219,12 @@ function setup() {
       <div class="fld"><label class="lab" for="f-orate-${k}">Promotional rate</label><span class="money"><input id="f-orate-${k}" inputmode="decimal" value="${esc(b.orate ?? '')}">%</span><div class="hint">Leave empty for no offer. Otherwise it runs from the opening day for the months next to it, then the rate above applies.</div></div>
       <div class="fld"><span class="lab">Promotional months</span>${dropdown('f-omonths-' + k, Array.from({ length: 19 }, (_, i) => [String(i + 6), `${i + 6} months`]), b.omonths ?? '12')}</div>
     </div><div class="act" style="margin-top:12px"><button type="button" id="remove-${k}">Remove extra balance ${L}</button></div></section>`; }).join('')}
-    <section class="card"><h2>Deferred interest</h2><p class="sub" style="margin:0 0 12px">Optional. "No interest if paid in full within N months": each purchase made under it becomes its own balance (D1, D2, ...) at A's rate, with its own end date. Interest builds up from the purchase day and is held: paid to $0 by the end date, it is dropped; otherwise all of it is charged.</p><div class="fields">
+    <section class="card"><h2>Deferred interest</h2><p class="sub" style="margin:0 0 12px">Optional. "No interest if paid in full within N months": each purchase made under it becomes its own balance (D1, D2, ...) with its own end date. Interest builds up from the purchase day and is held: paid to $0 by the end date, it is dropped; otherwise all of it is charged.</p><div class="fields">
       <div class="fld"><span class="lab">Plan</span>${dropdown('f-dmonths', [['none', 'None (default)'], ...Array.from({ length: 19 }, (_, i) => [String(i + 6), `${i + 6} months from each purchase`])], s.dmonths ?? 'none')}<div class="hint">At least 6 months (law).</div></div>
+      <div class="fld"><label class="lab" for="f-drate">Rate its interest builds at</label><span class="money"><input id="f-drate" inputmode="decimal" value="${esc(s.drate ?? '')}" placeholder="">%</span><div class="hint">Empty = A's rate (agreements: "the APR for regular purchases").</div></div>
+      <div class="fld"><span class="lab">The 60-day penalty rate applies to it</span>${dropdown('f-dpen', [['yes', 'Yes (default)'], ['no', 'No: keeps its rate']], s.dpen ?? 'yes')}</div>
+      <div class="fld"><span class="lab">For the grace period on purchases</span>${dropdown('f-dgrace', [['out', 'Left out of the amount to pay in full (default)'], ['in', 'Included: pay it all to keep the grace period']], s.dgrace ?? 'out')}<div class="hint">Until its end date; its own share of the minimum must still be paid. No law says; the default is one card issuer's wording.</div></div>
+      <div class="fld"><span class="lab">The minimum's floor</span>${dropdown('f-dfloor', [['ord', 'Only on the other balances; each deferred share added on top (default)'], ['whole', 'On the whole card']], s.dfloor ?? 'ord')}<div class="hint">With only deferred balances, the default asks just their percent.</div></div>
       <div class="fld"><label class="lab" for="f-dpct">Percent of each deferred balance in the minimum</label><span class="money"><input id="f-dpct" inputmode="decimal" value="${esc(s.dpct ?? '1')}">%</span><div class="hint">Only with a plan. Store cards set their own (for example 1% or 3.5%).</div></div>
     </div></section>
     <section class="card"><h2>Dates</h2><div class="fields">
@@ -262,7 +266,7 @@ function setup() {
   const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').dataset.value, comp: $('f-comp').dataset.value,
     due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
     date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value,
-    orate: $('f-orate').value, omonths: $('f-omonths').dataset.value, minto: $('f-minto').dataset.value, judged: $('f-judged').dataset.value, eqr: $('f-eqr').dataset.value, drank: $('f-drank').dataset.value, dmonths: $('f-dmonths').dataset.value, dpct: $('f-dpct').value,
+    orate: $('f-orate').value, omonths: $('f-omonths').dataset.value, minto: $('f-minto').dataset.value, judged: $('f-judged').dataset.value, eqr: $('f-eqr').dataset.value, drank: $('f-drank').dataset.value, dmonths: $('f-dmonths').dataset.value, dpct: $('f-dpct').value, drate: $('f-drate').value, dpen: $('f-dpen').dataset.value, dgrace: $('f-dgrace').dataset.value, dfloor: $('f-dfloor').dataset.value,
     mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value, grace: $('f-grace').dataset.value, extra: [...document.querySelectorAll('[id^="f-kind-"]')].map((d) => { const k = d.id.slice(7);
       return { kind: d.dataset.value, amount: $('f-amount-' + k) ? $('f-amount-' + k).value : '', rate: $('f-rate-' + k).value, grace: $('f-grace-' + k).dataset.value, feeflat: $('f-feeflat-' + k).value, feepct: $('f-feepct-' + k).value, mpct: $('f-mpct-' + k).value, cap: $('f-cap-' + k).value,
         feeinto: $('f-feeinto-' + k).dataset.value, pen: $('f-pen-' + k).dataset.value, orate: $('f-orate-' + k).value, omonths: $('f-omonths-' + k).dataset.value }; }) });
@@ -284,7 +288,7 @@ function setup() {
   };
   // The months only mean something with a rate: greyed out until one is typed (nothing moves).
   const syncOffers = () => { for (const r of document.querySelectorAll('#f-orate,[id^="f-orate-"]')) { const m = $(r.id.replace('orate', 'omonths')); if (m) m.querySelector('.dd-btn').disabled = r.value.trim() === ''; }
-    const none = $('f-dmonths').dataset.value === 'none'; $('f-dpct').disabled = none; $('f-drank').querySelector('.dd-btn').disabled = none; };
+    const none = $('f-dmonths').dataset.value === 'none'; for (const id of ['f-dpct', 'f-drate']) $(id).disabled = none; for (const id of ['f-drank', 'f-dpen', 'f-dgrace', 'f-dfloor']) $(id).querySelector('.dd-btn').disabled = none; };
   window.syncOffers = syncOffers;
   syncOffers();
   for (const r of document.querySelectorAll('#f-orate,[id^="f-orate-"]')) r.addEventListener('input', syncOffers);
@@ -454,7 +458,7 @@ function play() {
   const nextDue = lastDue !== null && lastDue > s.today ? lastDue : E.dueAfterClose(G.terms, s.nextClose);
   const minLeft = Math.max(0, s.dues.reduce((a, d) => a + d.left, 0) - waitingSum);
   $('app').innerHTML = `<div class="band">
-    <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${multi() ? t.balances.map((b, i) => `${b.name} ${E.rateOf(t, s, i)}%${offerNote(t, s, i)}${b.grace ? '' : ' (no grace)'}${b.cap !== null ? ` (cap ${money(b.cap)})` : ''}`).join(', ') + ` a year ÷ ${t.dayBasis}` : `${E.rateNow(t, s)}%${offerNote(t, s, 0)} a year ÷ ${t.dayBasis} = ${(E.dailyRate(t, s) * 100).toFixed(5)}% a day`}${s.stage.kind === 'penalty' ? ' (penalty rate)' : ''}${t.deferred ? ` · deferred plan: ${t.deferred.months} months from each purchase` : ''} · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · ${t.grace ? 'grace period' : 'no grace period'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)}${t.minimumInterest ? ` · minimum interest ${money(t.minimumInterest)}` : ''}${t.creditCap === null ? '' : ` · credit cap ${money(t.creditCap)}`} · cut-off ${clockText(t.cutoff)} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
+    <div class="top"><div><h1>${esc(fmt(s.today))}</h1><div class="terms">Limit ${money(t.limit)} · ${multi() ? t.balances.map((b, i) => `${b.name} ${E.rateOf(t, s, i)}%${offerNote(t, s, i)}${b.grace ? '' : ' (no grace)'}${b.cap !== null ? ` (cap ${money(b.cap)})` : ''}`).join(', ') + ` a year ÷ ${t.dayBasis}` : `${E.rateNow(t, s)}%${offerNote(t, s, 0)} a year ÷ ${t.dayBasis} = ${(E.dailyRate(t, s) * 100).toFixed(5)}% a day`}${s.stage.kind === 'penalty' ? ' (penalty rate)' : ''}${t.deferred ? ` · deferred plan: ${t.deferred.months} months from each purchase at ${t.deferred.rate}%` : ''} · ${t.compounding === 'daily' ? 'compounded daily' : 'not compounded'} · ${t.grace ? 'grace period' : 'no grace period'} · due on the ${t.dueDay === 'last' ? 'last day' : t.dueDay + ordinal(t.dueDay)}${t.minimumInterest ? ` · minimum interest ${money(t.minimumInterest)}` : ''}${t.creditCap === null ? '' : ` · credit cap ${money(t.creditCap)}`} · cut-off ${clockText(t.cutoff)} · statement ${t.statementRule.kind === 'before' ? t.statementRule.days + ' days before' : 'on the ' + (t.statementRule.day === 'last' ? 'last day' : t.statementRule.day + ordinal(t.statementRule.day))}</div></div>
       <div class="act" style="margin:0"><button id="undo" ${G.history.length ? '' : 'disabled'}>Undo</button><button id="new">New card</button></div></div>
     <div class="info" style="margin-top:0">
       <div class="figs">
@@ -563,7 +567,7 @@ function graceLine(s) {
   let text;
   if (w) {
     const more = Math.max(0, w.statement - w.paid), paid = more === 0, name = `the ${short(st.closedOn)} statement`, since = short(st.closedOn + 1);
-    const by = `<b>${money(more)}</b> more by <b>${shortY(w.deadline)}</b>`;
+    const by = `<b>${money(more)}</b> more by <b>${shortY(w.deadline)}</b>${st.toPay !== undefined && st.toPay < st.closing ? ' (deferred balances left out, apart from their share of the minimum)' : ''}`;
     if (w.holdsStatement) text = paid
       ? `In grace: ${name} is paid in full, so its purchases and those since ${since} are charged no interest (settled on its due date, ${shortY(w.deadline)}).`
       : `In grace: pay ${by} and ${name}'s purchases, and those since ${since}, are charged no interest. Otherwise interest is charged on what is left unpaid, from ${since}.`;
@@ -600,14 +604,27 @@ function dueLine(s) {
 // How the latest statement's minimum was worked out (game information; a real statement shows only the total).
 function workingsLine(s) {
   const st = s.statements[0], w = st && st.workings; if (!w || !w.fresh) return '';
-  const t = G.terms, m = t.minimum, sum = w.bases.reduce((a, [p, b]) => a + p / 100 * b, 0);
-  const shares = w.bases.map(([p, b], j) => `${E.ruleOf(t, s, j).name} ${p}% of ${money(b)} (${money(Math.round(p / 100 * b))})`).join(' + ');
-  const added = [st.interest ? `interest ${money(st.interest)}` : '', st.lateFees ? `late fees ${money(st.lateFees)}` : '', st.annualFees ? `annual fee ${money(st.annualFees)}` : ''].filter(Boolean);
-  const raw = sum + st.interest + st.lateFees + st.annualFees;
-  const pct = m.rounding === 'up' ? 100 * Math.ceil(raw / 100 - 1e-9) : m.rounding === 'down' ? 100 * Math.floor(raw / 100 + 1e-9) : Math.round(raw);
-  const steps = [`${shares}${added.length ? ' + ' + added.join(' + ') : ''} = ${money(Math.round(raw))}`];
-  if (pct !== Math.round(raw)) steps.push(`rounded ${m.rounding === 'up' ? 'up' : 'down'} to ${money(pct)}`);
-  if (pct < m.floor) steps.push(`below the ${money(m.floor)} floor, so ${money(m.floor)}`);
+  const t = G.terms, m = t.minimum, nm = (j) => E.ruleOf(t, s, j).name;
+  const share = (j) => `${nm(j)} ${w.bases[j][0]}% of ${money(w.bases[j][1])} (${money(Math.round(w.bases[j][0] / 100 * w.bases[j][1]))})`;
+  const intOf = (js) => js.reduce((a, j) => a + w.freshInterest[j], 0);
+  const roundTo = (x) => m.rounding === 'up' ? 100 * Math.ceil(x / 100 - 1e-9) : m.rounding === 'down' ? 100 * Math.floor(x / 100 + 1e-9) : Math.round(x);
+  const all = w.bases.map((_, j) => j), old = st.interest - intOf(all);
+  const steps = [];
+  const part = (js, withFees) => { const sum = js.reduce((a, j) => a + w.bases[j][0] / 100 * w.bases[j][1], 0), i = intOf(js);
+    const added = [i ? `interest ${money(i)}` : '', withFees && st.lateFees ? `late fees ${money(st.lateFees)}` : '', withFees && st.annualFees ? `annual fee ${money(st.annualFees)}` : ''].filter(Boolean);
+    const raw = sum + i + (withFees ? st.lateFees + st.annualFees : 0);
+    return { text: `${js.map(share).join(' + ')}${added.length ? ' + ' + added.join(' + ') : ''} = ${money(Math.round(raw))}`, raw }; };
+  if (!w.ordPart) {
+    const p = part(all, true), pct = roundTo(p.raw); steps.push(p.text);
+    if (pct !== Math.round(p.raw)) steps.push(`rounded ${m.rounding === 'up' ? 'up' : 'down'} to ${money(pct)}`);
+    if (pct < m.floor) steps.push(`below the ${money(m.floor)} floor, so ${money(m.floor)}`);
+  } else {
+    const o = w.ordPart, p = part(o.ord, true);
+    steps.push(`other balances: ${o.ord.length ? p.text : 'none'}${o.pct !== Math.round(p.raw) && o.ord.length ? `, rounded to ${money(o.pct)}` : ''}${o.pct < m.floor && o.owedOrd ? `, below the ${money(m.floor)} floor, so ${money(Math.min(m.floor, o.owedOrd))}${o.owedOrd < m.floor ? ' (all they owe)' : ''}` : ''}`);
+    const d = part(o.dfr, false); steps.push(`deferred, added on top (no floor): ${d.text}${o.dfrMin !== Math.round(d.raw) ? `, rounded to ${money(o.dfrMin)}` : ''}`);
+    steps.push(`together ${money(o.ordMin + o.dfrMin)}`);
+  }
+  if (old > 0) steps.push(`(${money(old)} of held deferred interest from earlier periods counts as balance here, not as this statement's interest)`);
   if (m.addOverLimit && st.closing > t.limit) steps.push(`plus ${money(st.closing - t.limit)} over the limit = ${money(w.formula)}`);
   if (w.fresh < w.formula) steps.push(`more than what is owed beyond earlier minimums, so ${money(w.fresh)}`);
   if (st.pastDue) steps.push(`plus ${money(st.pastDue)} unpaid from earlier = ${money(st.minimum)}`);

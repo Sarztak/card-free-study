@@ -55,9 +55,11 @@ for (const [label, equalRates] of [['percents per balance, equal rates in propor
 // Deferred interest (same as scenario.ml)
 const monthly = (x, n) => Array.from({ length: n }, () => [...empty(29), [['pay', x, E.NOON]]]).flat();
 const defScript = (x) => [[['borrowDeferred', 60000], ['borrow', 20000]], ...empty(40), [['borrowDeferred', 30000]], ...monthly(x, 9), ...empty(40)];
-for (const [label, x, rank] of [['deferred, $100 a month', 10000, 'zero'], ['deferred, $200 a month', 20000, 'zero'], ['deferred, $100 a month, minimum part at its rate', 10000, 'rate']])
-  run(label, E.makeTerms({ limit: 200000, rate: 24, dueDay: 20, deferred: { months: 6, minPercent: 1 }, deferredRank: rank }).terms, defScript(x), 0);
-run('deferred, late then paid', E.makeTerms({ limit: 200000, rate: 24, dueDay: 20, deferred: { months: 18, minPercent: 3.5 } }).terms,
+const plan = (months, minPercent, o = {}) => ({ months, minPercent, rate: 24, penalty: true, graceLeftOut: true, floorOrdinary: true, ...o });
+for (const [label, x, rank, d] of [['deferred, $100 a month', 10000, 'zero', plan(6, 1)], ['deferred, $200 a month, included in grace, floor on the whole', 20000, 'zero', plan(6, 1, { graceLeftOut: false, floorOrdinary: false })],
+  ['deferred, $100 a month, minimum part at its rate, plan at 18% without the penalty', 10000, 'rate', plan(6, 1, { rate: 18, penalty: false })]])
+  run(label, E.makeTerms({ limit: 200000, rate: 24, dueDay: 20, deferred: d, deferredRank: rank }).terms, defScript(x), 0);
+run('deferred, late then paid', E.makeTerms({ limit: 200000, rate: 24, dueDay: 20, deferred: plan(18, 3.5) }).terms,
   [[['borrowDeferred', 80000], ['borrow', 10000]], ...empty(150), ...monthly(20000, 12), ...empty(30)], 0);
 run('no deferred plan', E.makeTerms({ limit: 200000, rate: 24, dueDay: 20 }).terms, [[['borrowDeferred', 1000]]], 0);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).

@@ -45,14 +45,15 @@ let state t (s : state) = State.update t s
 (* ---------- balances (level 3) ---------- *)
 let n_fixed (t : terms) = List.length t.Terms.balances
 let lot_of (s : state) i = (List.nth s.State.parts i).lot
-(* A balance's rules: the terms' own, or for a deferred purchase (level 4) D1, D2, ...: A's own rate, no grace period while
-   its plan runs (A's grace period after its end date, as an ordinary balance), the plan's percent in the minimum. *)
+(* A balance's rules: the terms' own, or for a deferred purchase (level 4) D1, D2, ...: the plan's rate, penalty setting and
+   percent in the minimum; no grace period while its plan runs (the card's after its end date, as an ordinary balance). *)
 let rule (t : terms) (s : state) i =
   if i < n_fixed t then List.nth t.Terms.balances i
   else
-    let a = List.hd t.Terms.balances and l = Option.get (lot_of s i) in
-    { name = "D" ^ string_of_int (i - n_fixed t + 1); rate = a.rate; grace = l.ended; cap = None; fee = None; penalty = true; offer = None;
-      min_percent = (match t.Terms.deferred with Some d -> d.d_min_percent | None -> a.min_percent) }
+    let l = Option.get (lot_of s i) in
+    let d = Option.get t.Terms.deferred in
+    { name = "D" ^ string_of_int (i - n_fixed t + 1); rate = d.d_rate; grace = l.ended; cap = None; fee = None; penalty = d.d_penalty; offer = None;
+      min_percent = d.d_min_percent }
 (* A deferred balance whose plan is running and holding its interest. *)
 let running (s : state) i = match lot_of s i with Some l -> l.holding && not l.ended | None -> false
 let sum_parts f (ps : part list) = List.fold_left (fun a p -> a + f p) 0 ps
@@ -196,7 +197,7 @@ let borrow_deferred (t : terms) (s : state) a = match t.Terms.deferred with
       let today = s.State.today in
       let ends_on = add_months today d.d_months in
       let lot = { bought_on = today; ends_on; last_two_from = last_two_from t ~ends_on ~from_:today; built = 0.;
-                  holding = (match s.State.stage with Penalty _ -> false | _ -> true); ended = false } in
+                  holding = (match s.State.stage with Penalty _ -> false | _ -> true); ended = false; built_at_close = 0. } in
       let added, credit = use_credit (max 0 (- s.State.balance)) a in
       let s' = put t s ~credit (s.State.parts @ [ { empty_part with amount = added; purchases = a; lot = Some lot } ]) in
       let s' = must "state" (state t s' ~period_purchases:(s.State.period_purchases + a) ()) in
@@ -375,7 +376,8 @@ let update_stage (t : terms) (s : state) ~(ended : date) =
      statement) and interest is charged from then; when it ends, interest is held again from that day. *)
   let lots f = put t s (List.map (fun p -> match p.lot with Some l when not l.ended -> f p l | _ -> p) s.State.parts) in
   let s = match s.State.stage, stage with
-    | Notice_given _, Penalty _ -> lots (fun p l -> if l.holding then { p with accrued = p.accrued +. l.built; lot = Some { l with built = 0.; holding = false } } else p)
+    | Notice_given _, Penalty _ -> lots (fun p l -> if l.holding then { p with accrued = p.accrued +. l.built; old_held = p.old_held +. l.built_at_close;
+                                                                       lot = Some { l with built = 0.; built_at_close = 0.; holding = false } } else p)
     | Penalty _, Normal -> lots (fun p l -> { p with lot = Some { l with holding = true } })
     | _ -> s in
   must "state" (state t s ~stage ())
@@ -464,7 +466,8 @@ let end_lots (t : terms) (s : state) =
   if List.exists (fun p -> match p.lot with Some l -> not l.ended && Date.compare l.ends_on s.State.today = 0 | None -> false) s.State.parts then
     put t s (List.map (fun p -> match p.lot with
       | Some l when not l.ended && Date.compare l.ends_on s.State.today = 0 ->
-        { p with accrued = p.accrued +. (if p.amount > 0 then l.built else 0.); lot = Some { l with built = 0.; holding = false; ended = true } }
+        { p with accrued = p.accrued +. (if p.amount > 0 then l.built else 0.); old_held = p.old_held +. (if p.amount > 0 then l.built_at_close else 0.);
+                 lot = Some { l with built = 0.; built_at_close = 0.; holding = false; ended = true } }
       | _ -> p) s.State.parts)
   else s
 
@@ -509,20 +512,49 @@ let end_of_day (t : terms) (s : state) =
          owed beyond amounts already due (some may not be due yet). 0 when the statement closes at 0 or in credit. *)
       let past_due = past_due_on s (Date.next s.today) in
       let already = List.fold_left (fun a (x : due) -> a + x.Due.left) 0 s.dues in
+      (* Held interest from earlier periods, posted now, counts as balance, not as this statement's interest (our reading of
+         "plus the interest charged on this statement"; Citi subtracts it the same way). *)
+      let olds = List.map2 (fun (p : part) c -> min c (int_of_float (Float.round p.old_held))) s.parts charges in
+      let fresh_interest = List.map2 ( - ) charges olds in
+      let base_of j (p : part) c = max 0 (match t.Terms.minimum.base with Whole_balance -> p.amount | Without_new_charges -> p.amount - c - p.card_fees) in
+      let in_plan (p : part) = match p.lot with Some l -> not l.ended | None -> false in
+      let m = t.Terms.minimum in
       let fresh = if balance <= 0 then 0
         else
-          let bases = List.mapi (fun j ((p : part), c) -> ((rule t s j).min_percent,
-                          max 0 (match t.Terms.minimum.base with Whole_balance -> p.amount | Without_new_charges -> p.amount - c - p.card_fees)))
-                        (List.combine parts charges) in
-          min (new_minimum t ~bases ~closing:balance ~interest ~late_fees:s.period_late_fees ~annual_fees:s.period_annual_fees) (max 0 (balance - already)) in
+          let items = List.mapi (fun j ((p : part), c) -> (p, ((rule t s j).min_percent, base_of j p c), c)) (List.combine parts fresh_interest) in
+          let split_floor = (match t.Terms.deferred with Some d -> d.d_floor_ordinary | None -> false) && List.exists (fun (p, _, _) -> in_plan p) items in
+          if not split_floor then
+            min (new_minimum t ~bases:(List.map (fun (_, b, _) -> b) items) ~closing:balance ~interest:(List.fold_left ( + ) 0 fresh_interest)
+                   ~late_fees:s.period_late_fees ~annual_fees:s.period_annual_fees) (max 0 (balance - already))
+          else
+            (* the floor on the ordinary balances only (below it, all they owe); each deferred balance's share on top *)
+            let ord = List.filter (fun (p, _, _) -> not (in_plan p)) items and dfr = List.filter (fun (p, _, _) -> in_plan p) items in
+            let owed_ord = List.fold_left (fun a ((p : part), _, _) -> a + p.amount) 0 ord in
+            let int_ord = List.fold_left (fun a (_, _, c) -> a + c) 0 ord and int_dfr = List.fold_left (fun a (_, _, c) -> a + c) 0 dfr in
+            let added = (if m.add_interest then int_ord else 0) + (if m.add_late_fees then s.period_late_fees else 0) + (if m.add_annual_fee then s.period_annual_fees else 0) in
+            let pct = round_cents m.rounding (List.fold_left (fun a (_, (p, b), _) -> a +. p /. 100. *. float_of_int b) 0. ord +. float_of_int added) in
+            let ord_min = min (max m.floor pct) owed_ord in
+            let dfr_min = round_cents m.rounding (List.fold_left (fun a (_, (p, b), _) -> a +. p /. 100. *. float_of_int b) 0. dfr +. float_of_int (if m.add_interest then int_dfr else 0)) in
+            min (ord_min + dfr_min + (if m.add_over_limit then max 0 (balance - t.Terms.limit) else 0)) (max 0 (balance - already)) in
       let minimum = past_due + fresh in
       let dues = if fresh > 0 then s.dues @ [ must "due" (Due.make ~statement_closed:s.today ~due_on ~deadline:(deadline_for due_on) ~left:fresh ~statement_minimum:minimum) ] else s.dues in
       let st = must "statement" (Statement.make ~from_:s.period_from ~closed_on:s.today ~opening:s.period_opening
         ~purchases:s.period_purchases ~payments:s.period_payments ~interest ~late_fees:s.period_late_fees
         ~annual_fees:s.period_annual_fees ~transaction_fees:s.period_transaction_fees ~closing:balance ~due:due_on ~past_due ~minimum
         ~parts:(List.map2 (fun (p : part) c -> { part_purchases = p.purchases; part_interest = c; part_closing = p.amount }) parts charges)) in
-      let window = open_window t s ~closing:balance ~deadline:(deadline_for due_on) in
-      let parts = List.map (fun (p : part) -> { (clear_window p) with accrued = 0.; purchases = 0; on_stmt = p.amount; card_fees = 0;
+      (* The amount to pay in full for the grace period: the whole statement, or (setting) less each deferred balance whose end
+         date is not before the due date, plus its own share of the minimum. *)
+      let to_pay = match t.Terms.deferred with
+        | Some d when d.d_grace_left_out ->
+          let left_out = List.mapi (fun j (p : part) -> match p.lot with
+              | Some l when not l.ended && Date.compare l.ends_on due_on >= 0 ->
+                p.amount - int_of_float (Float.round ((rule t s j).min_percent /. 100. *. float_of_int p.amount))
+              | _ -> 0) parts in
+          max 0 (balance - List.fold_left ( + ) 0 left_out)
+        | _ -> balance in
+      let window = open_window t s ~closing:to_pay ~deadline:(deadline_for due_on) in
+      let parts = List.map (fun (p : part) -> { (clear_window p) with accrued = 0.; purchases = 0; on_stmt = p.amount; card_fees = 0; old_held = 0.;
+                                                lot = Option.map (fun l -> { l with built_at_close = l.built }) p.lot;
                                                 stmt = (if window = None then 0 else p.amount) }) parts in
       let s' = put t s ~credit:!credit parts in
       let s' = must "state" (state t s' ~period_from:(Date.next s.today) ~period_opening:balance ~period_purchases:0 ~period_payments:0

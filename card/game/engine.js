@@ -66,7 +66,9 @@
     if (balances.some((b) => b.offer && b.offer.months < 6)) problems.push({ kind: 'offer_shorter_than_6_months' });
     if (balances.some((b) => b.offer && b.offer.rate < 0)) problems.push({ kind: 'offer_rate_below_zero' });
     // Deferred interest (card.ml, level 4): { months (at least 6), minPercent }; each purchase under it is its own balance.
+    if (deferred) deferred = { rate, penalty: true, graceLeftOut: true, floorOrdinary: true, minPercent: 1, ...deferred };
     if (deferred && deferred.months < 6) problems.push({ kind: 'deferred_shorter_than_6_months' });
+    if (deferred && !(deferred.rate >= 0) && !problems.some((p) => p.kind === 'rate_below_zero')) problems.push({ kind: 'rate_below_zero' });
     if (statementRule.kind === 'before') { if (!(statementRule.days >= 21)) problems.push({ kind: 'gap_under_21', days: statementRule.days }); }
     else for (const y of [2024, 2025]) for (let m = 1; m <= 12; m++) {
       const g = fixedGap(y, m, statementRule.day, dueDay);
@@ -156,7 +158,7 @@
   }
 
   // ---------- balances (rules.ml, level 3) ----------
-  const EMPTY_PART = { amount: 0, unpaidFees: 0, unpaidInterest: 0, accrued: 0, purchases: 0, onStmt: 0, stmt: 0, paid: 0, perDollar: 0, heldNew: 0, cardFees: 0, lot: null };
+  const EMPTY_PART = { amount: 0, unpaidFees: 0, unpaidInterest: 0, accrued: 0, purchases: 0, onStmt: 0, stmt: 0, paid: 0, perDollar: 0, heldNew: 0, cardFees: 0, lot: null, oldHeld: 0 };
   function put(t, s, parts, credit = Math.max(0, -s.balance)) {
     const owed = parts.reduce((a, p) => a + p.amount, 0);
     return state(t, { ...s, parts, balance: owed > 0 ? owed : -credit, unpaidFees: parts.reduce((a, p) => a + p.unpaidFees, 0),
@@ -169,8 +171,8 @@
   // A balance's rules (rules.ml rule): the terms' own, or for a deferred purchase D1, D2, ... (A's own rate; grace only after its end).
   function ruleOf(t, s, i) {
     if (i < t.balances.length) return t.balances[i];
-    const a = t.balances[0], l = s.parts[i].lot;
-    return { name: 'D' + (i - t.balances.length + 1), rate: a.rate, grace: l.ended, cap: null, fee: null, penalty: true, offer: null, minPercent: t.deferred ? t.deferred.minPercent : a.minPercent };
+    const l = s.parts[i].lot;
+    return { name: 'D' + (i - t.balances.length + 1), rate: t.deferred.rate, grace: l.ended, cap: null, fee: null, penalty: t.deferred.penalty, offer: null, minPercent: t.deferred.minPercent };
   }
   const running = (s, i) => { const l = s.parts[i].lot; return !!l && l.holding && !l.ended; };
   const availableIn = (t, s, i) => ruleOf(t, s, i).cap === null ? available(t, s) : Math.min(available(t, s), Math.max(0, ruleOf(t, s, i).cap - s.parts[i].amount) + Math.max(0, -s.balance));
@@ -308,7 +310,7 @@
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
     if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
     const endsOn = addMonths(s.today, t.deferred.months);
-    const lot = { boughtOn: s.today, endsOn, lastTwoFrom: lastTwoFrom(t, endsOn, s.today), built: 0, holding: s.stage.kind !== 'penalty', ended: false };
+    const lot = { boughtOn: s.today, endsOn, lastTwoFrom: lastTwoFrom(t, endsOn, s.today), built: 0, holding: s.stage.kind !== 'penalty', ended: false, builtAtClose: 0 };
     const [added, credit] = useCredit(Math.max(0, -s.balance), a);
     let n = put(t, s, [...s.parts, { ...EMPTY_PART, amount: added, purchases: a, lot }], credit);
     n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
@@ -360,7 +362,7 @@
     }
     // Deferred purchases (rules.ml): the penalty starting charges the held interest; its end holds interest again.
     const lots = (f) => put(t, s, s.parts.map((p) => p.lot && !p.lot.ended ? f(p, p.lot) : p));
-    if (st.kind === 'notice' && stage.kind === 'penalty') s = lots((p, l) => l.holding ? { ...p, accrued: p.accrued + l.built, lot: { ...l, built: 0, holding: false } } : p);
+    if (st.kind === 'notice' && stage.kind === 'penalty') s = lots((p, l) => l.holding ? { ...p, accrued: p.accrued + l.built, oldHeld: p.oldHeld + l.builtAtClose, lot: { ...l, built: 0, builtAtClose: 0, holding: false } } : p);
     else if (st.kind === 'penalty' && stage.kind === 'normal') s = lots((p, l) => ({ ...p, lot: { ...l, holding: true } }));
     return state(t, { ...s, stage });
   }
@@ -368,7 +370,7 @@
   function endLots(t, s) {
     const due = (p) => p.lot && !p.lot.ended && p.lot.endsOn === s.today;
     if (!s.parts.some(due)) return s;
-    return put(t, s, s.parts.map((p) => due(p) ? { ...p, accrued: p.accrued + (p.amount > 0 ? p.lot.built : 0), lot: { ...p.lot, built: 0, holding: false, ended: true } } : p));
+    return put(t, s, s.parts.map((p) => due(p) ? { ...p, accrued: p.accrued + (p.amount > 0 ? p.lot.built : 0), oldHeld: p.oldHeld + (p.amount > 0 ? p.lot.builtAtClose : 0), lot: { ...p.lot, built: 0, builtAtClose: 0, holding: false, ended: true } } : p));
   }
 
   // End of a day (rules.ml): interest builds up; annual fee on the opening day and anniversaries; the statement closes on its
@@ -426,8 +428,24 @@
         const amount = p.amount + added; return { ...p, amount, unpaidInterest: Math.min(p.unpaidInterest + c, amount - p.unpaidFees) }; });
       const interest = charges.reduce((a, c) => a + c, 0), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
       const pastDue = pastDueOn(s, s.today + 1), already = s.dues.reduce((a, x) => a + x.left, 0);
-      const bases = charged.map((p, j) => [ruleOf(t, s, j).minPercent, Math.max(0, t.minimum.base === 'whole' ? p.amount : p.amount - charges[j] - p.cardFees)]);
-      const formula = balance <= 0 ? 0 : newMinimum(t, balance, interest, s.periodLateFees, s.periodAnnualFees, bases);
+      // Held interest from earlier periods counts as balance, not this statement's interest (rules.ml).
+      const fresh_i = s.parts.map((p, j) => charges[j] - Math.min(charges[j], Math.round(p.oldHeld)));
+      const bases = charged.map((p, j) => [ruleOf(t, s, j).minPercent, Math.max(0, t.minimum.base === 'whole' ? p.amount : p.amount - fresh_i[j] - p.cardFees)]);
+      const inPlan = (p) => !!p.lot && !p.lot.ended, m = t.minimum;
+      const split = !!t.deferred && t.deferred.floorOrdinary && charged.some(inPlan);
+      let formula, ordPart = null;
+      if (balance <= 0) formula = 0;
+      else if (!split) formula = newMinimum(t, balance, fresh_i.reduce((a, c) => a + c, 0), s.periodLateFees, s.periodAnnualFees, bases);
+      else {
+        const ord = charged.map((p, j) => j).filter((j) => !inPlan(charged[j])), dfr = charged.map((p, j) => j).filter((j) => inPlan(charged[j]));
+        const owedOrd = ord.reduce((a, j) => a + charged[j].amount, 0), intOrd = ord.reduce((a, j) => a + fresh_i[j], 0), intDfr = dfr.reduce((a, j) => a + fresh_i[j], 0);
+        const added = (m.addInterest ? intOrd : 0) + (m.addLateFees ? s.periodLateFees : 0) + (m.addAnnualFee ? s.periodAnnualFees : 0);
+        const pct = roundCents(m.rounding, ord.reduce((a, j) => a + bases[j][0] / 100 * bases[j][1], 0) + added);
+        const ordMin = Math.min(Math.max(m.floor, pct), owedOrd);
+        const dfrMin = roundCents(m.rounding, dfr.reduce((a, j) => a + bases[j][0] / 100 * bases[j][1], 0) + (m.addInterest ? intDfr : 0));
+        formula = ordMin + dfrMin + (m.addOverLimit ? Math.max(0, balance - t.limit) : 0);
+        ordPart = { ord, dfr, owedOrd, pct, ordMin, dfrMin };
+      }
       const fresh = balance <= 0 ? 0 : Math.min(formula, Math.max(0, balance - already));
       const minimum = pastDue + fresh;
       const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh, statementMinimum: minimum })] : s.dues;
@@ -435,11 +453,15 @@
         interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, transactionFees: s.periodTransactionFees, closing: balance, due: dueOn, pastDue, minimum,
         parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, ...(p.lot && !p.lot.ended ? { payBy: p.lot.endsOn } : {}) })) };  // payBy: the game shows it (12 CFR 1026.7(b)(14))
       // How the minimum was worked out (the game shows it; not on a real statement, and not part of the model's statement).
-      const workings = { bases, formula, fresh, cappedBy: balance - already };
+      const workings = { bases, formula, fresh, cappedBy: balance - already, freshInterest: fresh_i, ordPart };
       must('statement', statementProblems(statement), statement);
       statement.workings = workings;
-      const window = openWindow(t, s, balance, deadlineFor(dueOn));
-      s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, cardFees: 0, stmt: window ? p.amount : 0 })), credit);
+      // The amount to pay in full for the grace period (rules.ml to_pay).
+      let toPay = balance;
+      if (t.deferred && t.deferred.graceLeftOut) toPay = Math.max(0, balance - charged.reduce((a, p, j) => a + (p.lot && !p.lot.ended && p.lot.endsOn >= dueOn ? p.amount - Math.round(ruleOf(t, s, j).minPercent / 100 * p.amount) : 0), 0));
+      statement.toPay = toPay;
+      const window = openWindow(t, s, toPay, deadlineFor(dueOn));
+      s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, cardFees: 0, oldHeld: 0, lot: p.lot ? { ...p.lot, builtAtClose: p.lot.built } : null, stmt: window ? p.amount : 0 })), credit);
       s = state(t, { ...s,
         periodFrom: s.today + 1, periodOpening: balance, periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, periodTransactionFees: 0,
         nextClose: nextCloseAfter(t, s.today), statements: [statement, ...s.statements], interestSoFar: s.interestSoFar + interest, dues, cycles: s.cycles + 1,

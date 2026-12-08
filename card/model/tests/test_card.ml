@@ -563,8 +563,8 @@ let () =
 
   section "deferred interest (level 4)";
   check "a deferred plan shorter than 6 months refused (12 CFR 1026.55(b)(1))"
-    (match Terms.make ~deferred:{ d_months = 5; d_min_percent = 1. } ~limit:1 ~rate:20. ~due_day:(day 20) () with Error ps -> List.mem Deferred_shorter_than_6_months ps | Ok _ -> false);
-  let td ?(rank = Deferred_at_zero) () = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1. } ~deferred_rank:rank ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+    (match Terms.make ~deferred:{ d_months = 5; d_min_percent = 1.; d_rate = 20.; d_penalty = true; d_grace_left_out = true; d_floor_ordinary = true } ~limit:1 ~rate:20. ~due_day:(day 20) () with Error ps -> List.mem Deferred_shorter_than_6_months ps | Ok _ -> false);
+  let td ?(rank = Deferred_at_zero) () = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true; d_grace_left_out = true; d_floor_ordinary = true } ~deferred_rank:rank ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
   let t0 = ok (Terms.make ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
   check "no deferred plan: a deferred purchase is refused" (match act t0 (ok (open_card t0 ~on_:jan1 ~balance:0)) (Borrow_deferred 100) with Error No_deferred_plan -> true | _ -> false);
   let t = td () in
@@ -589,8 +589,32 @@ let () =
     let s = days t s (days_between jan1 on_) in (s, List.map (fun (p : part) -> p.amount) (fst (ok (pay t ~at:noon s x))).parts) in
   let s1, z = after Deferred_at_zero (date 2026 1 27) 20000 in
   let a1 = (List.nth s1.parts 0).amount in
-  check "minimum part at 0 % (default): $35 to D1; the excess to A first (D1 counts as 0 %, comment 53-4)"
-    (List.nth z 1 = 60000 - 3500 && List.nth z 0 = a1 - 16500);
+  let m1 = (List.hd s1.statements).minimum in
+  check "the Jan 26 minimum: A's part raised to the $35 floor, plus D1's own 1% ($6): $41 (the floor only on the ordinary part)" (m1 = 4100);
+  check "minimum part at 0 % (default): the $41 to D1; the excess to A first (D1 counts as 0 %, comment 53-4)"
+    (List.nth z 1 = 60000 - m1 && List.nth z 0 = a1 - (20000 - m1));
+  let only_d = days t d0 26 in
+  check "only D1 $600 on the card: the minimum is its 1%, $6 (no floor)" ((List.hd only_d.statements).minimum = 600);
+  let tw = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true; d_grace_left_out = true; d_floor_ordinary = false } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let dw = fst (ok (act tw (ok (open_card tw ~on_:jan1 ~balance:0)) (Borrow_deferred 60000))) in
+  check "floor on the whole (setting): only D1 $600 owes the $35 floor" ((List.hd (days tw dw 26).statements).minimum = 3500);
+  let tg left_out = ok (Terms.make ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true; d_grace_left_out = left_out; d_floor_ordinary = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let grace_after left_out = let t = tg left_out in
+    let s = fst (ok (act t (ok (open_card t ~on_:jan1 ~balance:0)) (Borrow_deferred 60000))) in
+    let s = fst (ok (borrow t s 20000)) in
+    let s = days t s 26 in                                         (* Jan 26 statement; pay A's $200 and D1's $6 on Feb 2 *)
+    let s = days t s 7 in let s = fst (ok (pay t ~at:noon s 20600)) in
+    (days t s 20).in_grace in
+  check "grace: D1 left out (default): paying A's $200 + D1's $6 keeps the grace period" (grace_after true);
+  check "grace: D1 included (setting): the same payment loses it" (not (grace_after false));
+  let tr = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 12.; d_penalty = false; d_grace_left_out = true; d_floor_ordinary = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let dr = fst (ok (act tr (ok (open_card tr ~on_:jan1 ~balance:0)) (Borrow_deferred 60000))) in
+  check "the plan's own rate: D1 builds interest at 12%, not A's 24%" (rate_of tr dr 1 = 12.);
+  check "penalty off for the plan: D1 keeps 12% when the penalty starts" (rate_of tr (days tr dr 160) 1 = 12. && (match (days tr dr 160).stage with Penalty _ -> true | _ -> false));
+  (* the held interest posted at the end date: the part from earlier periods counts as balance in the minimum *)
+  let end_st = List.find (fun (st : statement) -> Date.compare st.closed_on (date 2026 7 26) = 0) one_left.statements in
+  check "end-date statement: over $50 of held interest posts, yet the minimum stays at the $35 floor (only this period's interest is added)"
+    (end_st.interest > 5000 && end_st.minimum = 3500);
   let _, r = after Deferred_at_its_rate (date 2026 1 27) 20000 in
   check "minimum part at its rate: D1 ties with A and shares the $35 in proportion" (List.nth r 1 > 60000 - 3500 && List.nth r 1 < 60000);
   check "its last two statement periods start after the Apr 25 statement (due dates May 20 and Jun 20 are on or before Jul 1)"

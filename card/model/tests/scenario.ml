@@ -94,11 +94,14 @@ let () =
    $200 a month; the minimum part at 0 % or at the balance's rate; late and then paid (18 months, 3.5 %); no plan. *)
 let monthly x n = List.concat (List.init n (fun _ -> empty 29 @ [ [ Pay (x, noon) ] ]))
 let def_script x = [ [ Borrow_deferred 60000; Borrow 20000 ] ] @ empty 40 @ [ [ Borrow_deferred 30000 ] ] @ monthly x 9 @ empty 40
+let plan ?(rate = 24.) ?(pen = true) ?(left_out = true) ?(ord = true) months pct =
+  { d_months = months; d_min_percent = pct; d_rate = rate; d_penalty = pen; d_grace_left_out = left_out; d_floor_ordinary = ord }
 let () =
-  List.iter (fun (label, x, deferred_rank) ->
-    run ~balance:0 label (ok (Terms.make ~deferred:{ d_months = 6; d_min_percent = 1. } ~deferred_rank ~limit:200000 ~rate:24. ~due_day:(day 20) ())) (def_script x))
-    [ ("deferred, $100 a month", 10000, Deferred_at_zero); ("deferred, $200 a month", 20000, Deferred_at_zero); ("deferred, $100 a month, minimum part at its rate", 10000, Deferred_at_its_rate) ];
-  run ~balance:0 "deferred, late then paid" (ok (Terms.make ~deferred:{ d_months = 18; d_min_percent = 3.5 } ~limit:200000 ~rate:24. ~due_day:(day 20) ()))
+  List.iter (fun (label, x, deferred_rank, d) ->
+    run ~balance:0 label (ok (Terms.make ~deferred:d ~deferred_rank ~limit:200000 ~rate:24. ~due_day:(day 20) ())) (def_script x))
+    [ ("deferred, $100 a month", 10000, Deferred_at_zero, plan 6 1.); ("deferred, $200 a month, included in grace, floor on the whole", 20000, Deferred_at_zero, plan ~left_out:false ~ord:false 6 1.);
+      ("deferred, $100 a month, minimum part at its rate, plan at 18% without the penalty", 10000, Deferred_at_its_rate, plan ~rate:18. ~pen:false 6 1.) ];
+  run ~balance:0 "deferred, late then paid" (ok (Terms.make ~deferred:(plan 18 3.5) ~limit:200000 ~rate:24. ~due_day:(day 20) ()))
     ([ [ Borrow_deferred 80000; Borrow 10000 ] ] @ empty 150 @ monthly 20000 12 @ empty 30);
   run ~balance:0 "no deferred plan" (ok (Terms.make ~limit:200000 ~rate:24. ~due_day:(day 20) ())) [ [ Borrow_deferred 1000 ] ]
 

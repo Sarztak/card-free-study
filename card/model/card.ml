@@ -154,7 +154,14 @@ type equal_rates = Share_in_proportion | Soonest_end_first
    purchase day (at least 6, 12 CFR 1026.55(b)(1)). Interest builds daily at balance A's own rate and is held; paid to $0
    by the end date it is dropped, otherwise it is all charged (comment 55(b)(1)-3). d_min_percent: its percent in the
    minimum (a store card's plan formula; Comenity 1 % or 3.5 %); default 1 %. *)
-type deferred_plan = { d_months : int; d_min_percent : percent }
+(* d_rate: the rate its interest builds at (default A's: Citi, "at the APR for regular purchases"); d_penalty: the 60-day
+   penalty rate applies to it (default yes).
+   d_grace_left_out: a deferred balance whose end date is not before the statement's due date is left out of the amount to pay
+   in full for the grace period, though its own share of the minimum must still be paid (default yes: Citi's "excluded
+   balance"); otherwise it is included. The law doesn't say (comment 54(a)(1)-2.i: a deferred plan is not a grace period).
+   d_floor_ordinary: the minimum's floor applies only to the ordinary balances, and each deferred balance's own share is added
+   on top (default yes: Citi's "Calculated New Balance" leaves promotional balances out); otherwise the floor is on the whole. *)
+type deferred_plan = { d_months : int; d_min_percent : percent; d_rate : percent; d_penalty : bool; d_grace_left_out : bool; d_floor_ordinary : bool }
 (* Where a running deferred balance ranks for the part of a payment that meets the minimum (the law leaves the minimum to
    the issuer, comment 53-1): at 0 %, as the law ranks it for the excess (comment 53-4; default), or at its own rate. *)
 type deferred_rank = Deferred_at_zero | Deferred_at_its_rate
@@ -227,7 +234,7 @@ end = struct
         List.sort_uniq compare (List.concat_map (fun y -> List.filter_map (fun m ->
           let g = fixed_gap y m ~statement_day ~due_day in
           if g < 21 then Some (Due_under_21_days_after_statement { in_month = m; days = g }) else None) all_months) [ 2024; 2025 ]) in
-    let ps = (if limit <= 0 then [ Limit_not_above_zero ] else []) @ (if List.exists (fun (b : balance_rule) -> b.rate < 0.) balances then [ Rate_below_zero ] else []) @ dates
+    let ps = (if limit <= 0 then [ Limit_not_above_zero ] else []) @ (if List.exists (fun (b : balance_rule) -> b.rate < 0.) balances || (match deferred with Some d -> d.d_rate < 0. | None -> false) then [ Rate_below_zero ] else []) @ dates
              @ (if List.exists (fun (b : balance_rule) -> match b.cap with Some c -> c < 0 | None -> false) balances then [ Balance_cap_below_zero ] else [])
              @ (if List.exists (fun (b : balance_rule) -> match b.fee with Some f -> f.flat < 0 || f.percent_of < 0. | None -> false) balances then [ Transaction_fee_below_zero ] else [])
              @ (if minimum_interest < 0 then [ Minimum_interest_below_zero ] else [])
@@ -359,11 +366,13 @@ type window = { statement : money; deadline : date; paid : money; holds_statemen
                         whose due date is on or before ends_on (12 CFR 1026.53(b)(1)(i); comment 53(b)-2)
    built                interest built up and held, unrounded, in cents
    holding              interest is held (false while the 60-day penalty has charged it; true again after it ends)
-   ended                its end date has passed: an ordinary balance from then *)
-type lot = { bought_on : date; ends_on : date; last_two_from : date; built : float; holding : bool; ended : bool }
+   ended                its end date has passed: an ordinary balance from then
+   built_at_close       what was held at the last statement (the part of a later charge that built up in earlier periods) *)
+type lot = { bought_on : date; ends_on : date; last_two_from : date; built : float; holding : bool; ended : bool; built_at_close : float }
 type part = { amount : money; unpaid_fees : money; unpaid_interest : money; accrued : float; purchases : money; on_stmt : money;
-              stmt : money; paid : money; per_dollar : float; held_new : float; card_fees : money; lot : lot option }
-let empty_part = { amount = 0; unpaid_fees = 0; unpaid_interest = 0; accrued = 0.; purchases = 0; on_stmt = 0; stmt = 0; paid = 0; per_dollar = 0.; held_new = 0.; card_fees = 0; lot = None }
+              stmt : money; paid : money; per_dollar : float; held_new : float; card_fees : money; lot : lot option;
+              old_held : float }   (* of its interest to be charged, the part that is held interest from earlier periods *)
+let empty_part = { amount = 0; unpaid_fees = 0; unpaid_interest = 0; accrued = 0.; purchases = 0; on_stmt = 0; stmt = 0; paid = 0; per_dollar = 0.; held_new = 0.; card_fees = 0; lot = None; old_held = 0. }
 
 (* ---------- state ---------- *)
 type state_problem =
