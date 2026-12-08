@@ -241,7 +241,7 @@ end = struct
              @ (match credit_cap with Some c when c < 0 -> [ Credit_cap_below_zero ] | _ -> [])
              @ (if minimum.floor < 0 then [ Minimum_floor_below_zero ] else [])
              @ (if List.exists (fun (b : balance_rule) -> b.min_percent < 0. || b.min_percent > 100.) balances
-                 || (match deferred with Some d -> d.d_min_percent < 0. || d.d_min_percent > 100. | None -> false) then [ Minimum_percent_outside_0_to_100 ] else [])
+                 || (match deferred with Some d -> d.d_min_percent <= 0. || d.d_min_percent > 100. | None -> false) then   (* a deferred plan always requires a payment: above 0 % (decided 7 Dec) *) [ Minimum_percent_outside_0_to_100 ] else [])
              @ (if clock_minutes cutoff < clock_minutes five_pm then [ Cutoff_before_5pm ] else [])
              @ (if late_fee_first < 0 || late_fee_repeat < 0 || annual_fee < 0 then [ Fee_below_zero ] else [])
              @ (if late_fee_first > safe_harbor_first || late_fee_repeat > safe_harbor_repeat then [ Late_fee_above_safe_harbor ] else [])

@@ -77,7 +77,7 @@
     if (!(minimumInterest >= 0)) problems.push({ kind: 'minimum_interest_below_zero' });
     if (creditCap !== null && !(creditCap >= 0)) problems.push({ kind: 'credit_cap_below_zero' });
     if (!(minimum.floor >= 0)) problems.push({ kind: 'minimum_floor_below_zero' });
-    if (!balances.every((b) => b.minPercent >= 0 && b.minPercent <= 100) || (deferred && !(deferred.minPercent >= 0 && deferred.minPercent <= 100))) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
+    if (!balances.every((b) => b.minPercent >= 0 && b.minPercent <= 100) || (deferred && !(deferred.minPercent > 0 && deferred.minPercent <= 100))) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
     if (clockProblems(cutoff).length) problems.push({ kind: 'time_outside_the_day' });
     else if (cutoff < FIVE_PM) problems.push({ kind: 'cutoff_before_5pm' });
     if (!(lateFeeFirst >= 0 && lateFeeRepeat >= 0 && annualFee >= 0)) problems.push({ kind: 'fee_below_zero' });

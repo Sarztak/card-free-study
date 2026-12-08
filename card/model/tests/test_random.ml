@@ -29,7 +29,7 @@ let random_terms () =
   let more_balances = if Random.bool () then [] else
       [ { min_percent = pick [ 1.; 2.; 3.5 ]; name = "B"; rate = pick [ 0.; 18.; 24.; 28.; 35. ]; grace = Random.bool (); cap = (if Random.bool () then None else Some (pick [ 10000; 30000 ])); fee = (if Random.bool () then None else Some { flat = 1000; percent_of = 5.; into_first = false }); penalty = Random.bool (); offer = (if Random.bool () then None else Some { offer_rate = 0.; months = 6 + Random.int 13 }) } ] in
   let minimum_to = pick [ Lowest_rate_first; In_proportion; Highest_rate_first ] and judged_on = pick [ Payment_day; Statement_first ] and equal_rates = pick [ Share_in_proportion; Soonest_end_first ] in
-  let deferred = if Random.bool () then None else Some { d_months = 6 + Random.int 19; d_min_percent = pick [ 0.; 1.; 3.5 ]; d_rate = pick [ rate; 0.; 26.99 ]; d_penalty = Random.bool (); d_grace_left_out = Random.bool (); d_floor_ordinary = Random.bool () } in
+  let deferred = if Random.bool () then None else Some { d_months = 6 + Random.int 19; d_min_percent = pick [ 1.; 3.5 ]; d_rate = pick [ rate; 0.; 26.99 ]; d_penalty = Random.bool (); d_grace_left_out = Random.bool (); d_floor_ordinary = Random.bool () } in
   let deferred_rank = pick [ Deferred_at_zero; Deferred_at_its_rate ] in
   match Terms.make ?deferred ~deferred_rank ~equal_rates ~minimum_to ~judged_on ~more_balances ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
   | Ok t -> Some t

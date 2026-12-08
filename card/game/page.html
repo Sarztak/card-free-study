@@ -225,7 +225,7 @@ function setup() {
       <div class="fld"><span class="lab">The 60-day penalty rate applies to it</span>${dropdown('f-dpen', [['yes', 'Yes (default)'], ['no', 'No: keeps its rate']], s.dpen ?? 'yes')}</div>
       <div class="fld"><span class="lab">For the grace period on purchases</span>${dropdown('f-dgrace', [['out', 'Left out of the amount to pay in full (default)'], ['in', 'Included: pay it all to keep the grace period']], s.dgrace ?? 'out')}<div class="hint">Until its end date; its own share of the minimum must still be paid. No law says; the default is one card issuer's wording.</div></div>
       <div class="fld"><span class="lab">The minimum's floor</span>${dropdown('f-dfloor', [['ord', 'Only on the other balances; each deferred share added on top (default)'], ['whole', 'On the whole card']], s.dfloor ?? 'ord')}<div class="hint">With only deferred balances, the default asks just their percent.</div></div>
-      <div class="fld"><label class="lab" for="f-dpct">Percent of each deferred balance in the minimum</label><span class="money"><input id="f-dpct" inputmode="decimal" value="${esc(s.dpct ?? '1')}">%</span><div class="hint">Only with a plan. Store cards set their own (for example 1% or 3.5%).</div></div>
+      <div class="fld"><label class="lab" for="f-dpct">Percent of each deferred balance in the minimum</label><span class="money"><input id="f-dpct" inputmode="decimal" value="${esc(s.dpct ?? '1')}">%</span><div class="hint">Only with a plan; above 0% (every plan requires a payment). Store cards set their own (for example 1% or 3.5%).</div></div>
     </div></section>
     <section class="card"><h2>Dates</h2><div class="fields">
       <div class="fld"><span class="lab">Card opens on</span>${datePicker('f-date', s.date)}</div>

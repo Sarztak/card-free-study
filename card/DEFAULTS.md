@@ -187,7 +187,7 @@ An audit for one bank's practice written in as a rule found five; each is now a 
 
 | Rule | What the engine does | Source |
 |---|---|---|
-| Plan | A card setting: none (default) or N months (at least 6), and a percent in the minimum (default 1 %) | 1026.55(b)(1) (at least 6 months); Comenity (a plan's own minimum: 1 % or 3.5 % of its balance) |
+| Plan | A card setting: none (default) or N months (at least 6), and a percent in the minimum (default 1 %; above 0 %: every plan requires a payment, decided 7 Dec) | 1026.55(b)(1) (at least 6 months); Comenity (a plan's own minimum: 1 % or 3.5 % of its balance) |
 | Plan rate | A setting, default A's rate | Citi (Best Buy, Sears): "at the APR for regular purchases from the date of purchase" |
 | Penalty rate on it | A setting: applies (default) or not | As for every balance (level 3) |
 | Each purchase | Its own balance (D1, D2, ...), ending N months after its purchase day; it must fit the limit | Synchrony statements list each promotional purchase with its own purchase date, balance and expiration date; interest "from the purchase date" |
