@@ -561,6 +561,51 @@ let () =
   check "the leftover builds interest from Jul 1 (the card is out of grace after not paying in full)"
     (let j = days tp0 only_min 10 in j.accrued > 0.);
 
+  section "deferred interest (level 4)";
+  check "a deferred plan shorter than 6 months refused (12 CFR 1026.55(b)(1))"
+    (match Terms.make ~deferred:{ d_months = 5; d_min_percent = 1. } ~limit:1 ~rate:20. ~due_day:(day 20) () with Error ps -> List.mem Deferred_shorter_than_6_months ps | Ok _ -> false);
+  let td ?(rank = Deferred_at_zero) () = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1. } ~deferred_rank:rank ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let t0 = ok (Terms.make ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  check "no deferred plan: a deferred purchase is refused" (match act t0 (ok (open_card t0 ~on_:jan1 ~balance:0)) (Borrow_deferred 100) with Error No_deferred_plan -> true | _ -> false);
+  let t = td () in
+  let d0 = fst (ok (act t (ok (open_card t ~on_:jan1 ~balance:0)) (Borrow_deferred 60000))) in
+  let lot (s : state) i = Option.get (List.nth s.parts i).lot in
+  check "its own balance D1, ending 6 months after the purchase (Jul 1)" ((rule t d0 1).name = "D1" && Date.compare (lot d0 1).ends_on (date 2026 7 1) = 0);
+  let interest_in (s : state) = List.fold_left (fun a (st : statement) -> a + st.interest) 0 s.statements in
+  (* pay each minimum on its deadline; on one day, also pay f s *)
+  let rec play (s : state) until extra = if Date.compare s.today until >= 0 then s else
+      let s = List.fold_left (fun s (d : due) -> if Date.compare d.deadline s.today = 0 && d.left > 0 then fst (ok (pay t ~at:noon s d.left)) else s) s s.dues in
+      let s = match extra with Some (d, f) when Date.compare d s.today = 0 -> fst (ok (pay t ~at:noon s (f s))) | _ -> s in
+      play (days t s 1) until extra in
+  let running_to_jun30 = play d0 (date 2026 6 30) None in
+  check "while it runs, interest is held, not charged" (interest_in running_to_jun30 = 0 && (lot running_to_jun30 1).built > 5000.);
+  let off_by_end = play d0 (date 2026 8 1) (Some (date 2026 6 30, fun s -> s.balance)) in
+  check "paid in full by its end date: no interest charged, ever (the held interest is dropped)" (interest_in off_by_end = 0 && (lot off_by_end 1).ended);
+  let one_left = play d0 (date 2026 8 1) (Some (date 2026 6 30, fun s -> s.balance - 100)) in
+  check "$1 left at the end: all the held interest is charged on the next statement"
+    (interest_in one_left >= int_of_float (lot running_to_jun30 1).built && (lot one_left 1).ended);
+  (* where a payment goes: D1 $600 and A $200, both 24 %; the Jan 26 statement's minimum is $35 *)
+  let after rank on_ x = let t = td ~rank () in let s = fst (ok (borrow t d0 20000)) in
+    let s = days t s (days_between jan1 on_) in (s, List.map (fun (p : part) -> p.amount) (fst (ok (pay t ~at:noon s x))).parts) in
+  let s1, z = after Deferred_at_zero (date 2026 1 27) 20000 in
+  let a1 = (List.nth s1.parts 0).amount in
+  check "minimum part at 0 % (default): $35 to D1; the excess to A first (D1 counts as 0 %, comment 53-4)"
+    (List.nth z 1 = 60000 - 3500 && List.nth z 0 = a1 - 16500);
+  let _, r = after Deferred_at_its_rate (date 2026 1 27) 20000 in
+  check "minimum part at its rate: D1 ties with A and shares the $35 in proportion" (List.nth r 1 > 60000 - 3500 && List.nth r 1 < 60000);
+  check "its last two statement periods start after the Apr 25 statement (due dates May 20 and Jun 20 are on or before Jul 1)"
+    (Date.compare (lot d0 1).last_two_from (date 2026 4 25) = 0);
+  let s2, l2 = after Deferred_at_zero (date 2026 4 27) 50000 in
+  let s3, l3 = after Deferred_at_zero (date 2026 4 24) 50000 in
+  check "in them, the excess goes to D1 first: $500 on Apr 27 all to D1, A untouched (12 CFR 1026.53(b)(1)(i))"
+    (List.nth l2 1 = (List.nth s2.parts 1).amount - 50000 && List.nth l2 0 = (List.nth s2.parts 0).amount);
+  check "the day before they start (Apr 24): the minimum part to D1, the excess clears A first"
+    (List.nth l3 0 = 0 && List.nth l3 1 > (List.nth s3.parts 1).amount - 50000);
+  (* never paid: the penalty starts Jun 6, inside the plan *)
+  let np = days t (fst (ok (borrow t d0 20000))) 160 in
+  check "the 60-day penalty charges the held interest and stops holding (comment 55(b)(1)-3.ii.C)"
+    ((match np.stage with Penalty _ -> true | _ -> false) && not (lot np 1).holding && (lot np 1).built = 0. && (List.nth np.parts 1).accrued > 5000.);
+
   section "charge-off";
   let t = terms 100000 24. in
   let never = fst (ok (borrow t (s0 ~t 0) 50000)) in

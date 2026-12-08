@@ -2,7 +2,7 @@
 const E = require('./engine.js');
 const money = (c) => (c < 0 ? '-' : '') + Math.floor(Math.abs(c) / 100) + '.' + String(Math.abs(c) % 100).padStart(2, '0');
 const pad = (s, n) => String(s).padStart(n), padR = (s, n) => String(s).padEnd(n);
-const why = (r) => r.why === 'amount_not_above_zero' ? 'amount not above zero' : r.why === 'charged_off' ? 'charged off' : r.why === 'over_credit_cap' ? 'over credit cap ' + money(r.limit) : 'over available ' + money(r.limit);
+const why = (r) => r.why === 'no_deferred_plan' ? 'no deferred plan' : r.why === 'amount_not_above_zero' ? 'amount not above zero' : r.why === 'charged_off' ? 'charged off' : r.why === 'over_credit_cap' ? 'over credit cap ' + money(r.limit) : 'over available ' + money(r.limit);
 
 const empty = (n) => Array.from({ length: n }, () => []);
 const script = [[['borrow', 50000]], ...empty(9), [['pay', 20000, E.NOON], ['borrow', 60000]], ...empty(19),
@@ -13,12 +13,12 @@ function run(label, terms, sc = script, balance = 12345) {
   let s = E.openCard(terms, E.dayNum(2026, 1, 14), balance).state;
   for (const acts of sc) {
     const d = E.runDay(terms, s, acts);
-    const multi = terms.balances.length > 1;
-    for (const r of d.rows) console.log(`${E.iso(r.on)}  ${padR(r.what, 9)} ${pad(money(r.amount), 10)}  balance ${pad(money(r.balanceAfter), 10)}${multi && r.part !== undefined ? ' in ' + terms.balances[r.part].name : ''}`);
+    const multi = d.state.parts.length > 1, nm = (i) => E.ruleOf(terms, d.state, i).name;
+    for (const r of d.rows) console.log(`${E.iso(r.on)}  ${padR(r.what, 9)} ${pad(money(r.amount), 10)}  balance ${pad(money(r.balanceAfter), 10)}${multi && r.part !== undefined ? ' in ' + nm(r.part) : ''}`);
     for (const r of d.refused) console.log(`${E.iso(s.today)}  refused   ${why(r)}`);
     const x = d.statement;
     if (x) { console.log(`statement ${E.iso(x.from)}..${E.iso(x.closedOn)}  opening ${money(x.opening)}  purchases ${money(x.purchases)}  payments ${money(x.payments)}  interest ${money(x.interest)}  late fees ${money(x.lateFees)}  annual fee ${money(x.annualFees)}${x.transactionFees > 0 ? '  fees ' + money(x.transactionFees) : ''}  closing ${money(x.closing)}  due ${E.iso(x.due)}  past due ${money(x.pastDue)}  minimum ${money(x.minimum)}`);
-      if (multi) x.parts.forEach((p, i) => console.log(`  ${terms.balances[i].name}: purchases ${money(p.purchases)}  interest ${money(p.interest)}  closing ${money(p.closing)}`)); }
+      if (multi) x.parts.forEach((p, i) => { const l = d.state.parts[i].lot; console.log(`  ${nm(i)}: purchases ${money(p.purchases)}  interest ${money(p.interest)}  closing ${money(p.closing)}${l ? `  held ${money(Math.round(l.built))} ends ${E.iso(l.endsOn)}${l.holding ? '' : ' charging'}${l.ended ? ' ended' : ''}` : ''}`); }); }
     const a = s.stage, b = d.state.stage;
     if (JSON.stringify(a) !== JSON.stringify(b)) console.log(`${E.iso(d.state.today)}  rate stage ${b.kind === 'normal' ? 'normal' : b.kind === 'notice' ? 'notice, penalty from ' + E.iso(b.start) : `penalty since ${E.iso(b.since)}, on time ${b.onTime}${b.streakAlive ? '' : ' (streak broken)'}, next review ${E.iso(b.nextReview)}, ${b.clean ? 'clean' : 'not clean'}${b.lowerOn !== null ? ', returns ' + E.iso(b.lowerOn) : ''}`}`);
     if (s.chargedOff === null && d.state.chargedOff !== null) console.log(`${E.iso(d.state.chargedOff)}  charged off, ${money(d.state.balance)} still owed`);
@@ -52,6 +52,14 @@ const threeScript = [[['borrow', 30000], ['borrowIn', 30000, 1], ['borrowIn', 30
 for (const [label, equalRates] of [['percents per balance, equal rates in proportion', 'proportion'], ['percents per balance, soonest end date first', 'soonest']])
   run(label, E.makeTerms({ limit: 200000, rate: 18, dueDay: 20, equalRates, firstOffer: { rate: 0, months: 6 },
     moreBalances: [{ name: 'B', rate: 18, grace: true, cap: null, minPercent: 3.5, offer: { rate: 0, months: 12 } }, { name: 'C', rate: 18, grace: true, cap: null, minPercent: 2 }] }).terms, threeScript, 0);
+// Deferred interest (same as scenario.ml)
+const monthly = (x, n) => Array.from({ length: n }, () => [...empty(29), [['pay', x, E.NOON]]]).flat();
+const defScript = (x) => [[['borrowDeferred', 60000], ['borrow', 20000]], ...empty(40), [['borrowDeferred', 30000]], ...monthly(x, 9), ...empty(40)];
+for (const [label, x, rank] of [['deferred, $100 a month', 10000, 'zero'], ['deferred, $200 a month', 20000, 'zero'], ['deferred, $100 a month, minimum part at its rate', 10000, 'rate']])
+  run(label, E.makeTerms({ limit: 200000, rate: 24, dueDay: 20, deferred: { months: 6, minPercent: 1 }, deferredRank: rank }).terms, defScript(x), 0);
+run('deferred, late then paid', E.makeTerms({ limit: 200000, rate: 24, dueDay: 20, deferred: { months: 18, minPercent: 3.5 } }).terms,
+  [[['borrowDeferred', 80000], ['borrow', 10000]], ...empty(150), ...monthly(20000, 12), ...empty(30)], 0);
+run('no deferred plan', E.makeTerms({ limit: 200000, rate: 24, dueDay: 20 }).terms, [[['borrowDeferred', 1000]]], 0);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).
 for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {
   const due = E.dayNum(y, m, d), dl = E.deadlineFor(due);

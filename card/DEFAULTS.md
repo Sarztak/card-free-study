@@ -182,4 +182,21 @@ An audit for one bank's practice written in as a rule found five; each is now a 
 | At the end | Nothing special: what is left is a carried balance at the new rate; the whole-statement grace rule decides interest as for any balance | Our reading; no extra rule |
 | Minimum | Unchanged (1 % + interest + fees, $35 floor) | Agreements: same formula during an intro period |
 
-**Later in level 4:** deferred interest, fixed-payment plans, hardship plans.
+## Level 4, step 2: deferred interest (decided 7 Dec)
+"No interest if paid in full within N months." Interest builds up at the full rate and is held; it is dropped if the balance is paid in full by the end date, otherwise all of it is charged.
+
+| Rule | What the engine does | Source |
+|---|---|---|
+| Plan | A card setting: none (default) or N months (at least 6), and a percent in the minimum (default 1 %) | 1026.55(b)(1) (at least 6 months); Comenity (a plan's own minimum: 1 % or 3.5 % of its balance) |
+| Each purchase | Its own balance (D1, D2, ...), ending N months after its purchase day; it must fit the limit | Synchrony statements list each promotional purchase with its own purchase date, balance and expiration date; interest "from the purchase date" |
+| Interest | Daily on the balance's own amount (plus what is held, when compounded), at A's own rate; held, never charged while it runs; no grace period while it runs | Synchrony: interest "accrues (adds up) on your account from the purchase date" |
+| End date | Paid to $0 by then (inclusive; a payment after the cut-off counts the next day, too late): the held interest is dropped. Otherwise all of it is charged, on the next statement (with daily compounding it builds interest from the end date, as if posted then). After it, an ordinary balance at A's rate with A's grace period | Comment 55(b)(1)-3.ii.A–B; Synchrony: "added to your account as a lump sum at the end of the promotional period" |
+| Payments above the minimum | It counts as 0 % (so other balances first), except from the start of its last two statement periods to its end date, when it is paid first. The last two periods: the one holding the last due date on or before the end date, and the one before it | Law: 1026.53(b)(1)(i); comments 53-4, 53(b)-2 |
+| The minimum part | A card setting: it counts as 0 % (default) or at its own rate, for "where the minimum part goes" | The law leaves the minimum to the issuer (comment 53-1); agreements: "any method we choose" |
+| Several deferred balances at the same rank | The equal-rates setting (in proportion by default, or the soonest end date first) | Comment 53-4 |
+| More than 60 days late | When the penalty starts (after the 45-day notice), the held interest is charged on the next statement and interest is charged from then. When the penalty ends, interest is held again from that day: what was charged stays; paid in full by the end date, nothing held after that is charged. Under 60 days late, nothing changes | Comment 55(b)(1)-3.ii.A, ii.C |
+| Statements | Each statement shows, for each running deferred balance, the date to pay it in full by | Law: 1026.7(b)(14) |
+| Card fees | Never go into a deferred balance (they go into the card's own balances) | Our choice |
+| Bank options left out | Applying payments as the person asks (53(b)(1)(ii)): a bank-only option | Decided 7 Dec |
+
+**Later in level 4:** fixed-payment plans, hardship plans.

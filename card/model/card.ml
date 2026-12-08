@@ -150,6 +150,14 @@ type judged_on = Payment_day | Statement_first
    or the soonest end date first (an offer's end), balances with no end date last. The law leaves it to the issuer
    (comment 53-4); no agreement found says either, so both are our options. *)
 type equal_rates = Share_in_proportion | Soonest_end_first
+(* Deferred interest (level 4): each purchase made under the plan is its own balance, D1, D2, ..., ending d_months after its
+   purchase day (at least 6, 12 CFR 1026.55(b)(1)). Interest builds daily at balance A's own rate and is held; paid to $0
+   by the end date it is dropped, otherwise it is all charged (comment 55(b)(1)-3). d_min_percent: its percent in the
+   minimum (a store card's plan formula; Comenity 1 % or 3.5 %); default 1 %. *)
+type deferred_plan = { d_months : int; d_min_percent : percent }
+(* Where a running deferred balance ranks for the part of a payment that meets the minimum (the law leaves the minimum to
+   the issuer, comment 53-1): at 0 %, as the law ranks it for the excess (comment 53-4; default), or at its own rate. *)
+type deferred_rank = Deferred_at_zero | Deferred_at_its_rate
 
 (* ---------- terms ---------- *)
 type terms_problem =
@@ -175,6 +183,7 @@ type terms_problem =
   | Transaction_fee_below_zero
   | Offer_shorter_than_6_months           (* 12 CFR 1026.55(b)(1) *)
   | Offer_rate_below_zero
+  | Deferred_shorter_than_6_months      (* 12 CFR 1026.55(b)(1) *)
 
 (* The card's terms: fixed when the card is opened.
    due_day           the same date every month (12 CFR 1026.7(b)(11); comment 7(b)(11)-6: a numbered day or the last day).
@@ -188,10 +197,11 @@ module Terms : sig
                      due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
                      minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
                      penalty_rate : percent option; review_return : review_return; grace : grace_rule;
-                     balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on; equal_rates : equal_rates }
+                     balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on; equal_rates : equal_rates;
+                     deferred : deferred_plan option; deferred_rank : deferred_rank }
   val make : ?day_basis:day_basis -> ?compounding:compounding -> ?statement_rule:statement_rule -> ?minimum_interest:money ->
     ?credit_cap:money option -> ?minimum:minimum_rule -> ?cutoff:clock -> ?late_fee_first:money -> ?late_fee_repeat:money ->
-    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> ?grace:grace_rule -> ?more_balances:balance_rule list -> ?minimum_to:minimum_to -> ?judged_on:judged_on -> ?equal_rates:equal_rates -> ?first_offer:offer -> limit:money -> rate:percent ->
+    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> ?grace:grace_rule -> ?more_balances:balance_rule list -> ?minimum_to:minimum_to -> ?judged_on:judged_on -> ?equal_rates:equal_rates -> ?deferred:deferred_plan -> ?deferred_rank:deferred_rank -> ?first_offer:offer -> limit:money -> rate:percent ->
     due_day:day_of_month -> unit ->
     (t, terms_problem list) result
 end = struct
@@ -199,11 +209,12 @@ end = struct
              due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
              minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
              penalty_rate : percent option; review_return : review_return; grace : grace_rule;
-                     balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on; equal_rates : equal_rates }
+                     balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on; equal_rates : equal_rates;
+                     deferred : deferred_plan option; deferred_rank : deferred_rank }
   let make ?(day_basis = Days_360) ?(compounding = Compounded_daily) ?(statement_rule = Days_before_due 25)
       ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ?(cutoff = five_pm)
       ?(late_fee_first = safe_harbor_first) ?(late_fee_repeat = safe_harbor_repeat) ?(annual_fee = 0)
-      ?penalty_rate ?(review_return = Next_statement_period) ?(grace = Grace_period 1) ?(more_balances = []) ?(minimum_to = Lowest_rate_first) ?(judged_on = Payment_day) ?(equal_rates = Share_in_proportion) ?first_offer ~limit ~rate ~due_day () =
+      ?penalty_rate ?(review_return = Next_statement_period) ?(grace = Grace_period 1) ?(more_balances = []) ?(minimum_to = Lowest_rate_first) ?(judged_on = Payment_day) ?(equal_rates = Share_in_proportion) ?deferred ?(deferred_rank = Deferred_at_zero) ?first_offer ~limit ~rate ~due_day () =
     let balances = { name = "A"; rate; grace = true; cap = None; fee = None; penalty = true; offer = first_offer; min_percent = minimum.percent } :: more_balances in
     let lowest = List.fold_left (fun a (b : balance_rule) -> Float.min a b.rate) rate balances in
     let highest = List.fold_left (fun a (b : balance_rule) -> Float.max a b.rate) rate balances in
@@ -222,13 +233,15 @@ end = struct
              @ (if minimum_interest < 0 then [ Minimum_interest_below_zero ] else [])
              @ (match credit_cap with Some c when c < 0 -> [ Credit_cap_below_zero ] | _ -> [])
              @ (if minimum.floor < 0 then [ Minimum_floor_below_zero ] else [])
-             @ (if List.exists (fun (b : balance_rule) -> b.min_percent < 0. || b.min_percent > 100.) balances then [ Minimum_percent_outside_0_to_100 ] else [])
+             @ (if List.exists (fun (b : balance_rule) -> b.min_percent < 0. || b.min_percent > 100.) balances
+                 || (match deferred with Some d -> d.d_min_percent < 0. || d.d_min_percent > 100. | None -> false) then [ Minimum_percent_outside_0_to_100 ] else [])
              @ (if clock_minutes cutoff < clock_minutes five_pm then [ Cutoff_before_5pm ] else [])
              @ (if late_fee_first < 0 || late_fee_repeat < 0 || annual_fee < 0 then [ Fee_below_zero ] else [])
              @ (if late_fee_first > safe_harbor_first || late_fee_repeat > safe_harbor_repeat then [ Late_fee_above_safe_harbor ] else [])
              @ (if 4 * annual_fee > limit then [ Annual_fee_above_quarter_of_limit ] else [])
              @ (match penalty_rate with Some p when p < lowest -> [ Penalty_rate_below_rate ] | _ -> [])   (* below every balance's rate: no penalty at all; above some: those keep their higher rate *)
              @ (if List.exists (fun (b : balance_rule) -> match b.offer with Some o -> o.months < 6 | None -> false) balances then [ Offer_shorter_than_6_months ] else [])
+             @ (match deferred with Some d when d.d_months < 6 -> [ Deferred_shorter_than_6_months ] | _ -> [])
              @ (if List.exists (fun (b : balance_rule) -> match b.offer with Some o -> o.offer_rate < 0. | None -> false) balances then [ Offer_rate_below_zero ] else [])
              @ (match review_return with Days_after_review n when n < 0 || n > 45 -> [ Review_return_outside_0_to_45_days ] | _ -> [])
              @ (match grace with
@@ -249,7 +262,7 @@ end = struct
                     if Date.compare (next_business_day due) c' > 0 then Some (Grace_deadline_after_next_statement due) else None) all_months)
                     (List.init 12 (fun i -> 2024 + i))) in
     if ps = [] then Ok { limit; rate; day_basis; compounding; due_day; statement_rule; minimum_interest; credit_cap; minimum; cutoff;
-                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate; review_return; grace; balances; minimum_to; judged_on; equal_rates } else Error ps
+                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate; review_return; grace; balances; minimum_to; judged_on; equal_rates; deferred; deferred_rank } else Error ps
 end
 type terms = Terms.t
 
@@ -340,9 +353,17 @@ type window = { statement : money; deadline : date; paid : money; holds_statemen
    per_dollar    interest one dollar of it would have built up since the close (held while it was in grace)
    held_new      held interest on what was added to it since the close *)
 (* card_fees: late and annual fees charged into it this period (left out of its base for the minimum) *)
+(* A deferred purchase's balance (level 4):
+   bought_on, ends_on   the purchase day and the day it must be paid in full by (inclusive)
+   last_two_from        from the day after this statement date, the excess goes to it first: the last two statement periods
+                        whose due date is on or before ends_on (12 CFR 1026.53(b)(1)(i); comment 53(b)-2)
+   built                interest built up and held, unrounded, in cents
+   holding              interest is held (false while the 60-day penalty has charged it; true again after it ends)
+   ended                its end date has passed: an ordinary balance from then *)
+type lot = { bought_on : date; ends_on : date; last_two_from : date; built : float; holding : bool; ended : bool }
 type part = { amount : money; unpaid_fees : money; unpaid_interest : money; accrued : float; purchases : money; on_stmt : money;
-              stmt : money; paid : money; per_dollar : float; held_new : float; card_fees : money }
-let empty_part = { amount = 0; unpaid_fees = 0; unpaid_interest = 0; accrued = 0.; purchases = 0; on_stmt = 0; stmt = 0; paid = 0; per_dollar = 0.; held_new = 0.; card_fees = 0 }
+              stmt : money; paid : money; per_dollar : float; held_new : float; card_fees : money; lot : lot option }
+let empty_part = { amount = 0; unpaid_fees = 0; unpaid_interest = 0; accrued = 0.; purchases = 0; on_stmt = 0; stmt = 0; paid = 0; per_dollar = 0.; held_new = 0.; card_fees = 0; lot = None }
 
 (* ---------- state ---------- *)
 type state_problem =
@@ -423,7 +444,11 @@ end = struct
              @ (if f.paid_in_a_row < 0 || f.paid_in_a_row > 2 || (match f.window with Some w -> w.paid < 0 | None -> false)
                    || List.exists (fun (p : part) -> p.paid < 0 || p.per_dollar < 0. || p.held_new < 0.) f.parts then [ Grace_values_invalid ] else [])
              @ (let sum g = List.fold_left (fun a (p : part) -> a + g p) 0 f.parts in
-                if List.length f.parts <> List.length t.Terms.balances
+                let n = List.length t.Terms.balances in
+                if List.length f.parts < n
+                   || List.exists (fun (j, (p : part)) -> (p.lot <> None) <> (j >= n) || (match p.lot with Some l -> l.built < 0. | None -> false))
+                        (List.mapi (fun j p -> (j, p)) f.parts)
+                   || (t.Terms.deferred = None && List.length f.parts > n)
                    || List.exists (fun (p : part) -> p.amount < 0 || p.unpaid_fees < 0 || p.unpaid_interest < 0 || p.unpaid_fees + p.unpaid_interest > p.amount || p.accrued < 0. || p.purchases < 0) f.parts
                    || sum (fun (p : part) -> p.amount) <> max 0 f.balance || sum (fun (p : part) -> p.unpaid_fees) <> f.unpaid_fees
                    || sum (fun (p : part) -> p.unpaid_interest) <> f.unpaid_interest
@@ -449,6 +474,7 @@ type state = State.t
 (* Borrow: into the first balance (a one-balance card's only one). Borrow_in: a use of the card that goes into balance i
    (0 = the first), as the terms route it. *)
 type action = Borrow of money | Borrow_in of int * money | Pay of money * clock     (* a payment at a time of day *)
+            | Borrow_deferred of money                                                (* a purchase under the deferred plan *)
 
 type what = Borrowed | Paid | Interest | Late_fee | Annual_fee | Transaction_fee
 type row_problem = Row_amount_not_above_zero

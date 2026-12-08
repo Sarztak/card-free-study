@@ -22,7 +22,10 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 | 1 | The monthly rhythm: statement, interest charged on it, due date, the minimum, late fee, penalty rate after 60 days late, charge-off at 180 days | **Built** |
 | 2 | Grace period: a statement paid in full by its due date means its purchases are charged no interest | **Built** |
 | 3 | Several balances on one card, each with its own rate; where a payment goes; then the kinds (cash advances, transfers) and the protected balance | **Built**: several balances (the game: up to three), a fee on each transaction, kinds as presets (cash advance, balance transfer) |
-| 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | **Step 1 built**: a promotional rate on any balance (at least 6 months; the penalty replaces it while it lasts) |
+| 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | **Steps 1-2 built**: a promotional rate on any balance (at least 6 months; the penalty replaces it while it lasts); deferred interest (each purchase its own balance) |
+
+## Level 4, step 2 in words
+- **Deferred interest:** each purchase under the plan is its own balance with its own end date. Interest builds up and is held: paid to $0 by the end date, it is dropped; otherwise all of it is charged. Payments above the minimum treat it as 0 % except in its last two statement periods, when it is paid first. Being more than 60 days late charges what is held.
 
 ## Level 4, step 1 in words
 - **A promotional rate** on any balance for at least 6 months from opening, then its own rate. The 60-day penalty replaces it while the penalty lasts; if the penalty ends before the offer's months are up, the offer's rate comes back. Nothing special happens at the end: the leftover is a carried balance.
