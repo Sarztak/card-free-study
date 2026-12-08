@@ -392,6 +392,13 @@ const rateOutside = (t, i, on) => { const b = t.balances[i], o = b.offer, end = 
 const penalised = (t) => t.balances.map((b, i) => i).filter((i) => t.balances[i].penalty);
 const normalRates = (t, on) => { const ps = penalised(t); return t.balances.length > 1 ? `their own rates (${ps.map((i) => `${t.balances[i].name} ${rateOutside(t, i, on)}`).join(', ')})` : rateOutside(t, 0, on); };
 const goesBack = (t, on) => penalised(t).length > 1 ? `${penalised(t).map((i) => t.balances[i].name).join(' and ')} go back to ${normalRates(t, on)}` : t.balances.length > 1 ? `${t.balances[penalised(t)[0]].name} goes back to ${rateOutside(t, penalised(t)[0], on)}` : `the rate goes back to ${rateOutside(t, 0, on)}`;
+// Interest held on running deferred balances: not part of what is charged on the statement.
+function deferredHeldNote(s) {
+  const held = s.parts.map((p, i) => [p, i]).filter(([p]) => p.lot && p.lot.holding && !p.lot.ended);
+  if (!held.length) return '';
+  const total = held.reduce((a, [p]) => a + p.lot.built, 0);
+  return `<div class="sub">plus ${money(Math.round(total))} held on deferred purchases (${held.map(([p, i]) => `${bname(i)} ${money(Math.round(p.lot.built))}`).join(', ')}): not charged on the statement; charged only if not paid in full by the end date. Worked out at the end of each day.</div>`;
+}
 // Deferred purchases still being followed: what is left, the pay-by date, and the interest held so far.
 function deferredList(s) {
   const t = G.terms, rows = s.parts.map((p, i) => [p, i]).filter(([p]) => p.lot && !p.lot.ended);
@@ -464,7 +471,7 @@ function play() {
       <div class="figs">
         ${credit ? `<div><div class="fig-l">Credit on the card</div><div class="fig-n">${money(credit)}</div></div>` : `<div><div class="fig-l">Balance (what you owe)</div><div class="fig-n">${money(s.balance)}</div>${multi() ? `<div class="sub">${s.parts.map((p, i) => `${bname(i)} ${money(p.amount)}`).join(' · ')}</div>` : ''}${waitingSum ? `<div class="sub">${money(waitingSum)} paid after the cut-off counts tomorrow: ${owedAfterWaiting < 0 ? `a credit of ${money(-owedAfterWaiting)}` : `${money(owedAfterWaiting)} owed`} then</div>` : ''}</div>`}
         ${s.chargedOff !== null ? '<div><div class="fig-l">Card</div><div class="fig-n" style="color:var(--red)">Closed</div></div>' : `<div><div class="fig-l">Available to borrow</div><div class="fig-n">${money(avail)}</div></div>
-        <div><div class="fig-l">Interest building up, charged ${short(s.nextClose)}</div><div class="fig-n" style="color:var(--mintInk)">${money(Math.round(s.accrued))}</div>${byBalance(s.parts.map((p) => Math.round(p.accrued)))}${heldNote(s)}</div>`}
+        <div><div class="fig-l">Interest building up, charged ${short(s.nextClose)}</div><div class="fig-n" style="color:var(--mintInk)">${money(Math.round(s.accrued))}</div>${byBalance(s.parts.map((p) => Math.round(p.accrued)))}${deferredHeldNote(s)}${heldNote(s)}</div>`}
       </div>
       <div class="period"><span>This statement period: <b>${short(s.periodFrom)} – ${short(s.nextClose)}</b></span>${last ? `<span>Last statement ${short(last.closedOn)}: <b>${money(last.closing)}</b></span>` : '<span>No statement yet</span>'}</div>
       ${s.chargedOff !== null ? '' : dueLine(s) + workingsLine(s) + graceLine(s) + stageLine(s)}
