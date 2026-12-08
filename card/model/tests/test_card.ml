@@ -630,6 +630,41 @@ let () =
   check "the 60-day penalty charges the held interest and stops holding (comment 55(b)(1)-3.ii.C)"
     ((match np.stage with Penalty _ -> true | _ -> false) && not (lot np 1).holding && (lot np 1).built = 0. && (List.nth np.parts 1).accrued > 5000.);
 
+  section "deferred interest: end dates around the due date";
+  (* due the 20th, statement 25 days before (May 26 due Jun 20, Jun 25 due Jul 20, Jul 26 due Aug 20); 6-month plan at 24 %;
+     a: bought Jan 10, ends Jul 10 (after the Jun 25 statement, before its Jul 20 due date)
+     b: bought Jan 22, ends Jul 22 (after the Jul 20 due date, before the Jul 26 statement) *)
+  let tx = ok (Terms.make ~grace:(Grace_period 1) ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true; d_grace_left_out = true; d_floor_ordinary = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let bought on_ = fst (ok (act tx (ok (open_card tx ~on_ ~balance:0)) (Borrow_deferred 60000))) in
+  let a0 = bought (date 2026 1 10) and b0 = bought (date 2026 1 22) in
+  let lotx (s : state) = Option.get (List.nth s.parts 1).lot in
+  (* pay every minimum on its deadline, until a day; then optionally pay the rest *)
+  let rec upto (s : state) until = if Date.compare s.today until >= 0 then s else
+      let s = List.fold_left (fun s (d : due) -> if Date.compare d.deadline s.today = 0 && d.left > 0 then fst (ok (pay tx ~at:noon s d.left)) else s) s s.dues in
+      upto (days tx s 1) until in
+  let interest_of (s : state) = List.fold_left (fun a (st : statement) -> a + st.interest) 0 s.statements in
+  check "a: ends Jul 10; the excess goes to it first from Apr 26 (the May and June periods, plus up to Jul 10: 53(b)-2)"
+    (Date.compare (lotx a0).ends_on (date 2026 7 10) = 0 && Date.compare (lotx a0).last_two_from (date 2026 4 25) = 0);
+  check "b: ends Jul 22; first from May 27 (the June and July periods: the Jul 20 due date is before its end)"
+    (Date.compare (lotx b0).ends_on (date 2026 7 22) = 0 && Date.compare (lotx b0).last_two_from (date 2026 5 26) = 0);
+  let a_jun26 = upto a0 (date 2026 6 26) and b_jun26 = upto b0 (date 2026 6 26) in
+  let target (s : state) = match s.window with Some w -> w.statement | None -> -1 in
+  let jun25 (s : state) = List.find (fun (st : statement) -> Date.compare st.closed_on (date 2026 6 25) = 0) s.statements in
+  check "a: on the Jun 25 statement it ends before the due date, so it counts in full toward the grace amount"
+    (target a_jun26 = (jun25 a_jun26).closing);
+  check "b: it ends after the due date, so it is left out of the grace amount (only its share counts)"
+    (target b_jun26 < (jun25 b_jun26).closing && target b_jun26 > 0);
+  check "a and b: on the Jun 25 statement both are still in their plan: the minimum is their 1 % only (no floor)"
+    ((jun25 a_jun26).minimum < 1000 && (jun25 b_jun26).minimum < 1000);
+  let pay_off (s : state) on_ at = let s = upto s on_ in fst (ok (pay tx ~at s (List.nth s.parts 1).amount)) in
+  let a_on_time = upto (pay_off a0 (date 2026 7 10) noon) (date 2026 8 1) and a_late = upto (pay_off a0 (date 2026 7 11) noon) (date 2026 8 1) in
+  check "a: paid in full on its end date (Jul 10, before the cut-off): nothing charged" (interest_of a_on_time = 0);
+  check "a: paid in full the day after (Jul 11): all the held interest is charged" (interest_of a_late > 4000);
+  let after_cutoff = Result.get_ok (Clock.make ~hour:18 ~minute:0) in
+  let b_on_time = upto (pay_off b0 (date 2026 7 22) noon) (date 2026 8 1) and b_late = upto (pay_off b0 (date 2026 7 22) after_cutoff) (date 2026 8 1) in
+  check "b: paid in full on Jul 22 before the cut-off: nothing charged" (interest_of b_on_time = 0);
+  check "b: paid on Jul 22 after the cut-off (counts Jul 23, too late): all the held interest is charged" (interest_of b_late > 4000);
+
   section "charge-off";
   let t = terms 100000 24. in
   let never = fst (ok (borrow t (s0 ~t 0) 50000)) in
