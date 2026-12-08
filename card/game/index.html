@@ -893,14 +893,14 @@ function deferredHeldNote(s) {
   const held = s.parts.map((p, i) => [p, i]).filter(([p]) => p.lot && p.lot.holding && !p.lot.ended);
   if (!held.length) return '';
   const total = held.reduce((a, [p]) => a + p.lot.built, 0);
-  return `<div class="sub">plus ${money(Math.round(total))} held on deferred purchases (${held.map(([p, i]) => `${bname(i)} ${money(Math.round(p.lot.built))}`).join(', ')}): not charged on the statement; charged only if not paid in full by the end date. Worked out at the end of each day.</div>`;
+  return `<div class="sub">plus ${money(Math.round(total))} held on deferred purchases (${held.map(([p, i]) => `${bname(i)} ${money(Math.round(p.lot.built))}`).join(', ')}): not charged on the statement; charged only if a deferred balance is not down to $0 by its end date. Worked out at the end of each day.</div>`;
 }
 // Deferred purchases still being followed: what is left, the pay-by date, and the interest held so far.
 function deferredList(s) {
   const t = G.terms, rows = s.parts.map((p, i) => [p, i]).filter(([p]) => p.lot && !p.lot.ended);
   if (!rows.length) return '';
   return `<div class="sub" style="margin:6px 0 0">${rows.map(([p, i]) => { const l = p.lot;
-    return `<b>${bname(i)}</b>: ${money(p.amount)} left · pay in full by <b>${shortY(l.endsOn)}</b> · ${l.holding ? `interest held so far ${money(Math.round(l.built))} (dropped if paid in full by then, charged if not)` : 'interest charged while the penalty rate applies'}${l.holding && s.today > l.lastTwoFrom ? ' · in its last two statement periods: payments above the minimum go to it first' : ''}`; }).join('<br>')}</div>`;
+    return `<b>${bname(i)}</b>: ${money(p.amount)} left · pay in full by <b>${shortY(l.endsOn)}</b> · ${l.holding ? `interest held so far ${money(Math.round(l.built))}: if ${bname(i)} is not down to $0 by ${shortY(l.endsOn)}, all of it is charged; if it is, none` : 'interest charged while the penalty rate applies'}${l.holding && s.today > l.lastTwoFrom ? ' · in its last two statement periods: payments above the minimum go to it first' : ''}`; }).join('<br>')}</div>`;
 }
 // What happened to deferred purchases between two states (end dates; the penalty).
 function lotEvents(a, b) {
