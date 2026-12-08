@@ -196,7 +196,7 @@ An audit for one bank's practice written in as a rule found five; each is now a 
 | Several deferred balances at the same rank | The equal-rates setting (in proportion by default, or the soonest end date first) | Comment 53-4 |
 | More than 60 days late | When the penalty starts (after the 45-day notice), the held interest is charged on the next statement and interest is charged from then. When the penalty ends, interest is held again from that day: what was charged stays; paid in full by the end date, nothing held after that is charged. Under 60 days late, nothing changes | Comment 55(b)(1)-3.ii.A, ii.C |
 | Statements | Each statement shows, for each running deferred balance, the date to pay it in full by | Law: 1026.7(b)(14) |
-| Card fees | Never go into a deferred balance (they go into the card's own balances) | Our choice |
+| Card fees (late, annual, the minimum interest top-up) | The lowest-rate rule applies only to the card's own balances (A, B, C); deferred balances are left out of it, since a running one counts as 0 % and would otherwise take every fee. A always exists, so there is always one to take them | Decided 7 Dec. Citi (Best Buy, Sears agreements): late fee "to the regular purchase balance"; other fees "generally" there too |
 | Bank options left out | Applying payments as the person asks (53(b)(1)(ii)): a bank-only option | Decided 7 Dec |
 
 **Later in level 4:** fixed-payment plans, hardship plans.
