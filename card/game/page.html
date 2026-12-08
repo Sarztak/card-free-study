@@ -216,7 +216,7 @@ function setup() {
       <div class="fld"><label class="lab" for="f-feepct-${k}">Percent</label><span class="money"><input id="f-feepct-${k}" inputmode="decimal" value="${esc(b.feepct ?? '')}">%</span></div>
       <div class="fld"><span class="lab">The fee goes into</span>${dropdown('f-feeinto-' + k, [['same', `This balance (${L}) (default)`], ['a', 'Balance A']], b.feeinto ?? 'same')}</div>
       <div class="subh">Penalty rate</div>
-      <div class="fld"><span class="lab">The 60-day penalty rate applies to ${L}</span>${dropdown('f-pen-' + k, [['yes', 'Yes (default)'], ['no', 'No: keeps its rate']], b.pen ?? 'yes')}</div>
+      <div class="fld"><span class="lab">Rate of ${L} during the penalty</span>${dropdown('f-pen-' + k, [['yes', 'The penalty rate (default)'], ['no', 'Its own rate']], b.pen ?? 'yes')}</div>
       <div class="subh">Promotional rate<span class="sub">optional</span></div>
       <div class="fld"><label class="lab" for="f-orate-${k}">Promotional rate</label><span class="money"><input id="f-orate-${k}" inputmode="decimal" value="${esc(b.orate ?? '')}">%</span><div class="hint">Leave empty for no offer. Otherwise it runs from the opening day for the months next to it, then the rate above applies.</div></div>
       <div class="fld"><span class="lab">Promotional months</span>${dropdown('f-omonths-' + k, Array.from({ length: 19 }, (_, i) => [String(i + 6), `${i + 6} months`]), b.omonths ?? '12')}</div>
@@ -224,7 +224,7 @@ function setup() {
     <section class="card"><h2>Deferred interest</h2><p class="sub" style="margin:0 0 12px">Optional. "No interest if paid in full within N months": each purchase made under it becomes its own balance (D1, D2, ...) with its own end date. Interest builds up from the purchase day and is held: paid to $0 by the end date, it is dropped; otherwise all of it is charged.</p><div class="fields">
       <div class="fld"><span class="lab">Plan</span>${dropdown('f-dmonths', [['none', 'None (default)'], ...Array.from({ length: 19 }, (_, i) => [String(i + 6), `${i + 6} months from each purchase`])], s.dmonths ?? 'none')}<div class="hint">At least 6 months (law).</div></div>
       <div class="fld"><label class="lab" for="f-drate">Rate its interest builds at</label><span class="money"><input id="f-drate" inputmode="decimal" value="${esc(s.drate ?? '')}" placeholder="">%</span><div class="hint">Empty = A's rate (agreements: "the APR for regular purchases").</div></div>
-      <div class="fld"><span class="lab">The 60-day penalty rate applies to it</span>${dropdown('f-dpen', [['yes', 'Yes (default)'], ['no', 'No: keeps its rate']], s.dpen ?? 'yes')}</div>
+      <div class="fld"><span class="lab">Its rate during the penalty</span>${dropdown('f-dpen', [['yes', 'The penalty rate (default)'], ['no', 'Its own rate']], s.dpen ?? 'yes')}</div>
       <div class="fld"><label class="lab" for="f-dpct">Percent of each deferred balance in the minimum</label><span class="money"><input id="f-dpct" inputmode="decimal" value="${esc(s.dpct ?? '1')}">%</span><div class="hint">Only with a plan; above 0% (every plan requires a payment). Store cards set their own (for example 1% or 3.5%).</div></div>
     </div></section>
     <section class="card"><h2>Promotional purchases</h2><p class="sub" style="margin:0 0 12px">Optional. "0% for N months on this purchase": each purchase made under it becomes its own balance (P1, P2, ...) at the promotional rate until its end date, then at the rate after. Nothing is held or charged back.</p><div class="fields">
@@ -232,7 +232,7 @@ function setup() {
       <div class="fld"><label class="lab" for="f-prate">Promotional rate</label><span class="money"><input id="f-prate" inputmode="decimal" value="${esc(s.prate ?? '0')}">%</span></div>
       <div class="fld"><label class="lab" for="f-pafter">Rate after its end date</label><span class="money"><input id="f-pafter" inputmode="decimal" value="${esc(s.pafter ?? '')}">%</span><div class="hint">Empty = A's rate.</div></div>
       <div class="fld"><label class="lab" for="f-ppct">Percent of each promotional balance in the minimum</label><span class="money"><input id="f-ppct" inputmode="decimal" value="${esc(s.ppct ?? '1')}">%</span><div class="hint">Above 0% (every plan requires a payment).</div></div>
-      <div class="fld"><span class="lab">The 60-day penalty rate applies to it</span>${dropdown('f-ppen', [['yes', 'Yes (default)'], ['no', 'No: keeps its rate']], s.ppen ?? 'yes')}</div>
+      <div class="fld"><span class="lab">Its rate during the penalty</span>${dropdown('f-ppen', [['yes', 'The penalty rate (default)'], ['no', 'Its own rate']], s.ppen ?? 'yes')}</div>
     </div></section>
     <section class="card"><h2>Plan balances (deferred and promotional)</h2><p class="sub" style="margin:0 0 12px">How balances still in a plan count for the whole card. No law says; the defaults are one card issuer's wording.</p><div class="fields">
       <div class="fld"><span class="lab">For the grace period on purchases</span>${dropdown('f-dgrace', [['out', 'Left out of the amount to pay in full (default)'], ['in', 'Included: pay them all to keep the grace period']], s.dgrace ?? 'out')}<div class="hint">Until each one's end date; its own share of the minimum must still be paid.</div></div>
