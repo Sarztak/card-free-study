@@ -393,8 +393,8 @@ let () =
 
   section "two balances (level 3)";
   let two ?(grace = No_grace_period) ?(b_grace = true) ?cap ?penalty_rate ra rb =
-    ok (Terms.make ~grace ?penalty_rate ~more_balances:[ { name = "B"; rate = rb; grace = b_grace; cap; fee = None; penalty = true; offer = None } ] ~limit:200000 ~rate:ra ~due_day:(day 20) ()) in
-  check "a negative cap refused" (match Terms.make ~more_balances:[ { name = "B"; rate = 1.; grace = true; cap = Some (-1); fee = None; penalty = true; offer = None } ] ~limit:1 ~rate:1. ~due_day:(day 20) () with
+    ok (Terms.make ~grace ?penalty_rate ~more_balances:[ { min_percent = 1.; name = "B"; rate = rb; grace = b_grace; cap; fee = None; penalty = true; offer = None } ] ~limit:200000 ~rate:ra ~due_day:(day 20) ()) in
+  check "a negative cap refused" (match Terms.make ~more_balances:[ { min_percent = 1.; name = "B"; rate = 1.; grace = true; cap = Some (-1); fee = None; penalty = true; offer = None } ] ~limit:1 ~rate:1. ~due_day:(day 20) () with
     | Error ps -> List.mem Balance_cap_below_zero ps | Ok _ -> false);
   let t2 = two ~cap:50000 18. 28. in
   let o = ok (open_card t2 ~on_:jan1 ~balance:0) in
@@ -442,13 +442,13 @@ let () =
   let o3 = fst (ok (borrow_in t3 (ok (open_card t3 ~on_:jan1 ~balance:0)) 0 50000)) in
   check "B at the lower rate: the late fee goes into B" ((List.nth (days t3 o3 52).parts 1).unpaid_fees = 3000);
   (* penalty: on every balance, unless a balance's own rate is higher *)
-  let t35 = ok (Terms.make ~penalty_rate:(Some 29.99) ~more_balances:[ { name = "B"; rate = 35.; grace = true; cap = None; fee = None; penalty = true; offer = None } ] ~limit:200000 ~rate:18. ~due_day:(day 20) ()) in
+  let t35 = ok (Terms.make ~penalty_rate:(Some 29.99) ~more_balances:[ { min_percent = 1.; name = "B"; rate = 35.; grace = true; cap = None; fee = None; penalty = true; offer = None } ] ~limit:200000 ~rate:18. ~due_day:(day 20) ()) in
   let p35 = days t35 (fst (ok (borrow_in t35 (fst (ok (borrow_in t35 (ok (open_card t35 ~on_:jan1 ~balance:0)) 0 50000))) 1 10000))) (days_between jan1 (date 2026 6 7)) in
   check "a penalty rate below a balance's rate is allowed: in the penalty stage A goes to 29.99%, B keeps its higher 35%"
     ((match p35.stage with Penalty _ -> true | _ -> false) && rate_of t35 p35 0 = 29.99 && rate_of t35 p35 1 = 35.);
   check "a penalty rate below every balance's rate is still refused (it would never apply)"
-    (Terms.make ~penalty_rate:(Some 10.) ~more_balances:[ { name = "B"; rate = 35.; grace = true; cap = None; fee = None; penalty = true; offer = None } ] ~limit:1 ~rate:18. ~due_day:(day 20) () = Error [ Penalty_rate_below_rate ]);
-  let tno = ok (Terms.make ~more_balances:[ { name = "B"; rate = 28.; grace = true; cap = None; fee = None; penalty = false; offer = None } ] ~limit:200000 ~rate:18. ~due_day:(day 20) ()) in
+    (Terms.make ~penalty_rate:(Some 10.) ~more_balances:[ { min_percent = 1.; name = "B"; rate = 35.; grace = true; cap = None; fee = None; penalty = true; offer = None } ] ~limit:1 ~rate:18. ~due_day:(day 20) () = Error [ Penalty_rate_below_rate ]);
+  let tno = ok (Terms.make ~more_balances:[ { min_percent = 1.; name = "B"; rate = 28.; grace = true; cap = None; fee = None; penalty = false; offer = None } ] ~limit:200000 ~rate:18. ~due_day:(day 20) ()) in
   let pno = days tno (fst (ok (borrow_in tno (ok (open_card tno ~on_:jan1 ~balance:0)) 0 50000))) (days_between jan1 (date 2026 6 7)) in
   check "a balance not subject to the penalty keeps its rate in the penalty stage (A 29.99%, B 28%)" (rate_of tno pno 0 = 29.99 && rate_of tno pno 1 = 28.);
   check "default penalty rate: none when any balance is at 29.99% or more" ((two 18. 35.).penalty_rate = None && (two 18. 28.).penalty_rate = Some 29.99);
@@ -476,8 +476,8 @@ let () =
     ((List.nth (List.hd n27.statements).parts 0).part_interest = 0 && float_of_int (List.nth (List.hd n27.statements).parts 1).part_interest = Float.round (50000. *. g r28 26));
 
   section "transaction fees (level 3)";
-  let tf = ok (Terms.make ~grace:No_grace_period ~more_balances:[ { name = "B"; rate = 28.; grace = false; cap = None; fee = Some { flat = 1000; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~limit:60000 ~rate:18. ~due_day:(day 20) ()) in
-  check "a negative fee refused" (match Terms.make ~more_balances:[ { name = "B"; rate = 1.; grace = true; cap = None; fee = Some { flat = -1; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~limit:1 ~rate:1. ~due_day:(day 20) () with
+  let tf = ok (Terms.make ~grace:No_grace_period ~more_balances:[ { min_percent = 1.; name = "B"; rate = 28.; grace = false; cap = None; fee = Some { flat = 1000; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~limit:60000 ~rate:18. ~due_day:(day 20) ()) in
+  check "a negative fee refused" (match Terms.make ~more_balances:[ { min_percent = 1.; name = "B"; rate = 1.; grace = true; cap = None; fee = Some { flat = -1; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~limit:1 ~rate:1. ~due_day:(day 20) () with
     | Error ps -> List.mem Transaction_fee_below_zero ps | Ok _ -> false);
   let f0 = ok (open_card tf ~on_:jan1 ~balance:0) in
   let s5, rows5 = ok (borrow_in tf f0 1 50000) in
@@ -492,7 +492,7 @@ let () =
 
   section "payment settings (level 3)";
   let three ?minimum_to ?judged_on () = ok (Terms.make ~grace:No_grace_period ?minimum_to ?judged_on
-      ~more_balances:[ { name = "B"; rate = 28.; grace = true; cap = None; fee = None; penalty = true; offer = None } ] ~limit:200000 ~rate:18. ~due_day:(day 20) ()) in
+      ~more_balances:[ { min_percent = 1.; name = "B"; rate = 28.; grace = true; cap = None; fee = None; penalty = true; offer = None } ] ~limit:200000 ~rate:18. ~due_day:(day 20) ()) in
   let setup t = let o = ok (open_card t ~on_:jan1 ~balance:0) in
     days t (fst (ok (borrow_in t (fst (ok (borrow_in t o 0 50000))) 1 30000))) 26 in
   let amts (s : state) = List.map (fun (p : part) -> p.amount) s.parts in
@@ -515,9 +515,24 @@ let () =
     (let b_stmt = 30000 + (List.nth before 1 - 30000 - 30000) in
      List.nth sf 1 = List.nth before 1 - b_stmt && List.nth sf 0 = List.nth before 0 - 3500 - (50000 - b_stmt));
   (* a fee into A *)
-  let tfa = ok (Terms.make ~grace:No_grace_period ~more_balances:[ { name = "C"; rate = 18.; grace = false; cap = None; fee = Some { flat = 500; percent_of = 5.; into_first = true }; penalty = true; offer = None } ] ~limit:200000 ~rate:18. ~due_day:(day 20) ()) in
+  let tfa = ok (Terms.make ~grace:No_grace_period ~more_balances:[ { min_percent = 1.; name = "C"; rate = 18.; grace = false; cap = None; fee = Some { flat = 500; percent_of = 5.; into_first = true }; penalty = true; offer = None } ] ~limit:200000 ~rate:18. ~due_day:(day 20) ()) in
   check "a fee set to go into A: $300 into C, its $15 fee into A"
     (amts (fst (ok (borrow_in tfa (ok (open_card tfa ~on_:jan1 ~balance:0)) 1 30000))) = [ 1500; 30000 ]);
+
+  section "minimum percent per balance, equal rates";
+  let mins = { default_minimum with floor = 0; rounding = To_cent } in
+  let tpb pb ?equal_rates ?(oa = None) ?(ob = None) ?(rate = 0.) () = ok (Terms.make ~minimum:mins ~grace:No_grace_period ?equal_rates ?first_offer:oa
+      ~more_balances:[ { min_percent = pb; name = "B"; rate; grace = false; cap = None; fee = None; penalty = true; offer = ob } ] ~limit:200000 ~rate ~due_day:(day 20) ()) in
+  let opened t = let s = ok (open_card t ~on_:jan1 ~balance:0) in let s = fst (ok (borrow t s 50000)) in fst (ok (borrow_in t s 1 50000)) in
+  let first_min t = match (days t (opened t) 26).statements with st :: _ -> st.minimum | [] -> -1 in
+  check "A 1% of $500 + B 5% of $500 = $30.00 (each balance its own percent)" (first_min (tpb 5. ()) = 3000);
+  check "every balance at 1%: the same as 1% of the whole, $10.00" (first_min (tpb 1. ()) = 1000);
+  let off m = Some { offer_rate = 0.; months = m } in
+  let after_pay equal_rates = let t = tpb 1. ~equal_rates ~oa:(off 6) ~ob:(off 12) ~rate:18. () in
+    let s = days t (opened t) 31 in List.map (fun (p : part) -> p.amount) (fst (ok (pay t ~at:noon s 10000))).parts in
+  let ap = after_pay Share_in_proportion and asf = after_pay Soonest_end_first in
+  check "A and B both at 0%: $100 shared in proportion ($50 each)" (List.nth ap 0 = List.nth ap 1 && List.nth ap 0 < 50000);
+  check "soonest end date first: all $100 to A (its offer ends first)" (List.nth asf 1 - List.nth asf 0 = 10000 && List.nth asf 1 = List.nth ap 1 + 5000);
 
   section "promotional rate (level 4)";
   check "an offer shorter than 6 months refused (12 CFR 1026.55(b)(1))"

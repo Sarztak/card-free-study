@@ -63,7 +63,7 @@ let two_script = [ [ Borrow 40000; Borrow_in (1, 20000) ] ] @ empty 9 @ [ [ Borr
                  @ empty 10 @ [ [ Pay (15000, noon); Borrow 10000 ] ] @ empty 30 @ [ [ Pay (60000, noon) ] ] @ empty 40 @ [ [ Pay (100000, noon) ] ] @ empty 30
 let () =
   List.iter (fun (label, grace) ->
-    run ~balance:0 label (ok (Terms.make ~grace ~annual_fee:5000 ~more_balances:[ { name = "B"; rate = 28.; grace = false; cap = Some 50000; fee = Some { flat = 1000; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~limit:100000 ~rate:18. ~due_day:(day 20) ())) two_script)
+    run ~balance:0 label (ok (Terms.make ~grace ~annual_fee:5000 ~more_balances:[ { min_percent = 1.; name = "B"; rate = 28.; grace = false; cap = Some 50000; fee = Some { flat = 1000; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~limit:100000 ~rate:18. ~due_day:(day 20) ())) two_script)
     [ ("two balances, grace period", Grace_period 1); ("two balances, no grace period", No_grace_period) ]
 
 (* Settings: the minimum in proportion, payments judged on the statement first, A at 0% for 6 months, B not subject to the
@@ -71,9 +71,21 @@ let () =
 let () =
   List.iter (fun (label, minimum_to, judged_on) ->
     run ~balance:0 label (ok (Terms.make ~minimum_to ~judged_on ~first_offer:{ offer_rate = 0.; months = 6 } ~annual_fee:5000
-      ~more_balances:[ { name = "B"; rate = 28.; grace = false; cap = Some 50000; fee = Some { flat = 1000; percent_of = 5.; into_first = true }; penalty = false; offer = None } ]
+      ~more_balances:[ { min_percent = 1.; name = "B"; rate = 28.; grace = false; cap = Some 50000; fee = Some { flat = 1000; percent_of = 5.; into_first = true }; penalty = false; offer = None } ]
       ~limit:100000 ~rate:18. ~due_day:(day 20) ())) two_script)
     [ ("settings: minimum in proportion, statement first, offer", In_proportion, Statement_first); ("settings: minimum to the highest rate", Highest_rate_first, Payment_day) ]
+
+(* Each balance its own minimum percent (A 1 %, B 3.5 %, C 2 %); A and B both at 0 % (offers of 6 and 12 months), C at 18 %
+   with no offer; equal rates shared in proportion, or the soonest end date first. *)
+let three_script = [ [ Borrow 30000; Borrow_in (1, 30000); Borrow_in (2, 30000) ] ] @ empty 30 @ [ [ Pay (5000, noon) ] ] @ empty 30
+                   @ [ [ Pay (20000, noon) ] ] @ empty 30 @ [ [ Pay (40000, noon) ] ] @ empty 120 @ [ [ Pay (3000, noon) ] ] @ empty 90
+let () =
+  List.iter (fun (label, equal_rates) ->
+    run ~balance:0 label (ok (Terms.make ~equal_rates ~first_offer:{ offer_rate = 0.; months = 6 }
+      ~more_balances:[ { min_percent = 3.5; name = "B"; rate = 18.; grace = true; cap = None; fee = None; penalty = true; offer = Some { offer_rate = 0.; months = 12 } };
+                       { min_percent = 2.; name = "C"; rate = 18.; grace = true; cap = None; fee = None; penalty = true; offer = None } ]
+      ~limit:200000 ~rate:18. ~due_day:(day 20) ())) three_script)
+    [ ("percents per balance, equal rates in proportion", Share_in_proportion); ("percents per balance, soonest end date first", Soonest_end_first) ]
 
 (* Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays). *)
 let () =

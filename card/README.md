@@ -29,6 +29,7 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 
 ## Level 3, step 1 in words
 - **Two balances**, each with its own rate, grace yes/no and optional cap, sharing one limit, statement, due date and minimum. Interest per balance, charged as its own row; the statement shows each.
+- **The minimum:** each balance's own percent of it (default 1 %), added up, plus interest and fees; floor and rounding on the total.
 - **A payment:** what meets the minimum still due goes per a setting (lowest rate first by default, or in proportion, or highest first), the rest to the highest rate (law), equal rates in proportion; judged on the payment day (default) or on the statement's balances first. More than is owed is a credit on the card. Card fees go into the lowest-rate balance. The penalty rate applies per balance (default all), each paying the higher of its own rate and the penalty.
 
 ## Level 2 in words

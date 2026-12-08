@@ -127,11 +127,14 @@ let round_cents (r : rounding) (x : float) = match r with
   | Up_to_dollar -> 100 * int_of_float (Float.ceil (x /. 100. -. 1e-9))
   | Down_to_dollar -> 100 * int_of_float (Float.floor (x /. 100. +. 1e-9))
   | To_cent -> int_of_float (Float.round x)
-let new_minimum ?(late_fees = 0) ?(annual_fees = 0) (t : terms) ~closing ~interest =
+(* bases: each balance's percent and its base (default: one, A's percent on the whole). The sum of percent x base, plus
+   what is added, is rounded once; the floor and the amount over the limit apply to the total. *)
+let new_minimum ?(late_fees = 0) ?(annual_fees = 0) ?bases (t : terms) ~closing ~interest =
   let m = t.Terms.minimum in
-  let base = max 0 (match m.base with Whole_balance -> closing | Without_new_charges -> closing - interest - late_fees - annual_fees) in
+  let bases = match bases with Some b -> b | None ->
+    [ (m.percent, max 0 (match m.base with Whole_balance -> closing | Without_new_charges -> closing - interest - late_fees - annual_fees)) ] in
   let added = (if m.add_interest then interest else 0) + (if m.add_late_fees then late_fees else 0) + (if m.add_annual_fee then annual_fees else 0) in
-  let pct = round_cents m.rounding (m.percent /. 100. *. float_of_int base +. float_of_int added) in
+  let pct = round_cents m.rounding (List.fold_left (fun a (p, b) -> a +. p /. 100. *. float_of_int b) 0. bases +. float_of_int added) in
   max m.floor pct + (if m.add_over_limit then max 0 (closing - t.Terms.limit) else 0)
 
 type refusal = Amount_not_above_zero | Over_available of money | Over_credit_cap of money | Charged_off | No_such_balance
@@ -181,11 +184,21 @@ let split (amounts : int array) (order : int list list) x =
         0
       end) x order in
   (give, x)
+(* A balance's end date, if it has one running: its offer's end. *)
+let end_of (t : terms) (s : state) i = match (rule t i).offer with
+  | Some o -> let e = add_months s.State.opened_on o.months in if Date.compare s.State.today e < 0 then Some e else None
+  | None -> None
+(* Equal rates: one group shared in proportion, or (setting) split by end date, soonest first, no end date last. *)
+let by_end (t : terms) (s : state) group = match t.Terms.equal_rates with
+  | Share_in_proportion -> [ group ]
+  | Soonest_end_first ->
+    let ends = List.sort_uniq compare (List.filter_map (end_of t s) group) in
+    List.filter (( <> ) []) (List.map (fun e -> List.filter (fun j -> end_of t s j = Some e) group) ends @ [ List.filter (fun j -> end_of t s j = None) group ])
 let rate_groups (t : terms) (s : state) ~lowest_first =
   let idx = List.init (List.length t.Terms.balances) Fun.id in
   let rates = List.sort_uniq compare (List.map (rate_of t s) idx) in
   let rates = if lowest_first then rates else List.rev rates in
-  List.map (fun r -> List.filter (fun j -> rate_of t s j = r) idx) rates
+  List.concat_map (fun r -> by_end t s (List.filter (fun j -> rate_of t s j = r) idx)) rates
 let allocate (t : terms) (s : state) a =
   let amounts = Array.of_list (List.map (fun p -> p.amount) s.State.parts) in
   let due = List.fold_left (fun x (d : due) -> x + d.left) 0 s.State.dues in
@@ -248,7 +261,7 @@ let charge_fee (t : terms) (s : state) what amount =
   let added, credit = use_credit (max 0 (- s.State.balance)) amount in
   let parts = List.mapi (fun j p -> if j <> i then p else
       let amount' = p.amount + added in
-      { p with amount = amount'; unpaid_fees = min (p.unpaid_fees + amount) (amount' - p.unpaid_interest) }) s.State.parts in
+      { p with amount = amount'; unpaid_fees = min (p.unpaid_fees + amount) (amount' - p.unpaid_interest); card_fees = p.card_fees + amount }) s.State.parts in
   let s' = put t s ~credit parts in
   let s' = must "state" (match what with
     | Late_fee -> state t s' ~period_late_fees:(s.State.period_late_fees + amount) ()
@@ -423,7 +436,11 @@ let end_of_day (t : terms) (s : state) =
       let past_due = past_due_on s (Date.next s.today) in
       let already = List.fold_left (fun a (x : due) -> a + x.Due.left) 0 s.dues in
       let fresh = if balance <= 0 then 0
-        else min (new_minimum t ~closing:balance ~interest ~late_fees:s.period_late_fees ~annual_fees:s.period_annual_fees) (max 0 (balance - already)) in
+        else
+          let bases = List.mapi (fun j ((p : part), c) -> ((rule t j).min_percent,
+                          max 0 (match t.Terms.minimum.base with Whole_balance -> p.amount | Without_new_charges -> p.amount - c - p.card_fees)))
+                        (List.combine parts charges) in
+          min (new_minimum t ~bases ~closing:balance ~interest ~late_fees:s.period_late_fees ~annual_fees:s.period_annual_fees) (max 0 (balance - already)) in
       let minimum = past_due + fresh in
       let dues = if fresh > 0 then s.dues @ [ must "due" (Due.make ~statement_closed:s.today ~due_on ~deadline:(deadline_for due_on) ~left:fresh ~statement_minimum:minimum) ] else s.dues in
       let st = must "statement" (Statement.make ~from_:s.period_from ~closed_on:s.today ~opening:s.period_opening
@@ -431,7 +448,7 @@ let end_of_day (t : terms) (s : state) =
         ~annual_fees:s.period_annual_fees ~transaction_fees:s.period_transaction_fees ~closing:balance ~due:due_on ~past_due ~minimum
         ~parts:(List.map2 (fun (p : part) c -> { part_purchases = p.purchases; part_interest = c; part_closing = p.amount }) parts charges)) in
       let window = open_window t s ~closing:balance ~deadline:(deadline_for due_on) in
-      let parts = List.map (fun (p : part) -> { (clear_window p) with accrued = 0.; purchases = 0; on_stmt = p.amount;
+      let parts = List.map (fun (p : part) -> { (clear_window p) with accrued = 0.; purchases = 0; on_stmt = p.amount; card_fees = 0;
                                                 stmt = (if window = None then 0 else p.amount) }) parts in
       let s' = put t s ~credit:!credit parts in
       let s' = must "state" (state t s' ~period_from:(Date.next s.today) ~period_opening:balance ~period_purchases:0 ~period_payments:0

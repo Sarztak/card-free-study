@@ -48,9 +48,9 @@
   const makeClock = (hour, minute) => { const m = hour * 60 + minute;
     return Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? { minutes: m } : { problems: ['time_outside_the_day'] }; };
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [], minimumTo = 'lowest', judgedOn = 'payment', firstOffer = null }) {
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [], minimumTo = 'lowest', judgedOn = 'payment', equalRates = 'proportion', firstOffer = null }) {
     // Balances (card.ml, level 3): the first from rate (grace, no cap), then moreBalances [{ name, rate, grace, cap }].
-    const balances = [{ name: 'A', rate, grace: true, cap: null, fee: null, penalty: true, offer: firstOffer }, ...moreBalances.map((b) => ({ fee: null, penalty: true, offer: null, ...b }))]
+    const balances = [{ name: 'A', rate, grace: true, cap: null, fee: null, penalty: true, offer: firstOffer, minPercent: minimum.percent }, ...moreBalances.map((b) => ({ fee: null, penalty: true, offer: null, minPercent: 1, ...b }))]
       .map((b) => ({ ...b, fee: b.fee ? { intoFirst: false, ...b.fee } : null }));
     const lowest = Math.min(...balances.map((b) => b.rate));
     const highest = Math.max(...balances.map((b) => b.rate));
@@ -73,7 +73,7 @@
     if (!(minimumInterest >= 0)) problems.push({ kind: 'minimum_interest_below_zero' });
     if (creditCap !== null && !(creditCap >= 0)) problems.push({ kind: 'credit_cap_below_zero' });
     if (!(minimum.floor >= 0)) problems.push({ kind: 'minimum_floor_below_zero' });
-    if (!(minimum.percent >= 0 && minimum.percent <= 100)) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
+    if (!balances.every((b) => b.minPercent >= 0 && b.minPercent <= 100)) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
     if (clockProblems(cutoff).length) problems.push({ kind: 'time_outside_the_day' });
     else if (cutoff < FIVE_PM) problems.push({ kind: 'cutoff_before_5pm' });
     if (!(lateFeeFirst >= 0 && lateFeeRepeat >= 0 && annualFee >= 0)) problems.push({ kind: 'fee_below_zero' });
@@ -92,7 +92,7 @@
         if (nextBusinessDay(due) > c2) problems.push({ kind: 'grace_deadline_after_next_statement', due });
       }
     }
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn, grace, balances, minimumTo, judgedOn } };
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn, grace, balances, equalRates, minimumTo, judgedOn } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -153,7 +153,7 @@
   }
 
   // ---------- balances (rules.ml, level 3) ----------
-  const EMPTY_PART = { amount: 0, unpaidFees: 0, unpaidInterest: 0, accrued: 0, purchases: 0, onStmt: 0, stmt: 0, paid: 0, perDollar: 0, heldNew: 0 };
+  const EMPTY_PART = { amount: 0, unpaidFees: 0, unpaidInterest: 0, accrued: 0, purchases: 0, onStmt: 0, stmt: 0, paid: 0, perDollar: 0, heldNew: 0, cardFees: 0 };
   function put(t, s, parts, credit = Math.max(0, -s.balance)) {
     const owed = parts.reduce((a, p) => a + p.amount, 0);
     return state(t, { ...s, parts, balance: owed > 0 ? owed : -credit, unpaidFees: parts.reduce((a, p) => a + p.unpaidFees, 0),
@@ -193,10 +193,12 @@
   }
   const pastDueOn = (s, d) => s.dues.reduce((a, x) => a + (x.deadline < d ? x.left : 0), 0);
   const roundCents = (r, x) => r === 'up' ? 100 * Math.ceil(x / 100 - 1e-9) : r === 'down' ? 100 * Math.floor(x / 100 + 1e-9) : Math.round(x);
-  function newMinimum(t, closing, interest, lateFees = 0, annualFees = 0) {
-    const m = t.minimum, base = Math.max(0, m.base === 'whole' ? closing : closing - interest - lateFees - annualFees);
+  // bases: [[percent, base]] per balance (default: A's percent on the whole); summed, rounded once (rules.ml new_minimum).
+  function newMinimum(t, closing, interest, lateFees = 0, annualFees = 0, bases = null) {
+    const m = t.minimum;
+    if (!bases) bases = [[m.percent, Math.max(0, m.base === 'whole' ? closing : closing - interest - lateFees - annualFees)]];
     const added = (m.addInterest ? interest : 0) + (m.addLateFees ? lateFees : 0) + (m.addAnnualFee ? annualFees : 0);
-    const pct = roundCents(m.rounding, m.percent / 100 * base + added);
+    const pct = roundCents(m.rounding, bases.reduce((a, [p, b]) => a + p / 100 * b, 0) + added);
     return Math.max(m.floor, pct) + (m.addOverLimit ? Math.max(0, closing - t.limit) : 0);
   }
 
@@ -238,7 +240,14 @@
     const idx = t.balances.map((_, i) => i);
     let rates = [...new Set(idx.map((i) => rateOf(t, s, i)))].sort((a, b) => a - b);
     if (!lowestFirst) rates = rates.reverse();
-    return rates.map((r) => idx.filter((j) => rateOf(t, s, j) === r));
+    return rates.flatMap((r) => byEnd(t, s, idx.filter((j) => rateOf(t, s, j) === r)));
+  }
+  // A balance's running end date (its offer's end), and equal rates split by it when set (rules.ml by_end).
+  const endOf = (t, s, i) => { const o = t.balances[i].offer; if (!o) return null; const e = addMonths(s.openedOn, o.months); return s.today < e ? e : null; };
+  function byEnd(t, s, group) {
+    if (t.equalRates !== 'soonest') return [group];
+    const ends = [...new Set(group.map((j) => endOf(t, s, j)).filter((e) => e !== null))].sort((a, b) => a - b);
+    return [...ends.map((e) => group.filter((j) => endOf(t, s, j) === e)), group.filter((j) => endOf(t, s, j) === null)].filter((g) => g.length);
   }
   function allocate(t, s, a) {
     const amounts = s.parts.map((p) => p.amount), dueTotal = s.dues.reduce((x, d) => x + d.left, 0), toMin = Math.min(a, dueTotal);
@@ -280,7 +289,7 @@
   // ---------- fees ----------
   function chargeFee(t, s, what, amount) {
     const i = feePart(t, s), [added, credit] = useCredit(Math.max(0, -s.balance), amount);
-    let n = put(t, s, s.parts.map((p, j) => { if (j !== i) return p; const am = p.amount + added; return { ...p, amount: am, unpaidFees: Math.min(p.unpaidFees + amount, am - p.unpaidInterest) }; }), credit);
+    let n = put(t, s, s.parts.map((p, j) => { if (j !== i) return p; const am = p.amount + added; return { ...p, amount: am, unpaidFees: Math.min(p.unpaidFees + amount, am - p.unpaidInterest), cardFees: p.cardFees + amount }; }), credit);
     n = state(t, what === 'late fee' ? { ...n, periodLateFees: s.periodLateFees + amount } : { ...n, periodAnnualFees: s.periodAnnualFees + amount });
     return { state: n, row: row({ on: s.today, what, amount, balanceAfter: n.balance, part: i }) };
   }
@@ -371,7 +380,8 @@
         const amount = p.amount + added; return { ...p, amount, unpaidInterest: Math.min(p.unpaidInterest + c, amount - p.unpaidFees) }; });
       const interest = charges.reduce((a, c) => a + c, 0), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
       const pastDue = pastDueOn(s, s.today + 1), already = s.dues.reduce((a, x) => a + x.left, 0);
-      const fresh = balance <= 0 ? 0 : Math.min(newMinimum(t, balance, interest, s.periodLateFees, s.periodAnnualFees), Math.max(0, balance - already));
+      const fresh = balance <= 0 ? 0 : Math.min(newMinimum(t, balance, interest, s.periodLateFees, s.periodAnnualFees,
+        charged.map((p, j) => [t.balances[j].minPercent, Math.max(0, t.minimum.base === 'whole' ? p.amount : p.amount - charges[j] - p.cardFees)])), Math.max(0, balance - already));
       const minimum = pastDue + fresh;
       const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh, statementMinimum: minimum })] : s.dues;
       statement = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases, payments: s.periodPayments,
@@ -379,7 +389,7 @@
         parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount })) };
       must('statement', statementProblems(statement), statement);
       const window = openWindow(t, s, balance, deadlineFor(dueOn));
-      s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, stmt: window ? p.amount : 0 })), credit);
+      s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, cardFees: 0, stmt: window ? p.amount : 0 })), credit);
       s = state(t, { ...s,
         periodFrom: s.today + 1, periodOpening: balance, periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, periodTransactionFees: 0,
         nextClose: nextCloseAfter(t, s.today), statements: [statement, ...s.statements], interestSoFar: s.interestSoFar + interest, dues, cycles: s.cycles + 1,

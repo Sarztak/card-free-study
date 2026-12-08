@@ -46,6 +46,12 @@ for (const [label, grace] of [['two balances, grace period', 1], ['two balances,
 for (const [label, minimumTo, judgedOn] of [['settings: minimum in proportion, statement first, offer', 'proportion', 'statement'], ['settings: minimum to the highest rate', 'highest', 'payment']])
   run(label, E.makeTerms({ limit: 100000, rate: 18, dueDay: 20, minimumTo, judgedOn, firstOffer: { rate: 0, months: 6 }, annualFee: 5000,
     moreBalances: [{ name: 'B', rate: 28, grace: false, cap: 50000, fee: { flat: 1000, percentOf: 5, intoFirst: true }, penalty: false }] }).terms, twoScript, 0);
+// Percents per balance and equal rates (same as scenario.ml)
+const threeScript = [[['borrow', 30000], ['borrowIn', 30000, 1], ['borrowIn', 30000, 2]], ...empty(30), [['pay', 5000, E.NOON]], ...empty(30),
+  [['pay', 20000, E.NOON]], ...empty(30), [['pay', 40000, E.NOON]], ...empty(120), [['pay', 3000, E.NOON]], ...empty(90)];
+for (const [label, equalRates] of [['percents per balance, equal rates in proportion', 'proportion'], ['percents per balance, soonest end date first', 'soonest']])
+  run(label, E.makeTerms({ limit: 200000, rate: 18, dueDay: 20, equalRates, firstOffer: { rate: 0, months: 6 },
+    moreBalances: [{ name: 'B', rate: 18, grace: true, cap: null, minPercent: 3.5, offer: { rate: 0, months: 12 } }, { name: 'C', rate: 18, grace: true, cap: null, minPercent: 2 }] }).terms, threeScript, 0);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).
 for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {
   const due = E.dayNum(y, m, d), dl = E.deadlineFor(due);

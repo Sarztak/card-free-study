@@ -163,9 +163,9 @@ tr.waiting td{color:var(--sub);font-style:italic}
   const makeClock = (hour, minute) => { const m = hour * 60 + minute;
     return Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? { minutes: m } : { problems: ['time_outside_the_day'] }; };
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [], minimumTo = 'lowest', judgedOn = 'payment', firstOffer = null }) {
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [], minimumTo = 'lowest', judgedOn = 'payment', equalRates = 'proportion', firstOffer = null }) {
     // Balances (card.ml, level 3): the first from rate (grace, no cap), then moreBalances [{ name, rate, grace, cap }].
-    const balances = [{ name: 'A', rate, grace: true, cap: null, fee: null, penalty: true, offer: firstOffer }, ...moreBalances.map((b) => ({ fee: null, penalty: true, offer: null, ...b }))]
+    const balances = [{ name: 'A', rate, grace: true, cap: null, fee: null, penalty: true, offer: firstOffer, minPercent: minimum.percent }, ...moreBalances.map((b) => ({ fee: null, penalty: true, offer: null, minPercent: 1, ...b }))]
       .map((b) => ({ ...b, fee: b.fee ? { intoFirst: false, ...b.fee } : null }));
     const lowest = Math.min(...balances.map((b) => b.rate));
     const highest = Math.max(...balances.map((b) => b.rate));
@@ -188,7 +188,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
     if (!(minimumInterest >= 0)) problems.push({ kind: 'minimum_interest_below_zero' });
     if (creditCap !== null && !(creditCap >= 0)) problems.push({ kind: 'credit_cap_below_zero' });
     if (!(minimum.floor >= 0)) problems.push({ kind: 'minimum_floor_below_zero' });
-    if (!(minimum.percent >= 0 && minimum.percent <= 100)) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
+    if (!balances.every((b) => b.minPercent >= 0 && b.minPercent <= 100)) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
     if (clockProblems(cutoff).length) problems.push({ kind: 'time_outside_the_day' });
     else if (cutoff < FIVE_PM) problems.push({ kind: 'cutoff_before_5pm' });
     if (!(lateFeeFirst >= 0 && lateFeeRepeat >= 0 && annualFee >= 0)) problems.push({ kind: 'fee_below_zero' });
@@ -207,7 +207,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
         if (nextBusinessDay(due) > c2) problems.push({ kind: 'grace_deadline_after_next_statement', due });
       }
     }
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn, grace, balances, minimumTo, judgedOn } };
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn, grace, balances, equalRates, minimumTo, judgedOn } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -268,7 +268,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
   }
 
   // ---------- balances (rules.ml, level 3) ----------
-  const EMPTY_PART = { amount: 0, unpaidFees: 0, unpaidInterest: 0, accrued: 0, purchases: 0, onStmt: 0, stmt: 0, paid: 0, perDollar: 0, heldNew: 0 };
+  const EMPTY_PART = { amount: 0, unpaidFees: 0, unpaidInterest: 0, accrued: 0, purchases: 0, onStmt: 0, stmt: 0, paid: 0, perDollar: 0, heldNew: 0, cardFees: 0 };
   function put(t, s, parts, credit = Math.max(0, -s.balance)) {
     const owed = parts.reduce((a, p) => a + p.amount, 0);
     return state(t, { ...s, parts, balance: owed > 0 ? owed : -credit, unpaidFees: parts.reduce((a, p) => a + p.unpaidFees, 0),
@@ -308,10 +308,12 @@ tr.waiting td{color:var(--sub);font-style:italic}
   }
   const pastDueOn = (s, d) => s.dues.reduce((a, x) => a + (x.deadline < d ? x.left : 0), 0);
   const roundCents = (r, x) => r === 'up' ? 100 * Math.ceil(x / 100 - 1e-9) : r === 'down' ? 100 * Math.floor(x / 100 + 1e-9) : Math.round(x);
-  function newMinimum(t, closing, interest, lateFees = 0, annualFees = 0) {
-    const m = t.minimum, base = Math.max(0, m.base === 'whole' ? closing : closing - interest - lateFees - annualFees);
+  // bases: [[percent, base]] per balance (default: A's percent on the whole); summed, rounded once (rules.ml new_minimum).
+  function newMinimum(t, closing, interest, lateFees = 0, annualFees = 0, bases = null) {
+    const m = t.minimum;
+    if (!bases) bases = [[m.percent, Math.max(0, m.base === 'whole' ? closing : closing - interest - lateFees - annualFees)]];
     const added = (m.addInterest ? interest : 0) + (m.addLateFees ? lateFees : 0) + (m.addAnnualFee ? annualFees : 0);
-    const pct = roundCents(m.rounding, m.percent / 100 * base + added);
+    const pct = roundCents(m.rounding, bases.reduce((a, [p, b]) => a + p / 100 * b, 0) + added);
     return Math.max(m.floor, pct) + (m.addOverLimit ? Math.max(0, closing - t.limit) : 0);
   }
 
@@ -353,7 +355,14 @@ tr.waiting td{color:var(--sub);font-style:italic}
     const idx = t.balances.map((_, i) => i);
     let rates = [...new Set(idx.map((i) => rateOf(t, s, i)))].sort((a, b) => a - b);
     if (!lowestFirst) rates = rates.reverse();
-    return rates.map((r) => idx.filter((j) => rateOf(t, s, j) === r));
+    return rates.flatMap((r) => byEnd(t, s, idx.filter((j) => rateOf(t, s, j) === r)));
+  }
+  // A balance's running end date (its offer's end), and equal rates split by it when set (rules.ml by_end).
+  const endOf = (t, s, i) => { const o = t.balances[i].offer; if (!o) return null; const e = addMonths(s.openedOn, o.months); return s.today < e ? e : null; };
+  function byEnd(t, s, group) {
+    if (t.equalRates !== 'soonest') return [group];
+    const ends = [...new Set(group.map((j) => endOf(t, s, j)).filter((e) => e !== null))].sort((a, b) => a - b);
+    return [...ends.map((e) => group.filter((j) => endOf(t, s, j) === e)), group.filter((j) => endOf(t, s, j) === null)].filter((g) => g.length);
   }
   function allocate(t, s, a) {
     const amounts = s.parts.map((p) => p.amount), dueTotal = s.dues.reduce((x, d) => x + d.left, 0), toMin = Math.min(a, dueTotal);
@@ -395,7 +404,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
   // ---------- fees ----------
   function chargeFee(t, s, what, amount) {
     const i = feePart(t, s), [added, credit] = useCredit(Math.max(0, -s.balance), amount);
-    let n = put(t, s, s.parts.map((p, j) => { if (j !== i) return p; const am = p.amount + added; return { ...p, amount: am, unpaidFees: Math.min(p.unpaidFees + amount, am - p.unpaidInterest) }; }), credit);
+    let n = put(t, s, s.parts.map((p, j) => { if (j !== i) return p; const am = p.amount + added; return { ...p, amount: am, unpaidFees: Math.min(p.unpaidFees + amount, am - p.unpaidInterest), cardFees: p.cardFees + amount }; }), credit);
     n = state(t, what === 'late fee' ? { ...n, periodLateFees: s.periodLateFees + amount } : { ...n, periodAnnualFees: s.periodAnnualFees + amount });
     return { state: n, row: row({ on: s.today, what, amount, balanceAfter: n.balance, part: i }) };
   }
@@ -486,7 +495,8 @@ tr.waiting td{color:var(--sub);font-style:italic}
         const amount = p.amount + added; return { ...p, amount, unpaidInterest: Math.min(p.unpaidInterest + c, amount - p.unpaidFees) }; });
       const interest = charges.reduce((a, c) => a + c, 0), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
       const pastDue = pastDueOn(s, s.today + 1), already = s.dues.reduce((a, x) => a + x.left, 0);
-      const fresh = balance <= 0 ? 0 : Math.min(newMinimum(t, balance, interest, s.periodLateFees, s.periodAnnualFees), Math.max(0, balance - already));
+      const fresh = balance <= 0 ? 0 : Math.min(newMinimum(t, balance, interest, s.periodLateFees, s.periodAnnualFees,
+        charged.map((p, j) => [t.balances[j].minPercent, Math.max(0, t.minimum.base === 'whole' ? p.amount : p.amount - charges[j] - p.cardFees)])), Math.max(0, balance - already));
       const minimum = pastDue + fresh;
       const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh, statementMinimum: minimum })] : s.dues;
       statement = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases, payments: s.periodPayments,
@@ -494,7 +504,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
         parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount })) };
       must('statement', statementProblems(statement), statement);
       const window = openWindow(t, s, balance, deadlineFor(dueOn));
-      s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, stmt: window ? p.amount : 0 })), credit);
+      s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, cardFees: 0, stmt: window ? p.amount : 0 })), credit);
       s = state(t, { ...s,
         periodFrom: s.today + 1, periodOpening: balance, periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, periodTransactionFees: 0,
         nextClose: nextCloseAfter(t, s.today), statements: [statement, ...s.statements], interestSoFar: s.interestSoFar + interest, dues, cycles: s.cycles + 1,
@@ -563,8 +573,8 @@ function readTerms(raw) {
     penaltyRate: String(raw.pen ?? '').trim() === '' ? null : parseFloat(raw.pen), reviewReturn: (raw.rret ?? 'next') === 'next' ? 'next' : Number(raw.rret), grace: Number(raw.grace ?? '1'),
     moreBalances: (raw.extra || []).map((b, k) => ({ name: LETTERS[k + 1], rate: parseFloat(b.rate), grace: b.grace !== 'no', cap: String(b.cap ?? '').trim() === '' ? null : cents(b.cap),
       fee: String(b.feeflat ?? '').trim() === '' && String(b.feepct ?? '').trim() === '' ? null : { flat: cents(b.feeflat || '0'), percentOf: parseFloat(b.feepct || '0'), intoFirst: b.feeinto === 'a' },
-      penalty: b.pen !== 'no', offer: String(b.orate ?? '').trim() === '' ? null : { rate: parseFloat(b.orate), months: Number(b.omonths || 12) } })),
-    minimumTo: raw.minto || 'lowest', judgedOn: raw.judged || 'payment',
+      penalty: b.pen !== 'no', minPercent: parseFloat(b.mpct ?? '1'), offer: String(b.orate ?? '').trim() === '' ? null : { rate: parseFloat(b.orate), months: Number(b.omonths || 12) } })),
+    minimumTo: raw.minto || 'lowest', judgedOn: raw.judged || 'payment', equalRates: raw.eqr || 'proportion',
     firstOffer: String(raw.orate ?? '').trim() === '' ? null : { rate: parseFloat(raw.orate), months: Number(raw.omonths || 12) } });
 }
 function problemText(p) {
@@ -573,7 +583,7 @@ function problemText(p) {
   if (p.kind === 'gap_under_21') return 'The statement must close at least 21 days before the due date (Regulation Z).';
   if (p.kind === 'minimum_interest_below_zero') return 'The minimum interest charge can be $0 or more.';
   if (p.kind === 'minimum_floor_below_zero') return 'The minimum payment floor can be $0 or more.';
-  if (p.kind === 'minimum_percent_outside_0_to_100') return 'The minimum payment percent must be between 0% and 100%.';
+  if (p.kind === 'minimum_percent_outside_0_to_100') return 'Each balance\'s percent in the minimum must be between 0% and 100%.';
   if (p.kind === 'fee_below_zero') return 'Fees can be $0 or more.';
   if (p.kind === 'late_fee_above_safe_harbor') return 'Late fees can be at most $30, or $41 for a repeat (the legal safe harbor).';
   if (p.kind === 'annual_fee_above_quarter_of_limit') return 'The annual fee can be at most 25% of the credit limit (Regulation Z).';
@@ -592,8 +602,8 @@ const setupState = { custom: {}, saved: {} };
 const LETTERS = ['A', 'B', 'C'], MAX_EXTRA = 2;
 const KINDS = [['custom', 'Custom'], ['cash', 'Cash advance'], ['transfer', 'Balance transfer']];
 const KIND_NOTE = { cash: 'Cash advance fills in 28.49%, no grace period, $10 or 5% per advance.', transfer: 'Balance transfer fills in balance A\'s rate, no grace period, $5 or 5% fee. The transfer is made once, on the opening day; nothing else goes into this balance.' };
-const EMPTY_EXTRA = { kind: 'custom', rate: '', grace: 'yes', feeflat: '', feepct: '', cap: '', feeinto: 'same', pen: 'yes', orate: '', omonths: '12' };
-const presetFor = (kind, aRate) => kind === 'cash' ? { rate: '28.49', grace: 'no', feeflat: '10', feepct: '5', cap: '', feeinto: 'same', pen: 'yes', orate: '', omonths: '12' } : { rate: aRate, grace: 'no', feeflat: '5', feepct: '5', cap: '', feeinto: 'same', pen: 'yes', orate: '', omonths: '12' };
+const EMPTY_EXTRA = { kind: 'custom', rate: '', grace: 'yes', feeflat: '', feepct: '', cap: '', feeinto: 'same', pen: 'yes', orate: '', omonths: '12', mpct: '1' };
+const presetFor = (kind, aRate) => kind === 'cash' ? { rate: '28.49', grace: 'no', feeflat: '10', feepct: '5', cap: '', feeinto: 'same', pen: 'yes', orate: '', omonths: '12', mpct: '1' } : { rate: aRate, grace: 'no', feeflat: '5', feepct: '5', cap: '', feeinto: 'same', pen: 'yes', orate: '', omonths: '12', mpct: '1' };
 const kindLabel = (i) => { const b = G && G.setup && G.setup.extra && G.setup.extra[i - 1]; return b && b.kind !== 'custom' ? KINDS.find(([k]) => k === b.kind)[1] : null; };
 const takeDraft = () => { const d = draft; draft = null; return d; };
 function setup() {
@@ -609,6 +619,7 @@ function setup() {
       <div class="fld"><span class="lab">Interest on interest</span>${dropdown('f-comp', [['daily', 'Compounded daily (default)'], ['none', 'Not compounded']], s.comp)}</div>
       <div class="fld"><span class="lab">Grace period</span>${dropdown('f-grace', [['1', 'Back after 1 statement paid in full (default)'], ['2', 'Back after 2 in a row'], ['0', 'None']], s.grace ?? '1')}<div class="hint">Pay a statement in full by its due date and the purchases in balances with a grace period are charged no interest.</div></div>
       <div class="fld"><label class="lab" for="f-minint">Minimum interest charge</label><span class="money">$<input id="f-minint" inputmode="decimal" value="${esc(s.minint || '0')}"></span><div class="hint">When any interest is charged.</div></div>
+      <div class="fld"><label class="lab" for="f-mpct">Percent of A in the minimum</label><span class="money"><input id="f-mpct" inputmode="decimal" value="${esc(s.mpct ?? '1')}">%</span><div class="hint">A's share of the minimum payment. Each balance has its own.</div></div>
       <div class="subh">Promotional rate on A<span class="sub">optional</span></div>
       <div class="fld"><label class="lab" for="f-orate">Promotional rate</label><span class="money"><input id="f-orate" inputmode="decimal" value="${esc(s.orate ?? '')}">%</span><div class="hint">Leave empty for no offer. Otherwise it runs from the opening day for the months next to it, then the rate above applies.</div></div>
       <div class="fld"><label class="lab" for="f-omonths">Promotional months</label>${dropdown('f-omonths', Array.from({ length: 19 }, (_, i) => [String(i + 6), `${i + 6} months`]), s.omonths ?? '12')}<div class="hint">Only with a promotional rate. At least 6 (law); the 60-day penalty rate replaces it while it lasts.</div></div>
@@ -620,6 +631,7 @@ function setup() {
       ${b.kind === 'transfer' ? `<div class="fld"><label class="lab" for="f-amount-${k}">Amount transferred</label><span class="money">$<input id="f-amount-${k}" inputmode="decimal" value="${esc(b.amount ?? '')}"></span><div class="hint">Debt from another card, moved here on the opening day. The bank pays the other card; you get no money to spend. Must fit the limit; its fee is added on top.</div></div>` : ''}
       <div class="fld"><label class="lab" for="f-rate-${k}">Interest rate per year</label><span class="money"><input id="f-rate-${k}" inputmode="decimal" value="${esc(b.rate ?? '')}">%</span></div>
       <div class="fld"><span class="lab">Grace period</span>${dropdown('f-grace-' + k, [['yes', 'Yes'], ['no', 'No: interest from the day of each transaction']], b.grace ?? 'yes')}</div>
+      <div class="fld"><label class="lab" for="f-mpct-${k}">Percent of ${L} in the minimum</label><span class="money"><input id="f-mpct-${k}" inputmode="decimal" value="${esc(b.mpct ?? '1')}">%</span><div class="hint">${L}'s share of the minimum payment.</div></div>
       <div class="fld"><label class="lab" for="f-cap-${k}">Cap (optional)</label><span class="money">$<input id="f-cap-${k}" inputmode="decimal" value="${esc(b.cap ?? '')}"></span><div class="hint">At most this much of the limit can be in ${L}.</div></div>
       <div class="subh">Fee on each transaction<span class="sub">optional</span></div>
       <div class="fld"><label class="lab" for="f-feeflat-${k}">Flat</label><span class="money">$<input id="f-feeflat-${k}" inputmode="decimal" value="${esc(b.feeflat ?? '')}"></span><div class="hint">Optional. The fee is this or the percent, whichever is more, added on top of the transaction.</div></div>
@@ -641,7 +653,6 @@ function setup() {
     </div></section>
     <section class="card"><h2>Minimum payment</h2><div class="fields">
       <div class="fld"><label class="lab" for="f-mfloor">Floor</label><span class="money">$<input id="f-mfloor" inputmode="decimal" value="${esc(s.mfloor ?? '35')}"></span><div class="hint">Below it, the whole balance is the minimum.</div></div>
-      <div class="fld"><label class="lab" for="f-mpct">Percent of the balance</label><span class="money"><input id="f-mpct" inputmode="decimal" value="${esc(s.mpct ?? '1')}">%</span><div class="hint">Plus this statement's interest.</div></div>
       <div class="fld"><span class="lab">Percent taken from</span>${dropdown('f-mbase', [['without', 'Balance without this statement\'s interest (default)'], ['whole', 'Whole balance (interest counted twice)']], s.mbase ?? 'without')}</div>
       <div class="fld"><span class="lab">Rounding</span>${dropdown('f-mround', [['up', 'Up to the dollar (default)'], ['down', 'Down to the dollar'], ['cent', 'To the cent']], s.mround ?? 'up')}</div>
       <div class="fld"><span class="lab">Amount over the limit added</span>${dropdown('f-mover', [['no', 'No (default)'], ['yes', 'Yes']], s.mover ?? 'no')}</div>
@@ -649,6 +660,7 @@ function setup() {
     <section class="card"><h2>Where a payment goes</h2><p class="sub" style="margin:0 0 12px">${(s.extra || []).length ? 'Between the balances. What is above the minimum always goes to the highest rate first (law); these two decide the rest.' : 'Between the balances: with one balance these change nothing. Above the minimum always goes to the highest rate first (law).'}</p><div class="fields">
       <div class="fld"><span class="lab">The minimum part of a payment goes to</span>${dropdown('f-minto', [['lowest', 'The lowest rate first (default)'], ['proportion', 'Every balance, in proportion'], ['highest', 'The highest rate first']], s.minto ?? 'lowest')}<div class="hint">Issuer's choice. Default: what most agreements say.</div></div>
       <div class="fld"><span class="lab">Payments are judged on</span>${dropdown('f-judged', [['payment', 'Balances on the payment day (default)'], ['statement', 'The last statement first, then new transactions']], s.judged ?? 'payment')}<div class="hint">Which balances and rates count. The law allows either.</div></div>
+      <div class="fld"><span class="lab">Balances at the same rate</span>${dropdown('f-eqr', [['proportion', 'Share in proportion (default)'], ['soonest', 'Soonest end date first']], s.eqr ?? 'proportion')}<div class="hint">For the minimum part and the excess. End date: a promotional rate's end; none goes last.</div></div>
     </div></section>
     <section class="card"><h2>Penalty rate</h2><p class="sub" style="margin:0 0 12px">${(s.extra || []).length ? 'Applies to A, and to each extra balance set to Yes in its own box (under Penalty rate there). A balance with a higher rate keeps its own.' : 'Applies to the card\'s balance. With extra balances, each has its own Yes/No in its box.'}</p><div class="fields">
       <div class="fld"><label class="lab" for="f-pen">Penalty rate</label><span class="money"><input id="f-pen" inputmode="decimal" value="${esc(s.pen ?? '29.99')}">%</span><div class="hint">Empty = none. Starts 45 days after notice, once a minimum is over 60 days late.</div></div>
@@ -669,9 +681,9 @@ function setup() {
   const raw = () => ({ limit: $('f-limit').value, rate: $('f-rate').value, basis: $('f-basis').dataset.value, comp: $('f-comp').dataset.value,
     due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
     date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value,
-    orate: $('f-orate').value, omonths: $('f-omonths').dataset.value, minto: $('f-minto').dataset.value, judged: $('f-judged').dataset.value,
+    orate: $('f-orate').value, omonths: $('f-omonths').dataset.value, minto: $('f-minto').dataset.value, judged: $('f-judged').dataset.value, eqr: $('f-eqr').dataset.value,
     mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value, grace: $('f-grace').dataset.value, extra: [...document.querySelectorAll('[id^="f-kind-"]')].map((d) => { const k = d.id.slice(7);
-      return { kind: d.dataset.value, amount: $('f-amount-' + k) ? $('f-amount-' + k).value : '', rate: $('f-rate-' + k).value, grace: $('f-grace-' + k).dataset.value, feeflat: $('f-feeflat-' + k).value, feepct: $('f-feepct-' + k).value, cap: $('f-cap-' + k).value,
+      return { kind: d.dataset.value, amount: $('f-amount-' + k) ? $('f-amount-' + k).value : '', rate: $('f-rate-' + k).value, grace: $('f-grace-' + k).dataset.value, feeflat: $('f-feeflat-' + k).value, feepct: $('f-feepct-' + k).value, mpct: $('f-mpct-' + k).value, cap: $('f-cap-' + k).value,
         feeinto: $('f-feeinto-' + k).dataset.value, pen: $('f-pen-' + k).dataset.value, orate: $('f-orate-' + k).value, omonths: $('f-omonths-' + k).dataset.value }; }) });
   const preview = () => {
     const r = raw(); $('row-gap').hidden = r.rule !== 'before'; $('row-sday').hidden = r.rule !== 'fixed';
@@ -693,10 +705,10 @@ function setup() {
   const syncOffers = () => { for (const r of document.querySelectorAll('#f-orate,[id^="f-orate-"]')) { const m = $(r.id.replace('orate', 'omonths')); if (m) m.querySelector('.dd-btn').disabled = r.value.trim() === ''; } };
   syncOffers();
   for (const r of document.querySelectorAll('#f-orate,[id^="f-orate-"]')) r.addEventListener('input', syncOffers);
-  for (const el of document.querySelectorAll('#f-orate,[id^="f-orate-"],[id^="f-amount-"],[id^="f-rate-"],[id^="f-feeflat-"],[id^="f-feepct-"],[id^="f-cap-"]')) el.addEventListener('input', preview);
+  for (const el of document.querySelectorAll('#f-orate,[id^="f-orate-"],[id^="f-amount-"],[id^="f-rate-"],[id^="f-feeflat-"],[id^="f-feepct-"],[id^="f-cap-"],[id^="f-mpct-"]')) el.addEventListener('input', preview);
   for (const id of ['f-limit', 'f-rate', 'f-gap', 'f-minint', 'f-cap', 'f-balance', 'f-mfloor', 'f-mpct', 'f-lf1', 'f-lf2', 'f-af', 'f-pen']) if ($(id)) $(id).addEventListener('input', preview);
   // Extra balances: add (the last removed one's values come back), remove, and kind presets (Custom brings back your own values).
-  const FIELDS = ['rate', 'grace', 'feeflat', 'feepct', 'cap', 'feeinto', 'pen', 'orate', 'omonths'], pick = (b) => Object.fromEntries(FIELDS.map((f) => [f, b[f]]));
+  const FIELDS = ['rate', 'grace', 'feeflat', 'feepct', 'cap', 'feeinto', 'pen', 'orate', 'omonths', 'mpct'], pick = (b) => Object.fromEntries(FIELDS.map((f) => [f, b[f]]));
   if ($('add-bal')) $('add-bal').onclick = () => { const r = raw(), k = r.extra.length; draft = { ...r, extra: [...r.extra, setupState.saved[k] || { ...EMPTY_EXTRA }] }; setup(); };
   (s.extra || []).forEach((_, k) => { $('remove-' + k).onclick = () => { const r = raw(); setupState.saved[r.extra.length - 1] = r.extra[r.extra.length - 1];
     draft = { ...r, extra: r.extra.filter((_, j) => j !== k) }; setup(); }; });

@@ -135,8 +135,10 @@ type transaction_fee = { flat : money; percent_of : percent; into_first : bool }
 type offer = { offer_rate : percent; months : int }
 (* penalty: the 60-day penalty rate applies to this balance (default yes: Chase and Citi apply it "to all existing balances";
    the law allows it, 55(b)(4), but doesn't require it on every balance). *)
+(* min_percent: this balance's percent in the minimum (each balance its own; a store card's plans differ, Comenity;
+   general-purpose cards use one percent for all, which is every balance at the same value). Default 1 %. *)
 type balance_rule = { name : string; rate : percent; grace : bool; cap : money option; fee : transaction_fee option;
-                      penalty : bool; offer : offer option }
+                      penalty : bool; offer : offer option; min_percent : percent }
 
 (* Where the part of a payment that meets the minimum goes (the law leaves it to the issuer, comment 53-1): lowest rate
    first (default: Chase, Citi, Capital One), in proportion to what each owes, or highest rate first (like the excess). *)
@@ -144,6 +146,10 @@ type minimum_to = Lowest_rate_first | In_proportion | Highest_rate_first
 (* Which balances a payment is judged on (comment 53-2): as on the day it is credited (default: Citi, Discover), or the last
    statement's balances first, then new transactions (Chase). *)
 type judged_on = Payment_day | Statement_first
+(* Balances at the same rate share a payment (the minimum part and the excess): in proportion to what each owes (default),
+   or the soonest end date first (an offer's end), balances with no end date last. The law leaves it to the issuer
+   (comment 53-4); no agreement found says either, so both are our options. *)
+type equal_rates = Share_in_proportion | Soonest_end_first
 
 (* ---------- terms ---------- *)
 type terms_problem =
@@ -182,10 +188,10 @@ module Terms : sig
                      due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
                      minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
                      penalty_rate : percent option; review_return : review_return; grace : grace_rule;
-                     balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on }
+                     balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on; equal_rates : equal_rates }
   val make : ?day_basis:day_basis -> ?compounding:compounding -> ?statement_rule:statement_rule -> ?minimum_interest:money ->
     ?credit_cap:money option -> ?minimum:minimum_rule -> ?cutoff:clock -> ?late_fee_first:money -> ?late_fee_repeat:money ->
-    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> ?grace:grace_rule -> ?more_balances:balance_rule list -> ?minimum_to:minimum_to -> ?judged_on:judged_on -> ?first_offer:offer -> limit:money -> rate:percent ->
+    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> ?grace:grace_rule -> ?more_balances:balance_rule list -> ?minimum_to:minimum_to -> ?judged_on:judged_on -> ?equal_rates:equal_rates -> ?first_offer:offer -> limit:money -> rate:percent ->
     due_day:day_of_month -> unit ->
     (t, terms_problem list) result
 end = struct
@@ -193,12 +199,12 @@ end = struct
              due_day : day_of_month; statement_rule : statement_rule; minimum_interest : money; credit_cap : money option;
              minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
              penalty_rate : percent option; review_return : review_return; grace : grace_rule;
-                     balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on }
+                     balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on; equal_rates : equal_rates }
   let make ?(day_basis = Days_360) ?(compounding = Compounded_daily) ?(statement_rule = Days_before_due 25)
       ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ?(cutoff = five_pm)
       ?(late_fee_first = safe_harbor_first) ?(late_fee_repeat = safe_harbor_repeat) ?(annual_fee = 0)
-      ?penalty_rate ?(review_return = Next_statement_period) ?(grace = Grace_period 1) ?(more_balances = []) ?(minimum_to = Lowest_rate_first) ?(judged_on = Payment_day) ?first_offer ~limit ~rate ~due_day () =
-    let balances = { name = "A"; rate; grace = true; cap = None; fee = None; penalty = true; offer = first_offer } :: more_balances in
+      ?penalty_rate ?(review_return = Next_statement_period) ?(grace = Grace_period 1) ?(more_balances = []) ?(minimum_to = Lowest_rate_first) ?(judged_on = Payment_day) ?(equal_rates = Share_in_proportion) ?first_offer ~limit ~rate ~due_day () =
+    let balances = { name = "A"; rate; grace = true; cap = None; fee = None; penalty = true; offer = first_offer; min_percent = minimum.percent } :: more_balances in
     let lowest = List.fold_left (fun a (b : balance_rule) -> Float.min a b.rate) rate balances in
     let highest = List.fold_left (fun a (b : balance_rule) -> Float.max a b.rate) rate balances in
     (* default: 29.99 % (Bankrate: penalty rates are often "a whopping 29.99 percent"); none when the card's own rate is
@@ -216,7 +222,7 @@ end = struct
              @ (if minimum_interest < 0 then [ Minimum_interest_below_zero ] else [])
              @ (match credit_cap with Some c when c < 0 -> [ Credit_cap_below_zero ] | _ -> [])
              @ (if minimum.floor < 0 then [ Minimum_floor_below_zero ] else [])
-             @ (if minimum.percent < 0. || minimum.percent > 100. then [ Minimum_percent_outside_0_to_100 ] else [])
+             @ (if List.exists (fun (b : balance_rule) -> b.min_percent < 0. || b.min_percent > 100.) balances then [ Minimum_percent_outside_0_to_100 ] else [])
              @ (if clock_minutes cutoff < clock_minutes five_pm then [ Cutoff_before_5pm ] else [])
              @ (if late_fee_first < 0 || late_fee_repeat < 0 || annual_fee < 0 then [ Fee_below_zero ] else [])
              @ (if late_fee_first > safe_harbor_first || late_fee_repeat > safe_harbor_repeat then [ Late_fee_above_safe_harbor ] else [])
@@ -243,7 +249,7 @@ end = struct
                     if Date.compare (next_business_day due) c' > 0 then Some (Grace_deadline_after_next_statement due) else None) all_months)
                     (List.init 12 (fun i -> 2024 + i))) in
     if ps = [] then Ok { limit; rate; day_basis; compounding; due_day; statement_rule; minimum_interest; credit_cap; minimum; cutoff;
-                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate; review_return; grace; balances; minimum_to; judged_on } else Error ps
+                         late_fee_first; late_fee_repeat; annual_fee; penalty_rate; review_return; grace; balances; minimum_to; judged_on; equal_rates } else Error ps
 end
 type terms = Terms.t
 
@@ -333,9 +339,10 @@ type window = { statement : money; deadline : date; paid : money; holds_statemen
    stmt, paid    what this balance closed at, and the payments that reached it since
    per_dollar    interest one dollar of it would have built up since the close (held while it was in grace)
    held_new      held interest on what was added to it since the close *)
+(* card_fees: late and annual fees charged into it this period (left out of its base for the minimum) *)
 type part = { amount : money; unpaid_fees : money; unpaid_interest : money; accrued : float; purchases : money; on_stmt : money;
-              stmt : money; paid : money; per_dollar : float; held_new : float }
-let empty_part = { amount = 0; unpaid_fees = 0; unpaid_interest = 0; accrued = 0.; purchases = 0; on_stmt = 0; stmt = 0; paid = 0; per_dollar = 0.; held_new = 0. }
+              stmt : money; paid : money; per_dollar : float; held_new : float; card_fees : money }
+let empty_part = { amount = 0; unpaid_fees = 0; unpaid_interest = 0; accrued = 0.; purchases = 0; on_stmt = 0; stmt = 0; paid = 0; per_dollar = 0.; held_new = 0.; card_fees = 0 }
 
 (* ---------- state ---------- *)
 type state_problem =
