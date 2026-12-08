@@ -693,6 +693,55 @@ let () =
   let pn = days tpn (fst (ok (borrow tpn (fst (ok (act tpn (ok (open_card tpn ~on_:jan1 ~balance:0)) (Borrow_promo 50000)))) 20000))) 160 in
   check "penalty off for the plan: P1 keeps 0 %" (rate_of tpn pn 1 = 0.);
 
+  section "story: a promotional purchase through a penalty and back";
+  (* A $200 and P1 $600 (0 % for 12 months, then 24 %) on Jan 1; nothing paid until Jun 7; then every minimum on time *)
+  let ts = ok (Terms.make ~promo:{ p_months = 12; p_rate = 0.; p_after_rate = 24.; p_min_percent = 1.; p_penalty = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let rec walk (s : state) until pays acc = if Date.compare s.today until >= 0 then (s, acc) else
+      let s', rows, _, _ = run_day ts s (pays s) in walk s' until pays (acc @ rows) in
+  let nothing _ = [] in
+  let on_time (s : state) = List.filter_map (fun (d : due) -> if Date.compare d.deadline s.today = 0 && d.left > 0 then Some (Pay (d.left, noon)) else None) s.dues in
+  let q0 = ok (open_card ts ~on_:jan1 ~balance:0) in
+  let q0 = fst (ok (borrow ts q0 20000)) in
+  let q0 = fst (ok (act ts q0 (Borrow_promo 60000))) in
+  let s_feb22, rows1 = walk q0 (date 2026 2 22) nothing [] in
+  check "1. the Feb 20 minimum missed: a $30 late fee on Feb 21, into A (not P1)"
+    (List.exists (fun (r : Card.row) -> r.what = Late_fee && r.part = Some 0 && r.amount = 3000 && Date.compare r.on_ (date 2026 2 21) = 0) rows1);
+  let s_apr21, _ = walk s_feb22 (date 2026 4 21) nothing [] in
+  let s_apr22, _ = walk s_apr21 (date 2026 4 22) nothing [] in
+  check "2. no notice on day 60 (Apr 21); notice on day 61 (Apr 22), the penalty from Jun 6 (45 days)"
+    (s_apr21.stage = Normal && (match s_apr22.stage with Notice_given d -> Date.compare d (date 2026 6 6) = 0 | _ -> false));
+  check "   until then P1 stays at 0 % and builds no interest" (rate_of ts s_apr22 1 = 0. && (List.nth s_apr22.parts 1).accrued = 0.);
+  let s_jun6, _ = walk s_apr22 (date 2026 6 6) nothing [] in
+  check "3. Jun 6: the penalty rate 29.99 % on A and on P1" ((match s_jun6.stage with Penalty _ -> true | _ -> false) && rate_of ts s_jun6 0 = 29.99 && rate_of ts s_jun6 1 = 29.99);
+  let catch_up (s : state) = if Date.compare s.today (date 2026 6 7) = 0 then [ Pay (List.fold_left (fun a (d : due) -> a + d.left) 0 s.dues, noon) ] else on_time s in
+  let s_jun26, _ = walk s_jun6 (date 2026 6 26) catch_up [] in
+  let jun25 = List.hd s_jun26.statements in
+  check "4. the Jun 25 statement charges P1 penalty interest (and A's, on its fees too)"
+    ((List.nth jun25.parts 1).part_interest > 0 && (List.nth jun25.parts 0).part_interest > 0);
+  let s_jul27, _ = walk s_jun26 (date 2026 7 27) on_time [] in
+  let jul26 = List.hd s_jul27.statements in
+  check "5. the Jul 26 minimum includes P1's interest on top of A's $35 floor part"
+    (jul26.minimum >= 3500 + (List.nth jul26.parts 1).part_interest);
+  let s_nov28, _ = walk s_jul27 (date 2026 11 28) on_time [] in
+  check "6. six on-time minimums (Jun 20 - Nov 20): normal again from Nov 27, P1 back at 0 % (its months not up)"
+    (s_nov28.stage = Normal && rate_of ts s_nov28 1 = 0. && rate_of ts s_nov28 0 = 24.);
+  let s_dec27, _ = walk s_nov28 (date 2026 12 27) on_time [] in
+  check "7. the Dec 26 statement charges P1 no interest" ((List.nth (List.hd s_dec27.statements).parts 1).part_interest = 0);
+  let s_jan2, _ = walk s_dec27 (date 2027 1 2) on_time [] in
+  let s_jan4, _ = walk s_jan2 (date 2027 1 4) on_time [] in
+  check "8. Jan 1, 2027 its plan ends: from Jan 2 an ordinary balance at 24 %, charged interest every day (no grace)"
+    ((Option.get (List.nth s_jan2.parts 1).lot).ended && rate_of ts s_jan2 1 = 24. && (List.nth s_jan4.parts 1).accrued > (List.nth s_jan2.parts 1).accrued);
+
+  section "story: pays in full every month";
+  let tf = ok (Terms.make ~promo:{ p_months = 6; p_rate = 0.; p_after_rate = 24.; p_min_percent = 1.; p_penalty = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let rec cycle (s : state) n = if n = 0 then s else
+      let buys = if s.today.Date.day = 5 then [ Borrow 10000 ] else [] in
+      let pays = match s.window with Some w when Date.compare w.deadline s.today = 0 && s.balance > 0 -> [ Pay (s.balance, noon) ] | _ -> [] in
+      let s', _, _, _ = run_day tf s (buys @ pays) in cycle s' (n - 1) in
+  let two_years = cycle (ok (open_card tf ~on_:jan1 ~balance:0)) 730 in
+  check "buys $100 on the 5th, pays every statement in full: two years, no interest, no fees, still in grace"
+    (List.for_all (fun (st : statement) -> st.interest = 0 && st.late_fees = 0) two_years.statements && two_years.in_grace);
+
   section "charge-off";
   let t = terms 100000 24. in
   let never = fst (ok (borrow t (s0 ~t 0) 50000)) in
