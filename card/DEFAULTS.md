@@ -29,7 +29,7 @@ The model (`model/`) works with whatever terms it's given. This file records whi
 
 ## Level 1, step 2: minimum payment (decided 5 Dec; all defaults, not rules)
 
-**Formula (issuer settings below).** minimum = past due + the larger of (floor, percent x base + this statement's interest + fees), rounded.
+**Formula (issuer settings below).** minimum = past due + the larger of (floor, percent x base + this statement's interest + late fee), to the cent.
 
 **Check that always holds (not a setting, not a law):** what is due can never be more than what is owed. So the minimum is never more than the statement's closing balance, and is $0 when the statement closes at $0 or in credit. Enforced by the statement and state makers (card.ml); the rules cap the new part of the minimum so the makers are never violated. Issuers say the same (e.g. Citi), but they are not its source.
 
@@ -39,7 +39,7 @@ The model (`model/`) works with whatever terms it's given. This file records whi
 | Percent | % | **1 %** | Most issuers; Discover 2 % (AllCards) |
 | What the percent is taken from (two methods) | **whole balance** (this statement's interest and late fee included, then added again: they are counted twice) or **balance without this statement's interest and late fee** (each dollar counted once) | **without** | Whole balance: Citi ("1% of the Adjusted New Balance ... plus any billed interest or minimum interest charge, plus any late fee"; Adjusted New Balance is the New Balance, all fees in it). Without: Bank of America ("your New Balance Total except for any new interest charges and any new Late Fee") |
 | Added in full | this statement's interest and late fee, always (not a setting) | | Citi and Bank of America add exactly these two. The annual fee and transaction fees are not added: they stay in the balance and count through the percent (decided 9 Dec; was: the annual fee also added in full, with no source, so a $100 fee alone made a $100 minimum) |
-| Rounding | up to the dollar, down to the dollar, to the cent | **up to the dollar** | Citi and U.S. Bank up; Bank of America down |
+| Rounding | none: every amount is in cents and the minimum is rounded once, to the cent (not a setting) | | Chase states no rounding ("1% of the new balance, plus any periodic interest charges and late fees"). Decided 9 Dec: to the cent everywhere. Was a setting, default up to the dollar, citing Citi and U.S. Bank; Citi actually rounds only the 1% part "to the nearest dollar", U.S. Bank couldn't be confirmed, and Bank of America rounds the whole payment down |
 | Amount over the limit added | yes / no | **no** | U.S. Bank adds it |
 
 **Fees in the engine (default):** late fee and annual fee. Other fees (returned payment, over-limit, cash advance, balance transfer, foreign transaction) are left out.

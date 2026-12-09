@@ -52,13 +52,14 @@ let fixed_gap y m ~statement_day ~due_day =
    more than the closing balance and is 0 when it closes at 0 or in credit (Statement and State makers). Fees join in step 3. *)
 type percent_base = Whole_balance          (* Citi: the closing balance, so this statement's interest is counted twice *)
                   | Without_new_charges    (* Bank of America: the balance without this statement's interest and late fee *)
-type rounding = Up_to_dollar | Down_to_dollar | To_cent
 (* This statement's interest and late fee are always added in full; every other fee (annual, transaction) stays in the balance
    and counts through the percent (Bank of America: "your New Balance Total except for any new interest charges and any new
    Late Fee", plus those two; Citi: 1% of the whole balance "plus any billed interest or minimum interest charge, plus any late
    fee"; decided 9 Dec, was: the annual fee also added in full, by a switch with no source). *)
-type minimum_rule = { floor : money; percent : percent; base : percent_base; rounding : rounding; add_over_limit : bool }
-let default_minimum = { floor = 3500; percent = 1.; base = Without_new_charges; rounding = Up_to_dollar; add_over_limit = false }
+(* Rounding: every amount is in cents, and the minimum is rounded once, to the cent (Chase states no rounding; decided 9 Dec:
+   to the cent everywhere; was: a setting, default up to the dollar, which no agreement we read does). *)
+type minimum_rule = { floor : money; percent : percent; base : percent_base; add_over_limit : bool }
+let default_minimum = { floor = 3500; percent = 1.; base = Without_new_charges; add_over_limit = false }
 
 (* ---------- fees (DEFAULTS.md, "Level 1, step 3") ----------
    Late fee safe harbor (12 CFR 1026.52(b)(1)(ii)): the most an issuer may charge without justifying its costs; adjusted

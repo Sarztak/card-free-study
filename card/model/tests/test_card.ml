@@ -160,14 +160,11 @@ let () =
   check "opening with a credit above the cap refused" (open_card tc ~on_:jan1 ~balance:(-100001) = Error [ Credit_over_cap ]);
 
   section "minimum payment: formula";
-  let tm ?(floor = 0) ?(base = Without_new_charges) ?(rounding = Up_to_dollar) ?(over = false) () =
-    ok (Terms.make ~minimum:{ default_minimum with floor; base; rounding; add_over_limit = over } ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+  let tm ?(floor = 0) ?(base = Without_new_charges) ?(over = false) () =
+    ok (Terms.make ~minimum:{ default_minimum with floor; base; add_over_limit = over } ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
   (* closing $1,000.00 including $20.50 of this statement's interest *)
-  check "without new charges: 1% of 979.50 + 20.50 = 30.295 -> up to $31" (new_minimum (tm ()) ~closing:100000 ~interest:2050 = 3100);
-  check "whole balance (Citi): 1% of 1,000 + 20.50 = 30.50 -> up to $31" (new_minimum (tm ~base:Whole_balance ()) ~closing:100000 ~interest:2050 = 3100);
-  check "rounded down: $30" (new_minimum (tm ~rounding:Down_to_dollar ()) ~closing:100000 ~interest:2050 = 3000);
-  check "to the cent: $30.30" (new_minimum (tm ~rounding:To_cent ()) ~closing:100000 ~interest:2050 = 3030);
-  check "the two methods differ: whole balance to the cent $30.50" (new_minimum (tm ~base:Whole_balance ~rounding:To_cent ()) ~closing:100000 ~interest:2050 = 3050);
+  check "without new charges: 1% of 979.50 + 20.50 = 30.295 -> to the cent $30.30" (new_minimum (tm ()) ~closing:100000 ~interest:2050 = 3030);
+  check "whole balance (Citi): 1% of 1,000 + 20.50 = $30.50" (new_minimum (tm ~base:Whole_balance ()) ~closing:100000 ~interest:2050 = 3050);
   check "the floor wins when larger: $35" (new_minimum (tm ~floor:3500 ()) ~closing:100000 ~interest:2050 = 3500);
   check "over the limit added: $1,200 owed on a $1,000 limit -> + $200" (new_minimum (tm ~over:true ()) ~closing:120000 ~interest:0 = 1200 + 20000);
 
@@ -538,7 +535,7 @@ let () =
     (amts (fst (ok (borrow_in tfa (ok (open_card tfa ~on_:jan1 ~balance:0)) 1 30000))) = [ 1500; 30000 ]);
 
   section "minimum percent per balance, equal rates";
-  let mins = { default_minimum with floor = 0; rounding = To_cent } in
+  let mins = { default_minimum with floor = 0 } in
   let tpb pb ?equal_rates ?(oa = None) ?(ob = None) ?(rate = 0.) () = ok (Terms.make ~minimum:mins ~grace:No_grace_period ?equal_rates ?first_offer:oa
       ~more_balances:[ { min_percent = pb; name = "B"; rate; grace = false; cap = None; fee = None; penalty = true; offer = ob } ] ~limit:200000 ~rate ~due_day:(day 20) ()) in
   let opened t = let s = ok (open_card t ~on_:jan1 ~balance:0) in let s = fst (ok (borrow t s 50000)) in fst (ok (borrow_in t s 1 50000)) in
@@ -760,8 +757,8 @@ let () =
   check "an 18-month promotional purchase at 9.99 %: P1, its own rate and end" ((rule tm m3 3).name = "P1" && rate_of tm m3 3 = 9.99 && Date.compare (lotm m3 3).ends_on (date 2027 7 1) = 0);
   check "a plan that doesn't exist is refused" (match act tm m0 (Under_plan (Promo_purchase, 2, 100)) with Error No_promo_plan -> true | _ -> false);
   let st26 = List.hd (days tm m3 26).statements in
-  check "the Jan 26 minimum: D1 3.5 % of $600 ($21) + D2 1 % of $300 ($3) + P1 2 % of $500 ($10) + P1's 9.99 % interest, rounded up (no floor: only plan balances)"
-    (st26.minimum = 100 * ((3400 + st26.interest + 99) / 100) && st26.interest > 0);
+  check "the Jan 26 minimum: D1 3.5 % of $600 ($21) + D2 1 % of $300 ($3) + P1 2 % of $500 ($10) + P1's 9.99 % interest, to the cent (no floor: only plan balances)"
+    (st26.minimum = 3400 + st26.interest && st26.interest > 0);
 
   section "story: a promotional purchase through a penalty and back";
   (* A $200 and P1 $600 (0 % for 12 months, then 24 %) on Jan 1; nothing paid until Jun 7; then every minimum on time *)
@@ -877,13 +874,18 @@ let () =
   let tcf = ok (Terms.make ~more_balances:[ { min_percent = 1.; name = "B"; rate = 28.; grace = false; cap = None; fee = Some { flat = 1000; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~minimum:{ default_minimum with floor = 0 } ~limit:500000 ~rate:24. ~due_day:(day 20) ()) in
   let scf = List.hd (days tcf (fst (ok (borrow_in tcf (ok (open_card tcf ~on_:jan1 ~balance:0)) 1 300000))) 26).statements in
   check "a transaction fee ($150 on a $3,000 cash advance) stays in the base: 1 % of $3,150 + interest, nothing added in full"
-    (scf.transaction_fees = 15000 && scf.minimum = 100 * int_of_float (Float.ceil ((0.01 *. 315000. +. float_of_int scf.interest) /. 100.)));
-  section "the minimum, rounded once";
+    (scf.transaction_fees = 15000 && scf.minimum = 3150 + scf.interest);
+  section "the minimum, to the cent";
   let tro = ok (Terms.make ~promo:{ p_months = 12; p_rate = 0.; p_after_rate = 24.; p_min_percent = 1.; p_penalty = true } ~limit:600000 ~rate:24. ~due_day:(day 20) ()) in
   let ro = fst (ok (act tro (fst (ok (borrow tro (ok (open_card tro ~on_:jan1 ~balance:0)) 403000))) (Borrow_promo 63000))) in
   let sto = List.hd (days tro ro 26).statements in
-  check "A 1 % of $4,030 = $40.30 (above the $35 floor) + P1 1 % of $630 = $6.30: $46.60, rounded up once to $47 (not $41 + $7 = $48)"
-    (sto.interest = 0 && sto.minimum = 4700);
+  check "A 1 % of $4,030 = $40.30 (above the $35 floor) + P1 1 % of $630 = $6.30: $46.60, to the cent"
+    (sto.interest = 0 && sto.minimum = 4660);
+  let tdg = ok (Terms.make ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let gd = days tdg (fst (ok (act tdg (ok (open_card tdg ~on_:jan1 ~balance:0)) (Borrow_deferred 63000)))) 26 in
+  let gst = List.hd gd.statements in
+  check "the grace amount with only a deferred balance: its share, 1 % of $630 = $6.30, the same as the minimum, to the cent"
+    (gst.minimum = 630 && (match gd.window with Some w -> w.statement = 630 | None -> false));
   section "a credit and the interest charged at the statement";
   (* run day by day to [until]; on a deadline day, when [paying s], pay everything due (late amounts too) *)
   let rec go t (s : state) ~until ~paying = if Date.compare s.today until >= 0 then s else

@@ -47,7 +47,7 @@ let gen_terms rng ~clean =
     let statement_rule = if rbool rng 0.7 then Days_before_due (rint rng 21 27) else Fixed_day (Option.get (Day_of_month.day (rint rng 1 28))) in
     let minimum = { floor = rpick rng [ 0; 2500; 3500 ]; percent = rpick rng [ 1.; 2.; 3. ];
                     base = (if rbool rng 0.5 then Whole_balance else Without_new_charges);
-                    rounding = rpick rng [ Up_to_dollar; Down_to_dollar; To_cent ]; add_over_limit = rbool rng 0.2 } in
+                    Down_to_dollar; To_cent ]; add_over_limit = rbool rng 0.2 } in
     let cutoff = Option.get (Result.to_option (Clock.make ~hour:(rint rng 17 23) ~minute:(rpick rng [ 0; 0; 30; 59 ]))) in
     let late_fee_first = rpick rng [ 0; 2500; 3000 ] and late_fee_repeat = rpick rng [ 0; 3500; 4100 ] in
     let annual_fee = if rbool rng 0.3 then min (limit / 4) (rpick rng [ 3900; 9500; 25000 ]) else 0 in

@@ -28,7 +28,7 @@ function run(label, terms, sc = script, balance = 12345) {
 run('default terms (360, compounded, due 20th, statement 25 days before)', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20 }).terms);
 run('365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, annual fee $95, late fees $25/$35, penalty 35%, minimum $25 / 2% of whole balance / to the cent / over-limit added',
   E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 'last', dayBasis: 365, compounding: 'none', statementRule: { kind: 'fixed', day: 3 }, minimumInterest: 200, creditCap: 50000, annualFee: 9500, lateFeeFirst: 2500, lateFeeRepeat: 3500, penaltyRate: 35,
-    minimum: { floor: 2500, percent: 2, base: 'whole', rounding: 'cent', addOverLimit: true } }).terms);
+    minimum: { floor: 2500, percent: 2, base: 'whole', addOverLimit: true } }).terms);
 // Never paid: charged off at the end of the month the first minimum is 180 days past due.
 run('default terms, never paid', E.makeTerms({ limit: 100000, rate: 29.99, dueDay: 20 }).terms, [[['borrow', 50000]], ...empty(300), [['borrow', 100], ['pay', 100, E.NOON]], ...empty(5)]);
 // Grace period (same as scenario.ml)

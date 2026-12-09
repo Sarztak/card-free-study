@@ -39,7 +39,7 @@
     const [y2, m2] = nextMonth(y, m); return daysIn(y, m) - s + dayIn(y2, m2, dDay);
   }
   // Minimum payment rule (card.ml): base 'without' = without this statement's interest; 'whole' = the closing balance.
-  const DEFAULT_MINIMUM = { floor: 3500, percent: 1, base: 'without', rounding: 'up', addOverLimit: false };
+  const DEFAULT_MINIMUM = { floor: 3500, percent: 1, base: 'without', addOverLimit: false };
   // Fees (card.ml): late fee safe harbor $30 first / $41 repeat (last confirmed; 12 CFR 1026.52(b)); annual fee at most 25% of the limit (1026.52(a)).
   const SAFE_HARBOR_FIRST = 3000, SAFE_HARBOR_REPEAT = 4100;
   // Times of day are minutes after midnight in the issuer's time zone; the cut-off may not be earlier than 5 p.m.
@@ -214,14 +214,14 @@
     return out;
   }
   const pastDueOn = (s, d) => s.dues.reduce((a, x) => a + (x.deadline < d ? x.left : 0), 0);
-  const roundCents = (r, x) => r === 'up' ? 100 * Math.ceil(x / 100 - 1e-9) : r === 'down' ? 100 * Math.floor(x / 100 + 1e-9) : Math.round(x);
+  const roundCents = (x) => Math.round(x);  // every amount to the cent (rules.ml)
   // bases: [[percent, base]] per balance (default: A's percent on the whole); summed, rounded once (rules.ml new_minimum).
   // This statement's interest and late fee added in full; other fees count through the percent (rules.ml).
   function newMinimum(t, closing, interest, lateFees = 0, bases = null) {
     const m = t.minimum;
     if (!bases) bases = [[m.percent, Math.max(0, m.base === 'whole' ? closing : closing - interest - lateFees)]];
     const added = interest + lateFees;
-    const pct = roundCents(m.rounding, bases.reduce((a, [p, b]) => a + p / 100 * b, 0) + added);
+    const pct = roundCents(bases.reduce((a, [p, b]) => a + p / 100 * b, 0) + added);
     return Math.max(m.floor, pct) + (m.addOverLimit ? Math.max(0, closing - t.limit) : 0);
   }
 
@@ -505,7 +505,7 @@
         const pct = ord.reduce((a, j) => a + bases[j][0] / 100 * bases[j][1], 0) + added;
         const ordMin = Math.min(Math.max(m.floor, pct), owedOrd);
         const dfrMin = dfr.reduce((a, j) => a + bases[j][0] / 100 * bases[j][1], 0) + intDfr;
-        const together = roundCents(m.rounding, ordMin + dfrMin);
+        const together = roundCents(ordMin + dfrMin);
         formula = together + (m.addOverLimit ? Math.max(0, balance - t.limit) : 0);
         ordPart = { ord, dfr, owedOrd, pct, ordMin, dfrMin, together };
       }
@@ -521,7 +521,11 @@
       statement.workings = workings;
       // The amount to pay in full for the grace period (rules.ml to_pay).
       let toPay = balance;
-      if (t.plansLeftOutOfGrace) toPay = Math.max(0, balance - charged.reduce((a, p, j) => a + (p.lot && !p.lot.ended && p.lot.endsOn >= dueOn ? Math.max(0, p.amount - (Math.round(bases[j][0] / 100 * bases[j][1]) + fresh_i[j])) : 0), 0));  // its own required payment: its share of the minimum
+      if (t.plansLeftOutOfGrace) {  // less each plan balance, plus its share rounded once with the others; never below the minimum (rules.ml)
+        let owed = 0, shares = 0;
+        charged.forEach((p, j) => { if (p.lot && !p.lot.ended && p.lot.endsOn >= dueOn) { owed += p.amount; shares += Math.min(p.amount, bases[j][0] / 100 * bases[j][1] + fresh_i[j]); } });
+        toPay = Math.max(Math.min(minimum, balance), Math.max(0, balance - owed + roundCents(shares)));
+      }
       statement.toPay = toPay;
       const window = openWindow(t, s, toPay, deadlineFor(dueOn));
       s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, cardFees: 0, oldHeld: 0, lot: p.lot ? { ...p.lot, builtAtClose: p.lot.built } : null, stmt: window ? p.amount : 0 })), credit);

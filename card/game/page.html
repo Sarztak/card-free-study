@@ -143,7 +143,7 @@ function readTerms(raw) {
   const dueDay = raw.due === 'last' ? 'last' : Number(raw.due);
   const statementRule = raw.rule === 'fixed' ? { kind: 'fixed', day: Number(raw.sday) } : { kind: 'before', days: Number(raw.gap) };
   const minimumInterest = cents(raw.minint || '0'), creditCap = String(raw.cap || '').trim() === '' ? null : cents(raw.cap);
-  const minimum = { floor: cents(raw.mfloor || '0'), percent: parseFloat(raw.mpct), base: raw.mbase, rounding: raw.mround, addOverLimit: raw.mover === 'yes' };
+  const minimum = { floor: cents(raw.mfloor || '0'), percent: parseFloat(raw.mpct), base: raw.mbase, addOverLimit: raw.mover === 'yes' };
   return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule, minimumInterest, creditCap, minimum, cutoff: Number(raw.cutoff ?? E.FIVE_PM),
     lateFeeFirst: cents(raw.lf1 ?? '30'), lateFeeRepeat: cents(raw.lf2 ?? '41'), annualFee: cents(raw.af || '0'),
     penaltyRate: String(raw.pen ?? '').trim() === '' ? null : parseFloat(raw.pen), reviewReturn: (raw.rret ?? 'next') === 'next' ? 'next' : Number(raw.rret), grace: Number(raw.grace ?? '1'),
@@ -211,7 +211,7 @@ const readMore = (kind) => { const out = []; for (let k = 0; $(`f-${kind}m-${k}-
   out.push({ months: g('months').dataset.value, rate: g('rate').value, after: g('after') ? g('after').value : '', pct: g('pct').value, pen: g('pen').dataset.value,
     feeflat: g('feeflat') ? g('feeflat').value : '5', feepct: g('feepct') ? g('feepct').value : '5' }); } return out; };
 function setup() {
-  const s = takeDraft() || (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', rret: 'next', grace: '1', extra: [] };
+  const s = takeDraft() || (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', rret: 'next', grace: '1', extra: [] };
   const DAYS = [...Array(28)].map((_, i) => [String(i + 1), `${i + 1}${ordinal(i + 1)}`]).concat([['last', 'Last day of the month']]);
   $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
     <p class="sub">A limit, one or two balances each with its own yearly rate, interest every day, charged once a month on the statement. Late and annual fees always go into balance A. Each statement has a minimum payment and a due date. A payment counts that day if made before the cut-off, otherwise the next day; when the due date isn't a business day, the next business day is still on time. Anything left unpaid becomes past due and is added to the next minimum, and a late fee is charged the day after the deadline.</p>
@@ -287,7 +287,6 @@ function setup() {
     <section class="card"><h2>Minimum payment</h2><div class="fields">
       <div class="fld"><label class="lab" for="f-mfloor">Floor</label><span class="money">$<input id="f-mfloor" inputmode="decimal" value="${esc(s.mfloor ?? '35')}"></span><div class="hint">Below it, the whole balance is the minimum.</div></div>
       <div class="fld"><span class="lab">Percent taken from</span>${dropdown('f-mbase', [['without', 'Balance without this statement\'s interest and late fee (default)'], ['whole', 'Whole balance (interest and late fee counted twice)']], s.mbase ?? 'without')}</div>
-      <div class="fld"><span class="lab">Rounding</span>${dropdown('f-mround', [['up', 'Up to the dollar (default)'], ['down', 'Down to the dollar'], ['cent', 'To the cent']], s.mround ?? 'up')}</div>
       <div class="fld"><span class="lab">Amount over the limit added</span>${dropdown('f-mover', [['no', 'No (default)'], ['yes', 'Yes']], s.mover ?? 'no')}</div>
     </div></section>
     <section class="card"><h2>Where a payment goes</h2><p class="sub" style="margin:0 0 12px">${(s.extra || []).length ? 'Between the balances. What is above the minimum always goes to the highest rate first (law); these two decide the rest.' : 'Between the balances: with one balance these change nothing. Above the minimum always goes to the highest rate first (law).'}</p><div class="fields">
@@ -316,7 +315,7 @@ function setup() {
     due: $('f-due').dataset.value, rule: $('f-rule').dataset.value, gap: $('f-gap').value, sday: $('f-sday').dataset.value,
     date: $('f-date').dataset.value, balance: $('f-balance').value || '0', minint: $('f-minint').value, cap: $('f-cap').value,
     orate: $('f-orate').value, omonths: $('f-omonths').dataset.value, minto: $('f-minto').dataset.value, judged: $('f-judged').dataset.value, eqr: $('f-eqr').dataset.value, drank: $('f-drank').dataset.value, dmonths: $('f-dmonths').dataset.value, dmore: readMore('d'), pmore: readMore('p'), tmore: readMore('t'), dpct: $('f-dpct').value, drate: $('f-drate').value, dpen: $('f-dpen').dataset.value, dgrace: $('f-dgrace').dataset.value, dfloor: $('f-dfloor').dataset.value, pmonths: $('f-pmonths').dataset.value, tmonths: $('f-tmonths').dataset.value, trate: $('f-trate').value, tafter: $('f-tafter').value, tfeeflat: $('f-tfeeflat').value, tfeepct: $('f-tfeepct').value, tfeeinto: $('f-tfeeinto').dataset.value, tpct: $('f-tpct').value, tpen: $('f-tpen').dataset.value, prate: $('f-prate').value, pafter: $('f-pafter').value, ppct: $('f-ppct').value, ppen: $('f-ppen').dataset.value,
-    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mround: $('f-mround').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value, grace: $('f-grace').dataset.value, extra: [...document.querySelectorAll('[id^="f-kind-"]')].map((d) => { const k = d.id.slice(7);
+    mfloor: $('f-mfloor').value, mpct: $('f-mpct').value, mbase: $('f-mbase').dataset.value, mover: $('f-mover').dataset.value, cutoff: $('f-cutoff').dataset.value, lf1: $('f-lf1').value, lf2: $('f-lf2').value, af: $('f-af').value, pen: $('f-pen').value, rret: $('f-rret').dataset.value, grace: $('f-grace').dataset.value, extra: [...document.querySelectorAll('[id^="f-kind-"]')].map((d) => { const k = d.id.slice(7);
       return { kind: d.dataset.value, amount: $('f-amount-' + k) ? $('f-amount-' + k).value : '', rate: $('f-rate-' + k).value, grace: $('f-grace-' + k).dataset.value, feeflat: $('f-feeflat-' + k).value, feepct: $('f-feepct-' + k).value, mpct: $('f-mpct-' + k).value, cap: $('f-cap-' + k).value,
         feeinto: $('f-feeinto-' + k).dataset.value, pen: $('f-pen-' + k).dataset.value, orate: $('f-orate-' + k).value, omonths: $('f-omonths-' + k).dataset.value }; }) });
   const preview = () => {
@@ -670,7 +669,7 @@ function workingsLine(s) {
   const t = G.terms, m = t.minimum, nm = (j) => E.ruleOf(t, s, j).name;
   const share = (j) => `${nm(j)} ${w.bases[j][0]}% of ${money(w.bases[j][1])} (${money(Math.round(w.bases[j][0] / 100 * w.bases[j][1]))})`;
   const intOf = (js) => js.reduce((a, j) => a + w.freshInterest[j], 0);
-  const roundTo = (x) => m.rounding === 'up' ? 100 * Math.ceil(x / 100 - 1e-9) : m.rounding === 'down' ? 100 * Math.floor(x / 100 + 1e-9) : Math.round(x);
+  const roundTo = (x) => Math.round(x);
   const all = w.bases.map((_, j) => j), old = st.interest - intOf(all);
   const steps = [];
   const part = (js, withFees) => { const sum = js.reduce((a, j) => a + w.bases[j][0] / 100 * w.bases[j][1], 0), i = intOf(js);
@@ -679,13 +678,12 @@ function workingsLine(s) {
     return { text: `${js.map(share).join(' + ')}${added.length ? ' + ' + added.join(' + ') : ''} = ${money(Math.round(raw))}`, raw }; };
   if (!w.ordPart) {
     const p = part(all, true), pct = roundTo(p.raw); steps.push(p.text);
-    if (pct !== Math.round(p.raw)) steps.push(`rounded ${m.rounding === 'up' ? 'up' : 'down'} to ${money(pct)}`);
     if (pct < m.floor) steps.push(`below the ${money(m.floor)} floor, so ${money(m.floor)}`);
   } else {
     const o = w.ordPart, p = part(o.ord, true);
     steps.push(`other balances: ${o.ord.length ? p.text : 'none'}${o.pct < m.floor && o.owedOrd ? `, below the ${money(m.floor)} floor, so ${money(Math.min(m.floor, o.owedOrd))}${o.owedOrd < m.floor ? ' (all they owe)' : ''}` : ''}`);
     const d = part(o.dfr, false); steps.push(`plan balances, added on top (no floor): ${d.text}`);
-    steps.push(`together ${money(Math.round(o.ordMin + o.dfrMin))}${o.together !== Math.round(o.ordMin + o.dfrMin) ? `, rounded ${m.rounding === 'up' ? 'up' : 'down'} once to ${money(o.together)}` : ''}`);
+    steps.push(`together ${money(o.together)}`);
   }
   if (old > 0) steps.push(`(${money(old)} of held deferred interest from earlier periods counts as balance here, not as this statement's interest)`);
   if (m.addOverLimit && st.closing > t.limit) steps.push(`plus ${money(st.closing - t.limit)} over the limit = ${money(w.formula)}`);

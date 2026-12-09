@@ -48,7 +48,7 @@ let () =
   run "default terms (360, compounded, due 20th, statement 25 days before)" (ok (Terms.make ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) script;
   run "365, not compounded, due last day, statement fixed on the 3rd, minimum interest $2, credit cap $500, annual fee $95, late fees $25/$35, penalty 35%, minimum $25 / 2% of whole balance / to the cent / over-limit added"
     (ok (Terms.make ~day_basis:Days_365 ~compounding:Not_compounded ~statement_rule:(Fixed_day (day 3)) ~minimum_interest:200 ~credit_cap:(Some 50000) ~annual_fee:9500 ~late_fee_first:2500 ~late_fee_repeat:3500 ~penalty_rate:(Some 35.)
-       ~minimum:{ floor = 2500; percent = 2.; base = Whole_balance; rounding = To_cent; add_over_limit = true } ~limit:100000 ~rate:29.99 ~due_day:Day_of_month.last_day ())) script
+       ~minimum:{ floor = 2500; percent = 2.; base = Whole_balance; add_over_limit = true } ~limit:100000 ~rate:29.99 ~due_day:Day_of_month.last_day ())) script
 
 (* Never paid: charged off at the end of the month the first minimum is 180 days past due. *)
 let () = run "default terms, never paid" (ok (Terms.make ~limit:100000 ~rate:29.99 ~due_day:(day 20) ())) ([ [ Borrow 50000 ] ] @ empty 300 @ [ [ Borrow 100; Pay (100, noon) ] ] @ empty 5)
