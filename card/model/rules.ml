@@ -604,15 +604,16 @@ let end_of_day (t : terms) (s : state) =
             min (new_minimum t ~bases:(List.map (fun (_, b, _) -> b) items) ~closing:balance ~interest:(List.fold_left ( + ) 0 fresh_interest)
                    ~late_fees:s.period_late_fees ~annual_fees:s.period_annual_fees) (max 0 (balance - already))
           else
-            (* the floor on the ordinary balances only (below it, all they owe); each deferred balance's share on top *)
+            (* the floor on the ordinary balances only (below it, all they owe); each plan balance's share on top; worked out
+               exactly and rounded once, on the total (decided 9 Dec; was: each part rounded on its own) *)
             let ord = List.filter (fun (p, _, _) -> not (in_plan p)) items and dfr = List.filter (fun (p, _, _) -> in_plan p) items in
             let owed_ord = List.fold_left (fun a ((p : part), _, _) -> a + p.amount) 0 ord in
             let int_ord = List.fold_left (fun a (_, _, c) -> a + c) 0 ord and int_dfr = List.fold_left (fun a (_, _, c) -> a + c) 0 dfr in
             let added = (if m.add_interest then int_ord else 0) + (if m.add_late_fees then s.period_late_fees else 0) + (if m.add_annual_fee then s.period_annual_fees else 0) in
-            let pct = round_cents m.rounding (List.fold_left (fun a (_, (p, b), _) -> a +. p /. 100. *. float_of_int b) 0. ord +. float_of_int added) in
-            let ord_min = min (max m.floor pct) owed_ord in
-            let dfr_min = round_cents m.rounding (List.fold_left (fun a (_, (p, b), _) -> a +. p /. 100. *. float_of_int b) 0. dfr +. float_of_int (if m.add_interest then int_dfr else 0)) in
-            min (ord_min + dfr_min + (if m.add_over_limit then max 0 (balance - t.Terms.limit) else 0)) (max 0 (balance - already)) in
+            let pct = List.fold_left (fun a (_, (p, b), _) -> a +. p /. 100. *. float_of_int b) 0. ord +. float_of_int added in
+            let ord_min = Float.min (Float.max (float_of_int m.floor) pct) (float_of_int owed_ord) in
+            let dfr_min = List.fold_left (fun a (_, (p, b), _) -> a +. p /. 100. *. float_of_int b) 0. dfr +. float_of_int (if m.add_interest then int_dfr else 0) in
+            min (round_cents m.rounding (ord_min +. dfr_min) + (if m.add_over_limit then max 0 (balance - t.Terms.limit) else 0)) (max 0 (balance - already)) in
       let minimum = past_due + fresh in
       let dues = if fresh > 0 then s.dues @ [ must "due" (Due.make ~statement_closed:s.today ~due_on ~deadline:(deadline_for due_on) ~left:fresh ~statement_minimum:minimum) ] else s.dues in
       let st = must "statement" (Statement.make ~from_:s.period_from ~closed_on:s.today ~opening:s.period_opening

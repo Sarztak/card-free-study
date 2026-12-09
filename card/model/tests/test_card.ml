@@ -869,6 +869,12 @@ let () =
   check "Late_fee_only_after_a_missed_deadline catches a fee on another day" (fails Invariants.Late_fee_only_after_a_missed_deadline ~rows:(rows @ [ fee_on (date 2026 3 3) 100 ]) ~final);
   check "Rows_in_date_order catches rows out of order" (fails Invariants.Rows_in_date_order ~rows:(List.rev rows) ~final);
 
+  section "the minimum, rounded once";
+  let tro = ok (Terms.make ~promo:{ p_months = 12; p_rate = 0.; p_after_rate = 24.; p_min_percent = 1.; p_penalty = true } ~limit:600000 ~rate:24. ~due_day:(day 20) ()) in
+  let ro = fst (ok (act tro (fst (ok (borrow tro (ok (open_card tro ~on_:jan1 ~balance:0)) 403000))) (Borrow_promo 63000))) in
+  let sto = List.hd (days tro ro 26).statements in
+  check "A 1 % of $4,030 = $40.30 (above the $35 floor) + P1 1 % of $630 = $6.30: $46.60, rounded up once to $47 (not $41 + $7 = $48)"
+    (sto.interest = 0 && sto.minimum = 4700);
   section "a credit and the interest charged at the statement";
   (* run day by day to [until]; on a deadline day, when [paying s], pay everything due (late amounts too) *)
   let rec go t (s : state) ~until ~paying = if Date.compare s.today until >= 0 then s else

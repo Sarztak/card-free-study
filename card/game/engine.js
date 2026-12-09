@@ -500,11 +500,13 @@
         const ord = charged.map((p, j) => j).filter((j) => !inPlan(charged[j])), dfr = charged.map((p, j) => j).filter((j) => inPlan(charged[j]));
         const owedOrd = ord.reduce((a, j) => a + charged[j].amount, 0), intOrd = ord.reduce((a, j) => a + fresh_i[j], 0), intDfr = dfr.reduce((a, j) => a + fresh_i[j], 0);
         const added = (m.addInterest ? intOrd : 0) + (m.addLateFees ? s.periodLateFees : 0) + (m.addAnnualFee ? s.periodAnnualFees : 0);
-        const pct = roundCents(m.rounding, ord.reduce((a, j) => a + bases[j][0] / 100 * bases[j][1], 0) + added);
+        // worked out exactly and rounded once, on the total (rules.ml)
+        const pct = ord.reduce((a, j) => a + bases[j][0] / 100 * bases[j][1], 0) + added;
         const ordMin = Math.min(Math.max(m.floor, pct), owedOrd);
-        const dfrMin = roundCents(m.rounding, dfr.reduce((a, j) => a + bases[j][0] / 100 * bases[j][1], 0) + (m.addInterest ? intDfr : 0));
-        formula = ordMin + dfrMin + (m.addOverLimit ? Math.max(0, balance - t.limit) : 0);
-        ordPart = { ord, dfr, owedOrd, pct, ordMin, dfrMin };
+        const dfrMin = dfr.reduce((a, j) => a + bases[j][0] / 100 * bases[j][1], 0) + (m.addInterest ? intDfr : 0);
+        const together = roundCents(m.rounding, ordMin + dfrMin);
+        formula = together + (m.addOverLimit ? Math.max(0, balance - t.limit) : 0);
+        ordPart = { ord, dfr, owedOrd, pct, ordMin, dfrMin, together };
       }
       const fresh = balance <= 0 ? 0 : Math.min(formula, Math.max(0, balance - already));
       const minimum = pastDue + fresh;
