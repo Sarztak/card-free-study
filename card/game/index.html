@@ -773,7 +773,7 @@ function setup() {
   const s = takeDraft() || (G && G.setup) || { limit: '1,000', rate: '24', basis: '360', comp: 'daily', due: '20', rule: 'before', gap: '25', sday: '3', date: todayISO(), balance: '0', minint: '0', cap: '', mfloor: '35', mpct: '1', mbase: 'without', mround: 'up', mover: 'no', cutoff: String(E.FIVE_PM), lf1: '30', lf2: '41', af: '0', pen: '29.99', rret: 'next', grace: '1', extra: [] };
   const DAYS = [...Array(28)].map((_, i) => [String(i + 1), `${i + 1}${ordinal(i + 1)}`]).concat([['last', 'Last day of the month']]);
   $('app').innerHTML = `<div class="band start"><h1>Start a card</h1>
-    <p class="sub">A limit, one or two balances each with its own yearly rate, interest every day, charged once a month on the statement. Late and annual fees go into the balance with the lowest rate. Each statement has a minimum payment and a due date. A payment counts that day if made before the cut-off, otherwise the next day; when the due date isn't a business day, the next business day is still on time. Anything left unpaid becomes past due and is added to the next minimum, and a late fee is charged the day after the deadline.</p>
+    <p class="sub">A limit, one or two balances each with its own yearly rate, interest every day, charged once a month on the statement. Late and annual fees always go into balance A. Each statement has a minimum payment and a due date. A payment counts that day if made before the cut-off, otherwise the next day; when the due date isn't a business day, the next business day is still on time. Anything left unpaid becomes past due and is added to the next minimum, and a late fee is charged the day after the deadline.</p>
     <div class="form">
     <section class="card"><h2>Card</h2><div class="fields">
       <div class="fld"><label class="lab" for="f-limit">Credit limit</label><span class="money">$<input id="f-limit" inputmode="decimal" value="${esc(s.limit)}"></span><div class="hint">One limit for all balances together.</div></div>
@@ -1233,8 +1233,8 @@ function workingsLine(s) {
   const all = w.bases.map((_, j) => j), old = st.interest - intOf(all);
   const steps = [];
   const part = (js, withFees) => { const sum = js.reduce((a, j) => a + w.bases[j][0] / 100 * w.bases[j][1], 0), i = intOf(js);
-    const added = [i ? `interest ${money(i)}` : '', withFees && st.lateFees ? `late fees ${money(st.lateFees)}` : '', withFees && st.annualFees ? `annual fee ${money(st.annualFees)}` : ''].filter(Boolean);
-    const raw = sum + i + (withFees ? st.lateFees + st.annualFees : 0);
+    const added = [i ? `interest ${money(i)}` : '', withFees && st.lateFees ? `late fees ${money(st.lateFees)}` : ''].filter(Boolean);
+    const raw = sum + i + (withFees ? st.lateFees : 0);
     return { text: `${js.map(share).join(' + ')}${added.length ? ' + ' + added.join(' + ') : ''} = ${money(Math.round(raw))}`, raw }; };
   if (!w.ordPart) {
     const p = part(all, true), pct = roundTo(p.raw); steps.push(p.text);
