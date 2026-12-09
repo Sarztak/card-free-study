@@ -69,3 +69,9 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`). Random
 - **Actions:** borrow an amount (up to what's available: the limit minus the balance, so a credit adds to it), pay any amount (more than owed leaves a credit, 12 CFR 1026.11).
 - **Each day:** the actions in order, then interest = base × rate ÷ day basis; whole cents are added to the balance as a row.
 - **Consequences:** interest uses the limit, so paying it frees limit. Interest can push the balance past the limit; borrowing can't. A credit earns no interest. Nothing makes the person pay: that's level 1.
+
+## Recording a change
+
+Every rule or setting change is written where it applies: DEFAULTS.md's tables and the settings tables and sections of
+the Card Engine Reference (rule, range, default, basis). The reference's decisions log only adds when it was decided,
+why, and what it was before; a change that is only in the log is not recorded.
