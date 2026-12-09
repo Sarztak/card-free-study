@@ -143,7 +143,7 @@ function readTerms(raw) {
   const dueDay = raw.due === 'last' ? 'last' : Number(raw.due);
   const statementRule = raw.rule === 'fixed' ? { kind: 'fixed', day: Number(raw.sday) } : { kind: 'before', days: Number(raw.gap) };
   const minimumInterest = cents(raw.minint || '0'), creditCap = String(raw.cap || '').trim() === '' ? null : cents(raw.cap);
-  const minimum = { floor: cents(raw.mfloor || '0'), percent: parseFloat(raw.mpct), base: raw.mbase, addInterest: true, addLateFees: true, addAnnualFee: true, rounding: raw.mround, addOverLimit: raw.mover === 'yes' };
+  const minimum = { floor: cents(raw.mfloor || '0'), percent: parseFloat(raw.mpct), base: raw.mbase, rounding: raw.mround, addOverLimit: raw.mover === 'yes' };
   return E.makeTerms({ limit: cents(raw.limit), rate: parseFloat(raw.rate), dayBasis: Number(raw.basis), compounding: raw.comp, dueDay, statementRule, minimumInterest, creditCap, minimum, cutoff: Number(raw.cutoff ?? E.FIVE_PM),
     lateFeeFirst: cents(raw.lf1 ?? '30'), lateFeeRepeat: cents(raw.lf2 ?? '41'), annualFee: cents(raw.af || '0'),
     penaltyRate: String(raw.pen ?? '').trim() === '' ? null : parseFloat(raw.pen), reviewReturn: (raw.rret ?? 'next') === 'next' ? 'next' : Number(raw.rret), grace: Number(raw.grace ?? '1'),
@@ -286,7 +286,7 @@ function setup() {
     </div></section>
     <section class="card"><h2>Minimum payment</h2><div class="fields">
       <div class="fld"><label class="lab" for="f-mfloor">Floor</label><span class="money">$<input id="f-mfloor" inputmode="decimal" value="${esc(s.mfloor ?? '35')}"></span><div class="hint">Below it, the whole balance is the minimum.</div></div>
-      <div class="fld"><span class="lab">Percent taken from</span>${dropdown('f-mbase', [['without', 'Balance without this statement\'s interest (default)'], ['whole', 'Whole balance (interest counted twice)']], s.mbase ?? 'without')}</div>
+      <div class="fld"><span class="lab">Percent taken from</span>${dropdown('f-mbase', [['without', 'Balance without this statement\'s interest and late fee (default)'], ['whole', 'Whole balance (interest and late fee counted twice)']], s.mbase ?? 'without')}</div>
       <div class="fld"><span class="lab">Rounding</span>${dropdown('f-mround', [['up', 'Up to the dollar (default)'], ['down', 'Down to the dollar'], ['cent', 'To the cent']], s.mround ?? 'up')}</div>
       <div class="fld"><span class="lab">Amount over the limit added</span>${dropdown('f-mover', [['no', 'No (default)'], ['yes', 'Yes']], s.mover ?? 'no')}</div>
     </div></section>

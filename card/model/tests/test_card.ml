@@ -869,6 +869,15 @@ let () =
   check "Late_fee_only_after_a_missed_deadline catches a fee on another day" (fails Invariants.Late_fee_only_after_a_missed_deadline ~rows:(rows @ [ fee_on (date 2026 3 3) 100 ]) ~final);
   check "Rows_in_date_order catches rows out of order" (fails Invariants.Rows_in_date_order ~rows:(List.rev rows) ~final);
 
+  section "the minimum and fees";
+  let taf = ok (Terms.make ~annual_fee:10000 ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
+  let saf = List.hd (days taf (ok (open_card taf ~on_:jan1 ~balance:0)) 26).statements in
+  check "a $100 annual fee alone: it counts through the 1 % ($1), so the $35 floor applies (not the whole $100)"
+    (saf.annual_fees = 10000 && saf.closing = 10000 && saf.minimum = 3500);
+  let tcf = ok (Terms.make ~more_balances:[ { min_percent = 1.; name = "B"; rate = 28.; grace = false; cap = None; fee = Some { flat = 1000; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~minimum:{ default_minimum with floor = 0 } ~limit:500000 ~rate:24. ~due_day:(day 20) ()) in
+  let scf = List.hd (days tcf (fst (ok (borrow_in tcf (ok (open_card tcf ~on_:jan1 ~balance:0)) 1 300000))) 26).statements in
+  check "a transaction fee ($150 on a $3,000 cash advance) stays in the base: 1 % of $3,150 + interest, nothing added in full"
+    (scf.transaction_fees = 15000 && scf.minimum = 100 * int_of_float (Float.ceil ((0.01 *. 315000. +. float_of_int scf.interest) /. 100.)));
   section "the minimum, rounded once";
   let tro = ok (Terms.make ~promo:{ p_months = 12; p_rate = 0.; p_after_rate = 24.; p_min_percent = 1.; p_penalty = true } ~limit:600000 ~rate:24. ~due_day:(day 20) ()) in
   let ro = fst (ok (act tro (fst (ok (borrow tro (ok (open_card tro ~on_:jan1 ~balance:0)) 403000))) (Borrow_promo 63000))) in

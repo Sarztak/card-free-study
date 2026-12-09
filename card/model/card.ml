@@ -51,12 +51,14 @@ let fixed_gap y m ~statement_day ~due_day =
    Separately, a check that always holds (not a setting): what is due is never more than what is owed, so the minimum is never
    more than the closing balance and is 0 when it closes at 0 or in credit (Statement and State makers). Fees join in step 3. *)
 type percent_base = Whole_balance          (* Citi: the closing balance, so this statement's interest is counted twice *)
-                  | Without_new_charges    (* Bank of America (as reported): the balance without this statement's interest *)
+                  | Without_new_charges    (* Bank of America: the balance without this statement's interest and late fee *)
 type rounding = Up_to_dollar | Down_to_dollar | To_cent
-type minimum_rule = { floor : money; percent : percent; base : percent_base; add_interest : bool; add_late_fees : bool;
-                      add_annual_fee : bool; rounding : rounding; add_over_limit : bool }
-let default_minimum = { floor = 3500; percent = 1.; base = Without_new_charges; add_interest = true; add_late_fees = true;
-                        add_annual_fee = true; rounding = Up_to_dollar; add_over_limit = false }
+(* This statement's interest and late fee are always added in full; every other fee (annual, transaction) stays in the balance
+   and counts through the percent (Bank of America: "your New Balance Total except for any new interest charges and any new
+   Late Fee", plus those two; Citi: 1% of the whole balance "plus any billed interest or minimum interest charge, plus any late
+   fee"; decided 9 Dec, was: the annual fee also added in full, by a switch with no source). *)
+type minimum_rule = { floor : money; percent : percent; base : percent_base; rounding : rounding; add_over_limit : bool }
+let default_minimum = { floor = 3500; percent = 1.; base = Without_new_charges; rounding = Up_to_dollar; add_over_limit = false }
 
 (* ---------- fees (DEFAULTS.md, "Level 1, step 3") ----------
    Late fee safe harbor (12 CFR 1026.52(b)(1)(ii)): the most an issuer may charge without justifying its costs; adjusted
@@ -377,7 +379,7 @@ type window = { statement : money; deadline : date; paid : money; holds_statemen
    stmt, paid    what this balance closed at, and the payments that reached it since
    per_dollar    interest one dollar of it would have built up since the close (held while it was in grace)
    held_new      held interest on what was added to it since the close *)
-(* card_fees: late and annual fees charged into it this period (left out of its base for the minimum) *)
+(* card_fees: late fees charged into it this period (left out of its base for the minimum, then added in full) *)
 (* A deferred purchase's balance (level 4):
    bought_on, ends_on   the purchase day and the day it must be paid in full by (inclusive)
    last_two_from        from the day after this statement date, the excess goes to it first: the last two statement periods

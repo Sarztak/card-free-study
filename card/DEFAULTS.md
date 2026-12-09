@@ -37,8 +37,8 @@ The model (`model/`) works with whatever terms it's given. This file records whi
 |---|---|---|---|
 | Floor | dollars | **$35** | Chase, Amex, Discover $35; Wells Fargo, Bank of America $25; U.S. Bank $30; Citi $27 (AllCards summary of agreements; Citi from its agreement) |
 | Percent | % | **1 %** | Most issuers; Discover 2 % (AllCards) |
-| What the percent is taken from (two methods) | **whole balance** (this statement's interest and fees included, then added again: they are counted twice) or **balance without this statement's interest and fees** (each dollar counted once) | **without** | Whole balance: Citi ("1% of the Calculated New Balance plus ... billed interest charges", agreement). Without: Bank of America ("excluding new interest and new late fee", AllCards). The others' base isn't stated in the summary |
-| Added in the percent part | interest; late fee; annual fee | **all three** | Citi adds interest, minimum interest charge, late fee |
+| What the percent is taken from (two methods) | **whole balance** (this statement's interest and late fee included, then added again: they are counted twice) or **balance without this statement's interest and late fee** (each dollar counted once) | **without** | Whole balance: Citi ("1% of the Adjusted New Balance ... plus any billed interest or minimum interest charge, plus any late fee"; Adjusted New Balance is the New Balance, all fees in it). Without: Bank of America ("your New Balance Total except for any new interest charges and any new Late Fee") |
+| Added in full | this statement's interest and late fee, always (not a setting) | | Citi and Bank of America add exactly these two. The annual fee and transaction fees are not added: they stay in the balance and count through the percent (decided 9 Dec; was: the annual fee also added in full, with no source, so a $100 fee alone made a $100 minimum) |
 | Rounding | up to the dollar, down to the dollar, to the cent | **up to the dollar** | Citi and U.S. Bank up; Bank of America down |
 | Amount over the limit added | yes / no | **no** | U.S. Bank adds it |
 
