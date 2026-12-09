@@ -1235,11 +1235,13 @@ function workingsLine(s) {
   const share = (j) => `${nm(j)} ${w.bases[j][0]}% of ${money(w.bases[j][1])} (${money(Math.round(w.bases[j][0] / 100 * w.bases[j][1]))})`;
   const intOf = (js) => js.reduce((a, j) => a + w.freshInterest[j], 0);
   const roundTo = (x) => Math.round(x);
+  // A statement closed by an earlier version of the game (kept across an update) has no lateLeft: it used the whole late fee.
+  const lateLeft = w.lateLeft ?? st.lateFees;
   const all = w.bases.map((_, j) => j), old = st.interest - intOf(all);
   const steps = [];
   const part = (js, withFees) => { const sum = js.reduce((a, j) => a + w.bases[j][0] / 100 * w.bases[j][1], 0), i = intOf(js);
-    const added = [i ? `interest ${money(i)}` : '', withFees && w.lateLeft ? `late fee still owed ${money(w.lateLeft)}` : ''].filter(Boolean);
-    const raw = sum + i + (withFees ? w.lateLeft : 0);
+    const added = [i ? `interest ${money(i)}` : '', withFees && lateLeft ? `late fee still owed ${money(lateLeft)}` : ''].filter(Boolean);
+    const raw = sum + i + (withFees ? lateLeft : 0);
     return { text: `${js.map(share).join(' + ')}${added.length ? ' + ' + added.join(' + ') : ''} = ${money(Math.round(raw))}`, raw }; };
   if (!w.ordPart) {
     const p = part(all, true), pct = roundTo(p.raw); steps.push(p.text);
