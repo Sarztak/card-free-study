@@ -266,6 +266,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
     if (f.pastDue < 0 || f.pastDue > f.minimum) ps.push('past_due_above_minimum');
     const sum = (g) => f.parts.reduce((a, p) => a + g(p), 0);
     if (sum((p) => p.purchases) !== f.purchases || sum((p) => p.interest) !== f.interest || sum((p) => p.closing) !== Math.max(0, f.closing) || f.parts.some((p) => p.closing < 0)) ps.push('balances_do_not_add_up');
+    if (f.interestYear < f.interest || f.feesYear < f.lateFees + f.annualFees + f.transactionFees) ps.push('year_total_below_period');
     return ps;
   }
   const must = (what, ps, v) => { if (ps.length) throw new Error(`engine bug: ${what} ${ps.join(', ')}`); return v; };
@@ -628,10 +629,13 @@ tr.waiting td{color:var(--sub);font-style:italic}
       }
       const fresh = balance <= 0 ? 0 : Math.min(formula, Math.max(0, balance - already));
       const minimum = pastDue + fresh;
+      // earlier statements closed in this calendar year (rules.ml; 1026.7(b)(6))
+      const thisYear = (f) => s.statements.reduce((a, x) => ymd(x.closedOn)[0] === ymd(s.today)[0] ? a + f(x) : a, 0);
       const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh, statementMinimum: minimum })] : s.dues;
       statement = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases, payments: s.periodPayments,
         interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, transactionFees: s.periodTransactionFees, closing: balance, due: dueOn, pastDue, minimum,
-        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, ...(p.lot && !p.lot.ended ? (p.lot.deferred ? { payBy: p.lot.endsOn } : { promoEnds: p.lot.endsOn }) : {}) })) };  // payBy: the game shows it (12 CFR 1026.7(b)(14))
+        interestYear: interest + thisYear((x) => x.interest), feesYear: s.periodLateFees + s.periodAnnualFees + s.periodTransactionFees + thisYear((x) => x.lateFees + x.annualFees + x.transactionFees),
+        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, ...(p.lot && !p.lot.ended ? (p.lot.deferred ? { payBy: p.lot.endsOn } : { promoEnds: p.lot.endsOn }) : {}) })) };  // payBy: a running deferred balance's pay-in-full date (rules.ml part_pay_by; 12 CFR 1026.7(b)(14)); promoEnds: game only
       // How the minimum was worked out (the game shows it; not on a real statement, and not part of the model's statement).
       const workings = { bases, formula, fresh, cappedBy: balance - already, freshInterest: fresh_i, lateLeft: lateLeft.reduce((a, c) => a + c, 0), ordPart };
       must('statement', statementProblems(statement), statement);
@@ -1120,7 +1124,7 @@ function play() {
   </div>
   <div class="band" style="padding-top:0"><h2>Statements</h2>
     <div class="scroll" style="max-height:340px"><table><thead><tr><th>Period</th><th class="n">Owed at start</th><th class="n">Purchases</th><th class="n">Payments</th><th class="n">Interest</th><th class="n">Fees</th><th class="n">Owed at close</th><th class="n">Unpaid from earlier minimums</th><th class="n">Minimum due (includes unpaid)</th><th>Due</th></tr></thead><tbody>
-    ${s.statements.length ? s.statements.map((x) => `<tr><td>${short(x.from)} – ${shortY(x.closedOn)}</td><td class="n">${money(x.opening)}</td><td class="n">${money(x.purchases)}</td><td class="n">${money(x.payments)}</td><td class="n" style="color:var(--mintInk)">${money(x.interest)}</td><td class="n" style="${x.lateFees ? 'color:var(--red)' : ''}">${money(x.lateFees + x.annualFees + (x.transactionFees || 0))}</td><td class="n"><b>${money(x.closing)}</b></td><td class="n" style="${x.pastDue ? 'color:var(--red)' : ''}">${money(x.pastDue)}</td><td class="n"><b>${money(x.minimum)}</b></td><td>${shortY(x.due)}</td></tr>${multi() ? x.parts.map((p, i) => `<tr class="sub"><td style="padding-left:18px">${esc(bname(i))}</td><td></td><td class="n">${money(p.purchases)}</td><td></td><td class="n">${money(p.interest)}</td><td></td><td class="n">${money(p.closing)}</td><td colspan="3">${p.payBy ? `Pay ${esc(bname(i))} in full by ${shortY(p.payBy)} to avoid its deferred interest` : p.promoEnds ? `Promotional rate until ${shortY(p.promoEnds)}` : ''}</td></tr>`).join('') : ''}`).join('') : `<tr><td colspan="10" class="sub">The first statement closes on ${shortY(s.nextClose)}.</td></tr>`}
+    ${s.statements.length ? s.statements.map((x) => `<tr><td>${short(x.from)} – ${shortY(x.closedOn)}</td><td class="n">${money(x.opening)}</td><td class="n">${money(x.purchases)}</td><td class="n">${money(x.payments)}</td><td class="n" style="color:var(--mintInk)">${money(x.interest)}</td><td class="n" style="${x.lateFees ? 'color:var(--red)' : ''}">${money(x.lateFees + x.annualFees + (x.transactionFees || 0))}</td><td class="n"><b>${money(x.closing)}</b></td><td class="n" style="${x.pastDue ? 'color:var(--red)' : ''}">${money(x.pastDue)}</td><td class="n"><b>${money(x.minimum)}</b></td><td>${shortY(x.due)}</td></tr>${stmtDetails(x)}${multi() ? x.parts.map((p, i) => `<tr class="sub"><td style="padding-left:18px">${esc(bname(i))}</td><td></td><td class="n">${money(p.purchases)}</td><td></td><td class="n">${money(p.interest)}</td><td></td><td class="n">${money(p.closing)}</td><td colspan="3">${p.payBy ? `Pay ${esc(bname(i))} in full by ${shortY(p.payBy)} to avoid its deferred interest` : p.promoEnds ? `Promotional rate until ${shortY(p.promoEnds)}` : ''}</td></tr>`).join('') : ''}`).join('') : `<tr><td colspan="10" class="sub">The first statement closes on ${shortY(s.nextClose)}.</td></tr>`}
     </tbody></table></div></div>
   <div class="band" style="padding-top:0"><h2>Card rows</h2>
     <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>
@@ -1257,6 +1261,12 @@ function workingsLine(s) {
   if (w.fresh < w.formula) steps.push(`more than what is owed beyond earlier minimums, so ${money(w.fresh)}`);
   if (st.pastDue) steps.push(`plus ${money(st.pastDue)} unpaid from earlier = ${money(st.minimum)}`);
   return `<div class="period" style="color:var(--sub);font-size:.92em"><span>How the ${money(st.minimum)} minimum on the ${shortY(st.closedOn)} statement was worked out (the next one is worked out when ${short(s.nextClose)} closes; shown here only, a statement shows the total): ${steps.join('; ')}.</span></div>`;
+}
+// What a statement must also show (12 CFR 1026.7(b)(6), (b)(11)): fees by type, the year-to-date totals, and the cost of paying late.
+function stmtDetails(x) {
+  const t = G.terms, fees = [x.lateFees ? `late ${money(x.lateFees)}` : '', x.annualFees ? `annual ${money(x.annualFees)}` : '', x.transactionFees ? `transaction ${money(x.transactionFees)}` : ''].filter(Boolean);
+  const late = `If paid late: a late fee of up to ${money(Math.max(t.lateFeeFirst, t.lateFeeRepeat))}${t.penaltyRate !== null ? ` and the penalty rate of ${t.penaltyRate}%` : ''}`;
+  return `<tr class="sub"><td colspan="10" style="padding-left:18px;color:var(--sub)">Fees: ${fees.length ? fees.join(', ') : 'none'} · This year so far (to ${shortY(x.closedOn)}): interest ${money(x.interestYear)}, fees ${money(x.feesYear)} · ${late}</td></tr>`;
 }
 function ordinal(n) { return n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'; }
 

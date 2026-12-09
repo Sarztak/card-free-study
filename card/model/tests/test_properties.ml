@@ -557,6 +557,11 @@ let run_card ~verbose seed =
          (fun () -> Printf.sprintf "closed %s due %s" (ds st.closed_on) (ds st.due));
        chk "S5 statements close on the card's statement date" (List.exists (fun c -> Date.compare c st.closed_on = 0) (closes_around t st.closed_on))
          (fun () -> Printf.sprintf "closed %s, not a statement date of the rule" (ds st.closed_on));
+       (let same = List.filter (fun (x : statement) -> x.closed_on.Date.year = st.closed_on.Date.year) !stmts in
+        let fees (x : statement) = x.late_fees + x.annual_fees + x.transaction_fees in
+        chk "S7 year-to-date interest and fees = the sums over this calendar year's statements, this one included (1026.7(b)(6))"
+          (st.interest_year = List.fold_left (fun a (x : statement) -> a + x.interest) 0 same && st.fees_year = List.fold_left (fun a x -> a + fees x) 0 same)
+          (fun () -> Printf.sprintf "%s year interest %s fees %s" (ds st.closed_on) (fm st.interest_year) (fm st.fees_year)));
        (* minimum *)
        chk "M1 0 <= minimum <= what is owed" (st.minimum >= 0 && st.minimum <= max 0 st.closing)
          (fun () -> Printf.sprintf "%s minimum %s closing %s" (ds st.closed_on) (fm st.minimum) (fm st.closing));

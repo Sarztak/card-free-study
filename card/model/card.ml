@@ -303,22 +303,27 @@ type statement_problem =
   | Minimum_outside_0_to_closing        (* 0 <= minimum <= the closing balance owed *)
   | Past_due_above_minimum              (* the minimum includes the past due *)
   | Balances_do_not_add_up              (* the balances' purchases, interest and closings add up to the card's *)
+  | Year_total_below_period             (* the year-to-date interest and fees include this statement's *)
 
 (* A statement: what happened in one statement period, as the card shows it, with the minimum payment due.
    past_due  what was left unpaid of earlier minimums whose due date has passed; included in minimum.
-   parts     each balance's purchases, interest and closing (12 CFR 1026.7(b)(4), (b)(6): interest and rates by balance). *)
-type statement_part = { part_purchases : money; part_interest : money; part_closing : money }
+   parts     each balance's purchases, interest and closing (12 CFR 1026.7(b)(4), (b)(6): interest and rates by balance);
+             part_pay_by: for a deferred balance whose plan is running, the date it must be paid in full by to avoid its
+             interest, on every statement during the plan (1026.7(b)(14)).
+   interest_year, fees_year  total interest and total fees charged in the calendar year so far, this statement's included
+             (statements are counted by the year of their closing date) (1026.7(b)(6)). *)
+type statement_part = { part_purchases : money; part_interest : money; part_closing : money; part_pay_by : date option }
 module Statement : sig
   type t = private { from_ : date; closed_on : date; opening : money; purchases : money; payments : money;
                      interest : money; late_fees : money; annual_fees : money; transaction_fees : money; closing : money; due : date; past_due : money; minimum : money;
-             parts : statement_part list }
+             interest_year : money; fees_year : money; parts : statement_part list }
   val make : from_:date -> closed_on:date -> opening:money -> purchases:money -> payments:money -> interest:money ->
-    late_fees:money -> annual_fees:money -> transaction_fees:money -> closing:money -> due:date -> past_due:money -> minimum:money -> parts:statement_part list -> (t, statement_problem list) result
+    late_fees:money -> annual_fees:money -> transaction_fees:money -> closing:money -> due:date -> past_due:money -> minimum:money -> interest_year:money -> fees_year:money -> parts:statement_part list -> (t, statement_problem list) result
 end = struct
   type t = { from_ : date; closed_on : date; opening : money; purchases : money; payments : money;
              interest : money; late_fees : money; annual_fees : money; transaction_fees : money; closing : money; due : date; past_due : money; minimum : money;
-             parts : statement_part list }
-  let make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~late_fees ~annual_fees ~transaction_fees ~closing ~due ~past_due ~minimum ~parts =
+             interest_year : money; fees_year : money; parts : statement_part list }
+  let make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~late_fees ~annual_fees ~transaction_fees ~closing ~due ~past_due ~minimum ~interest_year ~fees_year ~parts =
     let ps = (if Date.compare closed_on from_ < 0 then [ Period_ends_before_it_starts ] else [])
              @ (if purchases < 0 || payments < 0 || interest < 0 || late_fees < 0 || annual_fees < 0 || transaction_fees < 0 then [ Amount_below_zero ] else [])
              @ (if closing <> opening + purchases - payments + interest + late_fees + annual_fees + transaction_fees then [ Closing_does_not_add_up ] else [])
@@ -327,8 +332,9 @@ end = struct
              @ (if past_due < 0 || past_due > minimum then [ Past_due_above_minimum ] else [])
              @ (let sum f = List.fold_left (fun a p -> a + f p) 0 parts in
                 if sum (fun p -> p.part_purchases) <> purchases || sum (fun p -> p.part_interest) <> interest
-                   || sum (fun p -> p.part_closing) <> max 0 closing || List.exists (fun p -> p.part_closing < 0) parts then [ Balances_do_not_add_up ] else []) in
-    if ps = [] then Ok { from_; closed_on; opening; purchases; payments; interest; late_fees; annual_fees; transaction_fees; closing; due; past_due; minimum; parts } else Error ps
+                   || sum (fun p -> p.part_closing) <> max 0 closing || List.exists (fun p -> p.part_closing < 0) parts then [ Balances_do_not_add_up ] else [])
+             @ (if interest_year < interest || fees_year < late_fees + annual_fees + transaction_fees then [ Year_total_below_period ] else []) in
+    if ps = [] then Ok { from_; closed_on; opening; purchases; payments; interest; late_fees; annual_fees; transaction_fees; closing; due; past_due; minimum; interest_year; fees_year; parts } else Error ps
 end
 type statement = Statement.t
 

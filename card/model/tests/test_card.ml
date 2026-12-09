@@ -113,9 +113,13 @@ let () =
   let mk ?(from_ = jan1) ?(closed_on = date 2026 1 26) ?(opening = 0) ?(purchases = 50000) ?(payments = 0) ?(interest = 874)
       ?(closing = 50874) ?(due = date 2026 2 20) ?(past_due = 0) ?(minimum = 3500) ?(late_fees = 0) ?(annual_fees = 0) () =
     Statement.make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~late_fees ~annual_fees ~transaction_fees:0 ~closing ~due ~past_due ~minimum
-      ~parts:[ { part_purchases = purchases; part_interest = interest; part_closing = max 0 closing } ] in
+      ~interest_year:interest ~fees_year:(late_fees + annual_fees) ~parts:[ { part_purchases = purchases; part_interest = interest; part_closing = max 0 closing; part_pay_by = None } ] in
   check "statement: minimum above the closing balance refused" (mk ~minimum:50875 () = Error [ Minimum_outside_0_to_closing ]);
   check "statement: past due above the minimum refused" (mk ~past_due:3600 () = Error [ Past_due_above_minimum ]);
+  check "statement: year-to-date interest below this statement's refused"
+    (match mk () with Ok x -> Statement.make ~from_:x.from_ ~closed_on:x.closed_on ~opening:x.opening ~purchases:x.purchases ~payments:x.payments
+       ~interest:x.interest ~late_fees:0 ~annual_fees:0 ~transaction_fees:0 ~closing:x.closing ~due:x.due ~past_due:0 ~minimum:x.minimum
+       ~interest_year:(x.interest - 1) ~fees_year:0 ~parts:x.parts = Error [ Year_total_below_period ] | Error _ -> false);
   check "due: amount 0 refused" (Due.make ~statement_closed:jan1 ~due_on:(date 2026 1 22) ~deadline:(date 2026 1 22) ~left:0 ~statement_minimum:3500 = Error [ Due_amount_not_above_zero ]);
   check "due: deadline that isn't the next business day refused (due Sun Dec 20, 2026; deadline must be Mon Dec 21)"
     (Due.make ~statement_closed:(date 2026 11 25) ~due_on:(date 2026 12 20) ~deadline:(date 2026 12 20) ~left:100 ~statement_minimum:3500 = Error [ Deadline_not_next_business_day ]);
@@ -851,7 +855,7 @@ let () =
   check "Statement_matches_rows catches a missing row" (fails Invariants.Statement_matches_rows ~rows:(rows_without first_purchase) ~final);
   let shifted = ok (State.update t final ~statements:(match final.statements with
     | x :: tl -> ok (Statement.make ~from_:x.from_ ~closed_on:x.closed_on ~opening:(x.opening + 1) ~purchases:x.purchases ~payments:x.payments
-                       ~interest:x.interest ~late_fees:x.late_fees ~annual_fees:x.annual_fees ~transaction_fees:x.transaction_fees ~closing:(x.closing + 1) ~due:x.due ~past_due:x.past_due ~minimum:x.minimum
+                       ~interest:x.interest ~late_fees:x.late_fees ~annual_fees:x.annual_fees ~transaction_fees:x.transaction_fees ~closing:(x.closing + 1) ~due:x.due ~past_due:x.past_due ~minimum:x.minimum ~interest_year:x.interest_year ~fees_year:x.fees_year
                        ~parts:(List.mapi (fun i p -> if i > 0 then p else { p with part_closing = p.part_closing + max 0 (x.closing + 1) - max 0 x.closing }) x.parts)) :: tl | [] -> []) ()) in
   check "Statements_follow_on catches a statement that doesn't open with the last closing" (fails Invariants.Statements_follow_on ~rows ~final:shifted);
   let extra = ok (Row.make ~on_:(date 2026 3 31) ~what:Interest ~amount:1 ~balance_after:final.balance ()) in

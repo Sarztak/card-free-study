@@ -615,11 +615,16 @@ let end_of_day (t : terms) (s : state) =
             let dfr_min = List.fold_left (fun a (_, (p, b), _) -> a +. p /. 100. *. float_of_int b) 0. dfr +. float_of_int int_dfr in
             min (round_cents (ord_min +. dfr_min) + (if m.add_over_limit then max 0 (balance - t.Terms.limit) else 0)) (max 0 (balance - already)) in
       let minimum = past_due + fresh in
+      (* earlier statements closed in this calendar year (1026.7(b)(6): totals for the calendar year to date) *)
+      let this_year f = List.fold_left (fun a (st : statement) -> if st.closed_on.Date.year = s.today.Date.year then a + f st else a) 0 s.State.statements in
       let dues = if fresh > 0 then s.dues @ [ must "due" (Due.make ~statement_closed:s.today ~due_on ~deadline:(deadline_for due_on) ~left:fresh ~statement_minimum:minimum) ] else s.dues in
       let st = must "statement" (Statement.make ~from_:s.period_from ~closed_on:s.today ~opening:s.period_opening
         ~purchases:s.period_purchases ~payments:s.period_payments ~interest ~late_fees:s.period_late_fees
         ~annual_fees:s.period_annual_fees ~transaction_fees:s.period_transaction_fees ~closing:balance ~due:due_on ~past_due ~minimum
-        ~parts:(List.map2 (fun (p : part) c -> { part_purchases = p.purchases; part_interest = c; part_closing = p.amount }) parts charges)) in
+        ~interest_year:(interest + this_year (fun st -> st.interest))
+        ~fees_year:(s.period_late_fees + s.period_annual_fees + s.period_transaction_fees + this_year (fun st -> st.late_fees + st.annual_fees + st.transaction_fees))
+        ~parts:(List.map2 (fun (p : part) c -> { part_purchases = p.purchases; part_interest = c; part_closing = p.amount;
+          part_pay_by = (match p.lot with Some l when l.deferred && not l.ended -> Some l.ends_on | _ -> None) }) parts charges)) in
       (* The amount to pay in full for the grace period: the whole statement, or (setting) less each plan balance whose end
          date is not before the due date, plus its own share of the minimum (percent of its base, plus this period's interest
          on it), the shares worked out exactly and rounded once, to the cent. Never less than the minimum: paying it must

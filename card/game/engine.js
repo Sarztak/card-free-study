@@ -151,6 +151,7 @@
     if (f.pastDue < 0 || f.pastDue > f.minimum) ps.push('past_due_above_minimum');
     const sum = (g) => f.parts.reduce((a, p) => a + g(p), 0);
     if (sum((p) => p.purchases) !== f.purchases || sum((p) => p.interest) !== f.interest || sum((p) => p.closing) !== Math.max(0, f.closing) || f.parts.some((p) => p.closing < 0)) ps.push('balances_do_not_add_up');
+    if (f.interestYear < f.interest || f.feesYear < f.lateFees + f.annualFees + f.transactionFees) ps.push('year_total_below_period');
     return ps;
   }
   const must = (what, ps, v) => { if (ps.length) throw new Error(`engine bug: ${what} ${ps.join(', ')}`); return v; };
@@ -513,10 +514,13 @@
       }
       const fresh = balance <= 0 ? 0 : Math.min(formula, Math.max(0, balance - already));
       const minimum = pastDue + fresh;
+      // earlier statements closed in this calendar year (rules.ml; 1026.7(b)(6))
+      const thisYear = (f) => s.statements.reduce((a, x) => ymd(x.closedOn)[0] === ymd(s.today)[0] ? a + f(x) : a, 0);
       const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh, statementMinimum: minimum })] : s.dues;
       statement = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases, payments: s.periodPayments,
         interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, transactionFees: s.periodTransactionFees, closing: balance, due: dueOn, pastDue, minimum,
-        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, ...(p.lot && !p.lot.ended ? (p.lot.deferred ? { payBy: p.lot.endsOn } : { promoEnds: p.lot.endsOn }) : {}) })) };  // payBy: the game shows it (12 CFR 1026.7(b)(14))
+        interestYear: interest + thisYear((x) => x.interest), feesYear: s.periodLateFees + s.periodAnnualFees + s.periodTransactionFees + thisYear((x) => x.lateFees + x.annualFees + x.transactionFees),
+        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, ...(p.lot && !p.lot.ended ? (p.lot.deferred ? { payBy: p.lot.endsOn } : { promoEnds: p.lot.endsOn }) : {}) })) };  // payBy: a running deferred balance's pay-in-full date (rules.ml part_pay_by; 12 CFR 1026.7(b)(14)); promoEnds: game only
       // How the minimum was worked out (the game shows it; not on a real statement, and not part of the model's statement).
       const workings = { bases, formula, fresh, cappedBy: balance - already, freshInterest: fresh_i, lateLeft: lateLeft.reduce((a, c) => a + c, 0), ordPart };
       must('statement', statementProblems(statement), statement);
