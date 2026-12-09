@@ -34,7 +34,7 @@ let random_terms () =
   let deferred = if Random.bool () then None else Some { d_months = 6 + Random.int 19; d_min_percent = pick [ 1.; 3.5 ]; d_rate = pick [ rate; 0.; 26.99 ]; d_penalty = Random.bool () } in
   let deferred_rank = pick [ Deferred_at_zero; Deferred_at_its_rate ] in
   let promo = if Random.bool () then None else Some { p_months = 6 + Random.int 19; p_rate = pick [ 0.; 5.99 ]; p_after_rate = pick [ rate; 29.99 ]; p_min_percent = pick [ 1.; 2.5 ]; p_penalty = Random.bool () } in
-  let transfer_offer = if Random.bool () then None else Some { t_months = 6 + Random.int 19; t_rate = pick [ 0.; 3.99 ]; t_after_rate = pick [ rate; 26.99 ]; t_min_percent = pick [ 1.; 2. ]; t_penalty = Random.bool (); t_fee = { flat = 500; percent_of = pick [ 3.; 5. ]; into_first = Random.bool () } } in
+  let transfer_offer = if Random.bool () then None else Some { t_months = (if Random.int 4 = 0 then None else Some (6 + Random.int 19)); t_rate = pick [ 0.; 3.99 ]; t_after_rate = pick [ rate; 26.99 ]; t_min_percent = pick [ 1.; 2. ]; t_penalty = Random.bool (); t_fee = { flat = 500; percent_of = pick [ 3.; 5. ]; into_first = Random.bool () } } in
   let plans_left_out_of_grace = Random.bool () and floor_ordinary_only = Random.bool () in
   let more_deferred = if deferred = None || Random.bool () then [] else [ { d_months = 6 + Random.int 19; d_min_percent = 3.5; d_rate = pick [ rate; 26.99 ]; d_penalty = Random.bool () } ] in
   let more_promo = if promo = None || Random.bool () then [] else [ { p_months = 6 + Random.int 19; p_rate = pick [ 0.; 9.99 ]; p_after_rate = pick [ rate; 26.99 ]; p_min_percent = 2.; p_penalty = Random.bool () } ] in

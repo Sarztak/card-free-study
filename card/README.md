@@ -21,7 +21,7 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`). Random
 | 0 | A limit, one yearly rate, interest every day (compounded, using the limit), borrow up to what's available, pay any amount (extra stays as a credit) | **Built** |
 | 1 | The monthly rhythm: statement, interest charged on it, due date, the minimum, late fee, penalty rate after 60 days late, charge-off at 180 days | **Built** |
 | 2 | Grace period: a statement paid in full by its due date means its purchases are charged no interest | **Built** |
-| 3 | Several balances on one card, each with its own rate; where a payment goes; then the kinds (cash advances, transfers) and the protected balance | **Built**: several balances (the game: up to three), a fee on each transaction, a cash advance preset (a transfer without an offer is a custom balance) |
+| 3 | Several balances on one card, each with its own rate; where a payment goes; then the kinds (cash advances, transfers) and the protected balance | **Built**: several balances (the game: up to three), a fee on each transaction, a cash advance preset |
 | 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | **Built**: a promotional rate on any balance (from opening); deferred interest, promotional-rate purchases and a balance transfer offer (each its own balance); transfers at any time. Fixed-payment and hardship plans left out |
 
 ## Level 4, step 3 in words

@@ -165,8 +165,10 @@ type promo_plan = { p_months : int; p_rate : percent; p_after_rate : percent; p_
 (* A balance transfer offer (level 4): each transfer made under it is its own balance, T1, T2, ..., at t_rate for t_months
    from the transfer day (at least 6, 1026.55(b)(1)), then at t_after_rate; a fee on each transfer (the greater of a flat
    amount and a percent; Chase and Citi: "$5 or 5%"), into the transfer's own balance by default (Citi) or into A.
-   Otherwise the same rules as a promotional purchase. *)
-type transfer_plan = { t_months : int; t_rate : percent; t_after_rate : percent; t_min_percent : percent; t_penalty : bool; t_fee : transaction_fee }
+   Otherwise the same rules as a promotional purchase. t_months = None: no offer (decided 9 Dec): each transfer is still its
+   own transfer balance, but at t_after_rate (the card's transfer rate) from the transfer day, with no end date: an ordinary
+   balance from the start (no grace, in the floor and the grace amount); t_rate is not used. *)
+type transfer_plan = { t_months : int option; t_rate : percent; t_after_rate : percent; t_min_percent : percent; t_penalty : bool; t_fee : transaction_fee }
 (* Where a running deferred balance ranks for the part of a payment that meets the minimum (the law leaves the minimum to
    the issuer, comment 53-1): at 0 %, as the law ranks it for the excess (comment 53-4; default), or at its own rate. *)
 type deferred_rank = Deferred_at_zero | Deferred_at_its_rate
@@ -263,7 +265,7 @@ end = struct
              @ (match penalty_rate with Some p when p < lowest -> [ Penalty_rate_below_rate ] | _ -> [])   (* below every balance's rate: no penalty at all; above some: those keep their higher rate *)
              @ (if List.exists (fun (b : balance_rule) -> match b.offer with Some o -> o.months < 6 | None -> false) balances then [ Offer_shorter_than_6_months ] else [])
              @ (if List.exists (fun (d : deferred_plan) -> d.d_months < 6) deferred then [ Deferred_shorter_than_6_months ] else [])
-             @ (if List.exists (fun (p : promo_plan) -> p.p_months < 6) promo || List.exists (fun (x : transfer_plan) -> x.t_months < 6) transfer_offer then [ Promo_shorter_than_6_months ] else [])
+             @ (if List.exists (fun (p : promo_plan) -> p.p_months < 6) promo || List.exists (fun (x : transfer_plan) -> match x.t_months with Some m -> m < 6 | None -> false) transfer_offer then [ Promo_shorter_than_6_months ] else [])
              @ (if List.exists (fun (x : transfer_plan) -> x.t_fee.flat < 0 || x.t_fee.percent_of < 0.) transfer_offer then [ Transaction_fee_below_zero ] else [])
              @ (if List.exists (fun (b : balance_rule) -> match b.offer with Some o -> o.offer_rate < 0. | None -> false) balances then [ Offer_rate_below_zero ] else [])
              @ (match review_return with Days_after_review n when n < 0 || n > 45 -> [ Review_return_outside_0_to_45_days ] | _ -> [])

@@ -694,8 +694,8 @@ let () =
   check "penalty off for the plan: P1 keeps 0 %" (rate_of tpn pn 1 = 0.);
 
   section "balance transfer offer (level 4)";
-  let toff = { t_months = 6; t_rate = 0.; t_after_rate = 24.; t_min_percent = 1.; t_penalty = true; t_fee = { flat = 500; percent_of = 5.; into_first = false } } in
-  check "an offer shorter than 6 months refused" (match Terms.make ~transfer_offer:{ toff with t_months = 5 } ~limit:1 ~rate:24. ~due_day:(day 20) () with Error ps -> List.mem Promo_shorter_than_6_months ps | Ok _ -> false);
+  let toff = { t_months = Some 6; t_rate = 0.; t_after_rate = 24.; t_min_percent = 1.; t_penalty = true; t_fee = { flat = 500; percent_of = 5.; into_first = false } } in
+  check "an offer shorter than 6 months refused" (match Terms.make ~transfer_offer:{ toff with t_months = Some 5 } ~limit:1 ~rate:24. ~due_day:(day 20) () with Error ps -> List.mem Promo_shorter_than_6_months ps | Ok _ -> false);
   check "no transfer offer: refused" (match act t0 (ok (open_card t0 ~on_:jan1 ~balance:0)) (Transfer_offer 100) with Error No_transfer_offer -> true | _ -> false);
   let tt = ok (Terms.make ~transfer_offer:toff ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
   let t40 = days tt (ok (open_card tt ~on_:jan1 ~balance:0)) 40 in
@@ -708,7 +708,15 @@ let () =
   check "the offer set to put fees into A: $50 into A, T1 $1,000" ((List.nth txa.parts 0).amount = 5000 && (List.nth txa.parts 1).amount = 100000);
   check "a transfer must fit the limit" (match act tt t40 (Transfer_offer 300000) with Error (Over_available _) -> true | _ -> false);
   let tb = ok (Terms.make ~more_balances:[ { min_percent = 1.; name = "B"; rate = 24.; grace = false; cap = None; fee = Some { flat = 500; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
-  check "without an offer, a transfer into a transfer balance at any time (here day 100)"
+  let tn = ok (Terms.make ~transfer_offer:{ toff with t_months = None; t_after_rate = 26.99 } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let txn, nrows = ok (act tn (days tn (ok (open_card tn ~on_:jan1 ~balance:0)) 40) (Transfer_offer 100000)) in
+  check "no offer: a transfer is still its own balance T1, at the transfer rate (26.99 %) from the transfer day, no end date"
+    ((rule tn txn 1).name = "T1" && rate_of tn txn 1 = 26.99 && (Option.get (List.nth txn.parts 1).lot).ended);
+  check "no offer: its fee ($50) into T1" (List.exists (fun (r : Card.row) -> r.what = Transaction_fee && r.amount = 5000 && r.part = Some 1) nrows);
+  let stn = List.hd (days tn txn 20).statements in
+  check "no offer: T1 is ordinary from the start: interest on it on the first statement, and no end date shown"
+    ((List.nth stn.parts 1).part_interest > 0 && end_of tn (days tn txn 20) 1 = None);
+  check "a custom extra balance takes a transfer too (borrow into it, here day 100)"
     (match borrow_in tb (days tb (ok (open_card tb ~on_:jan1 ~balance:0)) 100) 1 50000 with Ok (s, _) -> (List.nth s.parts 1).amount = 52500 | Error _ -> false);
 
   section "several plans of each kind";

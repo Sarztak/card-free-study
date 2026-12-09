@@ -238,8 +238,9 @@ let transfer_offer ?(plan = 0) (t : terms) (s : state) a = match List.nth_opt t.
     else if a > available t s then Error (Over_available (available t s))
     else
       let today = s.State.today in
-      let ends_on = add_months today x.t_months in
-      let lot = { deferred = false; transfer = true; plan; bought_on = today; ends_on; last_two_from = ends_on; built = 0.; holding = false; ended = false; built_at_close = 0. } in
+      (* No offer: the balance starts out as an offer balance does once its offer ends (ordinary, at the rate after). *)
+      let ends_on, ended = match x.t_months with Some m -> add_months today m, false | None -> today, true in
+      let lot = { deferred = false; transfer = true; plan; bought_on = today; ends_on; last_two_from = ends_on; built = 0.; holding = false; ended; built_at_close = 0. } in
       let i = List.length s.State.parts in
       let added, credit = use_credit (max 0 (- s.State.balance)) a in
       let s' = put t s ~credit (s.State.parts @ [ { empty_part with amount = added; purchases = a; lot = Some lot } ]) in

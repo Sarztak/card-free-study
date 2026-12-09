@@ -70,7 +70,7 @@ run('several plans of each kind', E.makeTerms({ limit: 500000, rate: 24, dueDay:
   promo: [{ months: 6, rate: 0, afterRate: 24, minPercent: 1, penalty: true }, { months: 18, rate: 9.99, afterRate: 24, minPercent: 2, penalty: false }] }).terms,
   [[['borrowDeferred', 60000, 1], ['borrowDeferred', 30000, 0], ['borrowPromo', 50000, 1], ['borrow', 20000]], ...empty(30), [['borrowPromo', 40000, 0], ['borrowPromo', 100, 3]], ...monthly(15000, 14)], 0);
 const tf = { months: 6, rate: 0, afterRate: 24, minPercent: 1, penalty: true, fee: { flat: 500, percentOf: 5, intoFirst: false } };
-for (const [label, x] of [['transfer offer, fee into the transfer', tf], ['transfer offer, fee into A', { ...tf, fee: { ...tf.fee, intoFirst: true } }]])
+for (const [label, x] of [['transfer offer, fee into the transfer', tf], ['transfer offer, fee into A', { ...tf, fee: { ...tf.fee, intoFirst: true } }], ['transfer with no offer, at 26.99 %', { ...tf, months: null, rate: 0, afterRate: 26.99 }]])
   run(label, E.makeTerms({ limit: 300000, rate: 24, dueDay: 20, transferOffer: x }).terms, [[['borrow', 20000]], ...empty(40), [['transferOffer', 100000]], ...monthly(9000, 9), [['transferOffer', 50000]], ...monthly(9000, 2)], 0);
 run('no deferred plan', E.makeTerms({ limit: 200000, rate: 24, dueDay: 20 }).terms, [[['borrowDeferred', 1000]]], 0);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).

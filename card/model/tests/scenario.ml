@@ -118,11 +118,12 @@ let () =
     ([ [ Under_plan (Deferred_purchase, 1, 60000); Under_plan (Deferred_purchase, 0, 30000); Under_plan (Promo_purchase, 1, 50000); Borrow 20000 ] ] @ empty 30
      @ [ [ Under_plan (Promo_purchase, 0, 40000); Under_plan (Promo_purchase, 3, 100) ] ] @ monthly 15000 14);
  (* a transfer offer: 0 % for 6 months then 24 %, $5 or 5 % into the transfer's own balance; then into A *)
-  let tf = { t_months = 6; t_rate = 0.; t_after_rate = 24.; t_min_percent = 1.; t_penalty = true; t_fee = { flat = 500; percent_of = 5.; into_first = false } } in
+  let tf = { t_months = Some 6; t_rate = 0.; t_after_rate = 24.; t_min_percent = 1.; t_penalty = true; t_fee = { flat = 500; percent_of = 5.; into_first = false } } in
   List.iter (fun (label, x) ->
     run ~balance:0 label (ok (Terms.make ~transfer_offer:x ~limit:300000 ~rate:24. ~due_day:(day 20) ()))
       ([ [ Borrow 20000 ] ] @ empty 40 @ [ [ Transfer_offer 100000 ] ] @ monthly 9000 9 @ [ [ Transfer_offer 50000 ] ] @ monthly 9000 2))
-    [ ("transfer offer, fee into the transfer", tf); ("transfer offer, fee into A", { tf with t_fee = { tf.t_fee with into_first = true } }) ];
+    [ ("transfer offer, fee into the transfer", tf); ("transfer offer, fee into A", { tf with t_fee = { tf.t_fee with into_first = true } });
+      ("transfer with no offer, at 26.99 %", { tf with t_months = None; t_rate = 0.; t_after_rate = 26.99 }) ];
   run ~balance:0 "no deferred plan" (ok (Terms.make ~limit:200000 ~rate:24. ~due_day:(day 20) ())) [ [ Borrow_deferred 1000 ] ]
 
 (* Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays). *)

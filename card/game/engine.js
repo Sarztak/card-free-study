@@ -71,9 +71,11 @@
     const list = (x) => x == null ? [] : Array.isArray(x) ? x : [x];
     deferred = list(deferred).map((d) => ({ rate, penalty: true, minPercent: 1, ...d }));
     promo = list(promo).map((p) => ({ afterRate: rate, penalty: true, minPercent: 1, ...p }));
-    transferOffer = list(transferOffer).map((x) => ({ afterRate: rate, penalty: true, minPercent: 1, ...x, fee: { flat: 500, percentOf: 5, intoFirst: false, ...(x.fee || {}) } }));
+    transferOffer = list(transferOffer).map((x) => ({ afterRate: rate, penalty: true, minPercent: 1, ...x, fee: { flat: 500, percentOf: 5, intoFirst: false, ...(x.fee || {}) } }))
+      // months null: no offer (card.ml): each transfer its own balance at afterRate, no end date; rate is not used.
+      .map((x) => x.months == null ? { ...x, months: null, rate: x.rate ?? x.afterRate } : x);
     if (deferred.some((d) => d.months < 6)) problems.push({ kind: 'deferred_shorter_than_6_months' });
-    if ([...promo, ...transferOffer].some((p) => p.months < 6)) problems.push({ kind: 'promo_shorter_than_6_months' });
+    if ([...promo, ...transferOffer].some((p) => p.months !== null && p.months < 6)) problems.push({ kind: 'promo_shorter_than_6_months' });
     if ([...deferred, ...promo, ...transferOffer].some((p) => !(p.rate >= 0) || (p.afterRate !== undefined && !(p.afterRate >= 0))) && !problems.some((p) => p.kind === 'rate_below_zero')) problems.push({ kind: 'rate_below_zero' });
     if (transferOffer.some((x) => x.fee.flat < 0 || x.fee.percentOf < 0) && !problems.some((p) => p.kind === 'transaction_fee_below_zero')) problems.push({ kind: 'transaction_fee_below_zero' });
     if (statementRule.kind === 'before') { if (!(statementRule.days >= 21)) problems.push({ kind: 'gap_under_21', days: statementRule.days }); }
@@ -349,8 +351,9 @@
     if (!x) return { refused: 'no_transfer_offer' };
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
     if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
-    const endsOn = addMonths(s.today, x.months), i = s.parts.length;
-    const lot = { deferred: false, transfer: true, plan, boughtOn: s.today, endsOn, lastTwoFrom: endsOn, built: 0, holding: false, ended: false, builtAtClose: 0 };
+    // No offer: the balance starts out as an offer balance does once its offer ends (ordinary, at the rate after).
+    const endsOn = x.months === null ? s.today : addMonths(s.today, x.months), i = s.parts.length;
+    const lot = { deferred: false, transfer: true, plan, boughtOn: s.today, endsOn, lastTwoFrom: endsOn, built: 0, holding: false, ended: x.months === null, builtAtClose: 0 };
     const [added, credit] = useCredit(Math.max(0, -s.balance), a);
     let n = put(t, s, [...s.parts, { ...EMPTY_PART, amount: added, purchases: a, lot }], credit);
     n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
