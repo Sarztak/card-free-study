@@ -1091,7 +1091,7 @@ function play() {
         ${s.chargedOff !== null ? '<div><div class="fig-l">Card</div><div class="fig-n" style="color:var(--red)">Closed</div></div>' : `<div><div class="fig-l">Available to borrow</div><div class="fig-n">${money(avail)}</div></div>
         <div><div class="fig-l">Interest building up, charged ${short(s.nextClose)}</div><div class="fig-n" style="color:var(--mintInk)">${money(Math.round(s.accrued))}</div>${byBalance(s.parts.map((p) => Math.round(p.accrued)))}${deferredHeldNote(s)}${heldNote(s)}</div>`}
       </div>
-      <div class="period"><span>This statement period: <b>${short(s.periodFrom)} – ${short(s.nextClose)}</b></span>${last ? `<span>Last statement ${short(last.closedOn)}: <b>${money(last.closing)}</b></span>` : '<span>No statement yet</span>'}</div>
+      <div class="period"><span>This statement period: <b>${short(s.periodFrom)} – ${short(s.nextClose)}</b></span>${last ? `<span>Last statement (${short(last.closedOn)}) closed at: <b>${last.closing < 0 ? `a credit of ${money(-last.closing)}` : money(last.closing)}</b></span>` : '<span>No statement yet</span>'}</div>
       ${s.chargedOff !== null ? '' : dueLine(s) + workingsLine(s) + graceLine(s) + stageLine(s)}
       <div class="bar" id="bar" role="img" aria-label="Limit used"></div>
       <div class="legend"><span><i style="background:var(--ink)"></i>Borrowed ${money(borrowedPart)}</span><span><i style="background:var(--mint)"></i>Interest and fees not yet paid off ${money(interestPart)}</span><span><i style="background:#fffdf8;border:1px solid var(--sub)"></i>Available ${money(avail)}${credit ? ` (limit ${money(t.limit)} + credit ${money(credit)})` : ''}</span>${s.balance > t.limit ? `<span style="color:var(--red)"><i style="background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 6px)"></i>Past the limit ${money(s.balance - t.limit)}</span>` : ''}</div>
@@ -1254,7 +1254,7 @@ function workingsLine(s) {
   if (m.addOverLimit && st.closing > t.limit) steps.push(`plus ${money(st.closing - t.limit)} over the limit = ${money(w.formula)}`);
   if (w.fresh < w.formula) steps.push(`more than what is owed beyond earlier minimums, so ${money(w.fresh)}`);
   if (st.pastDue) steps.push(`plus ${money(st.pastDue)} unpaid from earlier = ${money(st.minimum)}`);
-  return `<div class="period" style="color:var(--sub);font-size:.92em"><span>How the ${shortY(st.closedOn)} minimum was worked out (shown here only; a statement shows the total): ${steps.join('; ')}.</span></div>`;
+  return `<div class="period" style="color:var(--sub);font-size:.92em"><span>How the ${money(st.minimum)} minimum on the ${shortY(st.closedOn)} statement was worked out (the next one is worked out when ${short(s.nextClose)} closes; shown here only, a statement shows the total): ${steps.join('; ')}.</span></div>`;
 }
 function ordinal(n) { return n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'; }
 

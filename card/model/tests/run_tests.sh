@@ -11,3 +11,4 @@ cp $FILES tests/test_card.ml tests/scenario.ml tests/test_random.ml tests/test_p
 node ../game/scenario.js > "$B/game.txt"
 if diff -q "$B/model.txt" "$B/game.txt" > /dev/null; then echo "scenario: game engine matches the model ($(wc -l < "$B/model.txt") lines)"; else echo "FAIL game differs from model:"; diff "$B/model.txt" "$B/game.txt" | head; exit 1; fi
 node ../game/test_engine.js
+(cd ../game && sh build.sh >/dev/null && node test_page.js) || exit 1
