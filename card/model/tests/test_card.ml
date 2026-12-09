@@ -142,6 +142,16 @@ let () =
   check "minimum $2: no interest stays no interest" (interest_charge tm 0.4 = 0);
   check "minimum $2: $8.74 stays $8.74" (interest_charge tm 873.9 = 874);
   check "default minimum 0: 40 cents stays 40 cents" (interest_charge t 40.3 = 40);
+  let bal name rate = { min_percent = 1.; name; rate; grace = false; cap = None; fee = None; penalty = true; offer = None } in
+  let t3 = ok (Terms.make ~more_balances:[ bal "B" 30.; bal "C" 25. ] ~limit:100000 ~rate:20. ~due_day:(day 20) ()) in
+  let s3 = ok (open_card t3 ~on_:jan1 ~balance:0) in
+  check "interest rounded once on the total: 278.4 + 418.6 + 100.5 = 797.5 -> 798 cents, the 2 missing cents to B (0.6) and C (0.5)"
+    (split_interest t3 s3 [ 278.4; 418.6; 100.5 ] = [ 278; 419; 101 ]);
+  check "fractions adding to under half a cent: nobody gets a cent (0.1 + 0.2 + 0.1)" (split_interest t3 s3 [ 10.1; 20.2; 30.1 ] = [ 10; 20; 30 ]);
+  check "fractions adding to 2.6 cents: all three get one" (split_interest t3 s3 [ 10.9; 20.8; 30.9 ] = [ 11; 21; 31 ]);
+  check "equal fractions: the cent goes to the higher rate (B 30 % before A 20 %)" (split_interest t3 s3 [ 100.5; 100.5; 0. ] = [ 100; 101; 0 ]);
+  check "equal fractions and rates: to the larger interest" (let t2 = ok (Terms.make ~more_balances:[ bal "B" 20. ] ~limit:100000 ~rate:20. ~due_day:(day 20) ()) in
+    split_interest t2 (ok (open_card t2 ~on_:jan1 ~balance:0)) [ 100.5; 300.5 ] = [ 100; 301 ]);
   let tc = ok (Terms.make ~credit_cap:(Some 100000) ~limit:100000 ~rate:24. ~due_day:(day 20) ()) in
   check "cap at the limit: paying up to $1,000 past the balance allowed" (Result.is_ok (pay tc ~at:noon (s0 ~t:tc 50000) 150000));
   check "cap at the limit: one cent more refused" (pay tc ~at:noon (s0 ~t:tc 50000) 150001 = Error (Over_credit_cap 150000));

@@ -387,6 +387,21 @@ let late_fee_for (t : terms) (s : state) (d : due) =
 
 (* The interest charged on a statement: the built-up interest rounded to the nearest cent (Citi: "You authorize us to
    round interest charges to the nearest cent"); if any is charged, at least the card's minimum interest charge. *)
+(* Split across balances: worked out per balance, rounded once on the total (Citi: "we total all the daily interest
+   amounts for all the daily balances and round to the nearest cent"). Each balance gets its whole cents; the cents still
+   missing from the rounded total go one each to the balances with the largest dropped fractions; equal fractions: the
+   higher rate on the statement day, then the larger interest (decided 9 Dec). *)
+let split_interest (t : terms) (s : state) (exact : float list) =
+  let total = int_of_float (Float.round (List.fold_left ( +. ) 0. exact)) in
+  let floors = List.map (fun x -> int_of_float (Float.floor (x +. 1e-9))) exact in
+  let missing = total - List.fold_left ( + ) 0 floors in
+  let frac = List.mapi (fun i x -> (i, x -. float_of_int (List.nth floors i), x)) exact in
+  let cmp (i, fi, xi) (j, fj, xj) =
+    if Float.abs (fi -. fj) > 1e-9 then compare fj fi
+    else let ri = rate_of t s i and rj = rate_of t s j in
+      if ri <> rj then compare rj ri else if Float.abs (xi -. xj) > 1e-9 then compare xj xi else compare i j in
+  let winners = List.filteri (fun k _ -> k < missing) (List.sort cmp frac) |> List.map (fun (i, _, _) -> i) in
+  List.mapi (fun i c -> if List.mem i winners then c + 1 else c) floors
 let interest_charge (t : terms) accrued =
   let c = int_of_float (Float.round accrued) in if c > 0 then max c t.Terms.minimum_interest else 0
 
@@ -547,7 +562,7 @@ let end_of_day (t : terms) (s : state) =
     else
       (* Each balance's built-up interest is rounded and charged to it, as its own row; if any is charged, the card's
          minimum interest charge tops up the total, in the fee balance. A credit on the card covers interest first. *)
-      let charges = List.map (fun (p : part) -> int_of_float (Float.round p.accrued)) s.State.parts in
+      let charges = split_interest t s (List.map (fun (p : part) -> p.accrued) s.State.parts) in
       let total = List.fold_left ( + ) 0 charges in
       let fp = fee_part t s in
       let charges = if total > 0 && total < t.Terms.minimum_interest

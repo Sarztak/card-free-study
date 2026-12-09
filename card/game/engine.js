@@ -367,6 +367,16 @@
   const act = (t, s, [kind, a, x]) => s.chargedOff !== null ? { refused: 'charged_off' } : kind === 'borrow' ? borrow(t, s, a) : kind === 'borrowIn' ? borrowIn(t, s, x, a) : kind === 'borrowDeferred' ? borrowDeferred(t, s, a, x || 0) : kind === 'borrowPromo' ? borrowPromo(t, s, a, x || 0) : kind === 'transferOffer' ? transferUnderOffer(t, s, a, x || 0) : pay(t, s, a, x);
   // Charge-off (rules.ml): on the last day of a month, if the oldest unpaid amount is 180 or more days past its due date.
   const chargedOffToday = (s, ended) => ymd(ended + 1)[2] === 1 && s.dues.some((d) => d.left > 0 && ended - d.dueOn >= 180);
+  function splitInterest(t, s, exact) {
+    const total = Math.round(exact.reduce((a, x) => a + x, 0)), floors = exact.map((x) => Math.floor(x + 1e-9));
+    const missing = total - floors.reduce((a, x) => a + x, 0);
+    const order = exact.map((x, i) => [i, x - floors[i], x]).sort(([i, fi, xi], [j, fj, xj]) => {
+      if (Math.abs(fi - fj) > 1e-9) return fj - fi;
+      const ri = rateOf(t, s, i), rj = rateOf(t, s, j);
+      return ri !== rj ? rj - ri : Math.abs(xi - xj) > 1e-9 ? xj - xi : i - j; });
+    const win = new Set(order.slice(0, Math.max(0, missing)).map(([i]) => i));
+    return floors.map((c, i) => win.has(i) ? c + 1 : c);
+  }
   const interestCharge = (t, accrued) => { const c = Math.round(accrued); return c > 0 ? Math.max(c, t.minimumInterest) : 0; };
 
   // ---------- fees ----------
@@ -465,7 +475,8 @@
     if (t.annualFee > 0 && anniversary(s.openedOn, s.today)) { const r = chargeFee(t, s, 'annual fee', t.annualFee); s = r.state; rows.push(r.row); }
     if (s.today === s.nextClose) {
       // Each balance's interest rounded and charged to it (its own row); the minimum interest charge tops up the total in the fee balance.
-      let charges = s.parts.map((p) => Math.round(p.accrued));
+      // Rounded once on the total, split by the largest dropped fractions (rules.ml split_interest).
+      let charges = splitInterest(t, s, s.parts.map((p) => p.accrued));
       const total = charges.reduce((a, c) => a + c, 0), fp = feePart(t, s);
       if (total > 0 && total < t.minimumInterest) charges = charges.map((c, j) => j === fp ? c + t.minimumInterest - total : c);
       // A credit pays these charges as they post: highest rate on the statement day first, equal rates by the setting (rules.ml).
