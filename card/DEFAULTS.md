@@ -162,9 +162,8 @@ A balance may charge a fee on each transaction into it. A cash advance is not a 
 | Kind | Rate | Grace | Fee | Source |
 |---|---|---|---|---|
 | Cash advance | 28.49 % | No | $10 or 5 % | Chase pricing ("Cash Advances ... Either $10 or 5%"; cash APR 28.49 %); Citi the same fee |
-| Balance transfer | Balance A's rate | No | $5 or 5 % | Chase and Citi: "Either $5 or 5% of the amount of each transfer, whichever is greater"; Chase's transfer APR range is its purchase APR range; Citi adds transfers to the purchase balance; both: no grace period on transfers |
 
-A transfer without an offer is a balance like any other (no new rules). In the game a transfer is made once, on the opening day, for the amount given at setup (it must fit the limit; its fee goes on top); nothing else goes into a transfer balance, so there is no transfer button while playing. A bank may accept later transfer requests too; those come with offers (level 4). A transfer with an offer (0 % for a period, then a rate) is a one-off balance: level 4.
+Cash advance is the only preset (changed 8 Dec; there was a Balance transfer preset). A transfer without an offer is an ordinary revolving balance with no end date: its own rate, usually no grace period, a fee on each transfer. It needs no rules of its own, so it is set up by hand as a custom extra balance. Transfers people make to get an offer are the transfer offer (T1, T2, ...), level 4 step 4.
 
 **Equal rates and the minimum (confirmed 7 Dec):** when the lowest rate is shared, the part of a payment that meets the minimum is split in proportion too, the same rule as for the excess. The law leaves the minimum to the issuer (comment 53-1).
 
@@ -222,7 +221,7 @@ An audit for one bank's practice written in as a rule found five; each is now a 
 ## Level 4, step 4: balance transfers after opening (decided 8 Dec)
 | Rule | What the engine does | Source |
 |---|---|---|
-| Without an offer | A transfer into a transfer balance (the Balance transfer kind) at any time, at its rate, with its fee on top | Banks accept transfer requests at any time; fee $5 or 5 % (Chase, Citi) |
+| Without an offer | A custom extra balance set up by hand (its rate, no grace, a fee on each transaction); used at any time | Banks accept transfer requests at any time; fee $5 or 5 % (Chase, Citi) |
 | Transfer offer | A card-wide offer, separate from the promotional-purchase plan: none (default), or months (at least 6) from each transfer, an offer rate, a rate after (default A's), a percent in the minimum (above 0 %), its rate during the penalty | 1026.55(b)(1) |
 | Each transfer | Its own balance (T1, T2, ...); it must fit the limit | As for promotional purchases |
 | Its fee | The greater of a flat amount and a percent (default $5 or 5 %), on top; into the transfer's own balance (default) or into A; may pass the limit | Chase and Citi: "$5 or 5%"; default: Citi adds a transaction fee to the balance it belongs to |
