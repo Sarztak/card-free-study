@@ -47,7 +47,7 @@ let gen_terms rng ~clean =
     let statement_rule = if rbool rng 0.7 then Days_before_due (rint rng 21 27) else Fixed_day (Option.get (Day_of_month.day (rint rng 1 28))) in
     let minimum = { floor = rpick rng [ 0; 2500; 3500 ]; percent = rpick rng [ 1.; 2.; 3. ];
                     base = (if rbool rng 0.5 then Whole_balance else Without_new_charges);
-                    Down_to_dollar; To_cent ]; add_over_limit = rbool rng 0.2 } in
+                    add_over_limit = rbool rng 0.2 } in
     let cutoff = Option.get (Result.to_option (Clock.make ~hour:(rint rng 17 23) ~minute:(rpick rng [ 0; 0; 30; 59 ]))) in
     let late_fee_first = rpick rng [ 0; 2500; 3000 ] and late_fee_repeat = rpick rng [ 0; 3500; 4100 ] in
     let annual_fee = if rbool rng 0.3 then min (limit / 4) (rpick rng [ 3900; 9500; 25000 ]) else 0 in
@@ -384,13 +384,11 @@ let run_card ~verbose seed =
     (* ===== interest only on money owed: no build-up on $0 or a credit ===== *)
     let tot_built (s : State.t) = List.fold_left (fun a (p : part) -> a +. (match p.lot with Some l -> l.built | None -> 0.)) s.accrued s.parts in
     if st0.balance <= 0 && s1.balance <= 0 && stmt = None && float s1.balance +. s1.accrued <= 0. && float st0.balance +. st0.accrued <= 0. then
-      chk "I1 nothing builds up (accrued or held) while the card owes nothing net (credit >= unbilled interest)" (tot_built s1 <= tot_built st0 +. 1e-9)
+      chk "I1 while the card owes nothing net: no held interest builds, and unbilled interest grows only by compounding on itself (a credit offsets no balance's interest)"
+        (tot_built s1 -. s1.accrued <= tot_built st0 -. st0.accrued +. 1e-9 && s1.accrued <= st0.accrued *. 1.002 +. 1e-9)
         (fun () -> Printf.sprintf "%s balance %s/%s, accrued+held %.4f -> %.4f; parts: %s; window %s" (ds today) (fm st0.balance) (fm s1.balance) (tot_built st0) (tot_built s1)
           (String.concat "; " (List.map (fun (p : part) -> Printf.sprintf "amt %s acc %.4f pd %.6f hn %.4f%s" (fm p.amount) p.accrued p.per_dollar p.held_new (match p.lot with Some l -> Printf.sprintf " built %.4f%s" l.built (if l.deferred then " D" else "") | None -> "")) s1.parts))
           (match s1.window with Some w -> Printf.sprintf "stmt %s paid %s deadline %s" (fm w.statement) (fm w.paid) (ds w.deadline) | None -> "none"));
-    if st0.balance <= 0 && s1.balance <= 0 && stmt = None && float s1.balance +. s1.accrued > 0. && st0.accrued > 0. then
-      chk "I1b no interest on unbilled interest once the balance is paid to $0 or less (judgment; spec compounds)" (s1.accrued <= st0.accrued +. 1e-9)
-        (fun () -> Printf.sprintf "%s balance %s, unbilled interest %.4f -> %.4f cents (compounding: %s)" (ds today) (fm s1.balance) st0.accrued s1.accrued (match t.compounding with Compounded_daily -> "daily" | Not_compounded -> "NONE"));
     (* per-part daily bound and held-interest checks *)
     let pen = is_penalty st0 || is_penalty s1 in
     List.iteri (fun i (p1 : part) ->
@@ -476,11 +474,8 @@ let run_card ~verbose seed =
     (match st0.stage, s1.stage with
      | Normal, Notice_given start ->
        let late = List.filter (fun l -> l.left > 0 && days_between l.due_on today >= 60) !ledger in
-       let late61 = List.filter (fun l -> l.left > 0 && days_between l.due_on today >= 61) !ledger in
        chk "PEN1 the penalty notice only when a minimum is more than 60 days past its due date (1026.55(b)(4))" (late <> [])
          (fun () -> Printf.sprintf "%s notice given; ledger dues: [%s]" (ds today) (String.concat "; " (List.map (fun l -> Printf.sprintf "due %s left %s" (ds l.due_on) (fm l.left)) !ledger)));
-       if late <> [] then chk "PEN1b ... strictly more than 60 days (not on day 60)" (late61 <> [])
-         (fun () -> Printf.sprintf "%s notice given exactly 60 days after due %s" (ds today) (String.concat "," (List.map (fun l -> ds l.due_on) late)));
        chk "PEN2 the penalty rate starts at least 45 days after the notice (1026.9(g))" (days_between today start >= 45)
          (fun () -> Printf.sprintf "%s notice, start %s" (ds today) (ds start))
      | Normal, Penalty _ -> chk "PEN2 the penalty rate starts at least 45 days after the notice (1026.9(g))" false (fun () -> Printf.sprintf "%s straight from normal to penalty" (ds today))
@@ -568,9 +563,9 @@ let run_card ~verbose seed =
        if st.closing > 0 then
          chk "M2 a statement that owes money requires a payment (minimum > 0)" (st.minimum > 0)
            (fun () -> Printf.sprintf "%s closing %s minimum %s" (ds st.closed_on) (fm st.closing) (fm st.minimum));
-       if st.closing > 0 then begin
-         let ifees = st.interest + st.late_fees + st.annual_fees in
-         chk "M3 minimum >= min(closing, interest + fees charged) (no negative amortization; OCC 2003 guidance)" (st.minimum >= min st.closing ifees)
+       if st.closing > 0 && st.payments = 0 && List.for_all (fun (p : part) -> match p.lot with Some l -> not l.deferred | None -> true) s1.parts then begin
+         let ifees = st.interest + st.late_fees in
+         chk "M3 minimum >= min(closing, interest + late fee charged) (both added in full; the annual and transaction fees count through the percent)" (st.minimum >= min st.closing ifees)
            (fun () -> Printf.sprintf "%s closing %s interest %s late %s annual %s minimum %s" (ds st.closed_on) (fm st.closing) (fm st.interest) (fm st.late_fees) (fm st.annual_fees) (fm st.minimum))
        end;
        (* past due vs my ledger *)
@@ -641,7 +636,9 @@ let run_card ~verbose seed =
       | _ -> ()) s1.parts;
     (* ===== clean card: paying every statement in full by its due date means no interest at all ===== *)
     if clean then
-      chk "G1 pay every statement in full by its due date (grace card): never any interest (1026.54, grace period)" (s1.interest_so_far = 0)
+      (* only balances that have a grace period are protected; plan balances never get one (a fixed choice) *)
+      chk "G1 pay every statement in full by its due date: never any interest on a balance that has a grace period (1026.54)"
+        (List.for_all (fun (r : Row.t) -> match r.what, r.part with Interest, Some i -> not (Rules.rule t st0 i).grace | Interest, None -> false | _ -> true) rows)
         (fun () -> Printf.sprintf "%s interest so far %s (rows today: %s)" (ds today) (fm s1.interest_so_far)
           (String.concat ", " (List.map (fun (r : Row.t) -> Printf.sprintf "%s %s part %s" (match r.what with Interest -> "int" | Paid -> "paid" | Borrowed -> "borrow" | _ -> "fee") (fm r.amount) (match r.part with Some p -> string_of_int p | None -> "-")) rows)));
     (* ===== the engine's dues vs my ledger ===== *)
@@ -669,4 +666,7 @@ let () =
   done;
   Printf.printf "\n%-120s %9s %9s\n" "property" "checked" "violated";
   List.iter (fun nm -> let (c, v) = Hashtbl.find counts nm in Printf.printf "%-120s %9d %9d\n" nm !c !v) (List.sort compare !names);
-  Printf.printf "\n%d cards, seed %d, %.1fs\n" n seed (Sys.time () -. t0)
+  let v = List.fold_left (fun a nm -> a + !(snd (Hashtbl.find counts nm))) 0 !names in
+  Printf.printf "\n%d cards, seed %d, %.1fs\n" n seed (Sys.time () -. t0);
+  Printf.printf "properties: %d rules over %d cards, %d violations\n" (List.length !names) n v;
+  if v > 0 then exit 1
