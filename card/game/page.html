@@ -466,8 +466,8 @@ function lotEvents(a, b) {
     if (!l.deferred) { if (!was.ended && l.ended) out.push(`${bname(i)}'s ${l.transfer ? 'transfer offer' : 'promotional rate'} ended: ${money(p.amount)} left, at ${(l.transfer ? G.terms.transferOffer : G.terms.promo)[l.plan].afterRate}% from now (an ordinary balance; nothing is charged back).`); return; }
     if (!was.ended && l.ended) out.push(a.parts[i].amount === 0
       ? `${bname(i)} was paid in full by its end date: its ${money(Math.round(was.built))} of held interest is dropped.`
-      : was.holding ? `${bname(i)} still had ${money(a.parts[i].amount)} left at its end date: ${money(Math.round(was.built))} of held interest is charged on the next statement, and from now it is an ordinary balance at A's rate.`
-      : `${bname(i)} still had ${money(a.parts[i].amount)} left at its end date. Its interest was already being charged (the penalty rate), so nothing more is added; from now it is an ordinary balance at A's rate.`);
+      : was.holding ? `${bname(i)} still had ${money(a.parts[i].amount)} left at its end date: ${money(Math.round(was.built))} of held interest is charged on the next statement, and from now it is an ordinary balance at its plan's rate (${G.terms.deferred[l.plan].rate}%), with no grace period.`
+      : `${bname(i)} still had ${money(a.parts[i].amount)} left at its end date. Its interest was already being charged (the penalty rate), so nothing more is added; from now it is an ordinary balance at its plan's rate (${G.terms.deferred[l.plan].rate}%, or the penalty rate while the penalty lasts), with no grace period.`);
     else if (was.holding && !l.holding && !l.ended) out.push(`The penalty rate started: ${bname(i)}'s ${money(Math.round(was.built))} of held interest is charged on the next statement, and its interest is charged from now on.`);
     else if (!was.holding && l.holding) out.push(`The penalty ended: ${bname(i)}'s interest is held again from today.`); });
   return out;

@@ -533,7 +533,7 @@ let settle (t : terms) (s : state) = match t.Terms.grace, s.State.window with
 
 (* A deferred purchase's end date (after the day's payments): paid to $0, the held interest is dropped; otherwise it is all
    charged, on the next statement (with daily compounding it builds interest from today, as if posted today). From then
-   it is an ordinary balance at A's rate. *)
+   it is an ordinary balance at its plan's rate (d_rate; default A's). *)
 let end_lots (t : terms) (s : state) =
   if List.exists (fun p -> match p.lot with Some l -> not l.ended && Date.compare l.ends_on s.State.today = 0 | None -> false) s.State.parts then
     put t s (List.map (fun p -> match p.lot with
