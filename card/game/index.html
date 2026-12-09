@@ -1095,7 +1095,7 @@ function play() {
       <p class="sub" style="margin:0 0 4px">You can pay more than you owe; the extra stays on the card as a credit${t.creditCap === null ? '' : `, up to ${money(t.creditCap)}`}.</p>
       </div>
       <div class="time"><h2>Time</h2><p class="sub" style="margin:0 0 10px">The statement closes at the end of ${short(s.nextClose)}.</p>
-        <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="ddue">To the due date ${short(nextDue)}</button><button id="dst">To the statement ${short(s.nextClose)}</button><button id="d365">+1 year</button></div></div>
+        <div class="act"><button class="go" id="d1">End day</button><button id="d7">+7 days</button><button id="ddue">To the due date ${short(nextDue)}</button><button id="dst">${s.today < s.nextClose ? 'To the statement' : 'Close the statement'} ${short(s.nextClose)}</button><button id="d365">+1 year</button></div></div>
     </div>
       <p style="margin:10px 0 0" class="msg ${note.err ? 'err' : ''}" id="msg">${esc(note.text)}</p>
     </div>`}
@@ -1128,7 +1128,7 @@ function play() {
   $('d1').onclick = () => { endDays(1); play(); };
   $('d7').onclick = () => { endDays(7); play(); };
   $('ddue').onclick = () => { endDays(nextDue - G.state.today); play(); };
-  $('dst').onclick = () => { endDays(400, true); play(); };
+  $('dst').onclick = () => { if (G.state.today < G.state.nextClose) endDays(G.state.nextClose - G.state.today); else endDays(400, true); play(); };  // to the start of the statement day, like the due-date button; on that day, close it
   $('d365').onclick = () => { endDays(365); play(); };
 }
 // What is due now: the minimum still to pay by the next due date, and anything past due.
