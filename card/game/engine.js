@@ -203,12 +203,9 @@
   const dailyRate = (t, s) => dailyRateOf(t, s, 0);
   // Card fees go into the lowest-rate balance today; equal rates, the first listed.
   const feePart = () => 0;  // card fees: always A, the purchase balance (rules.ml fee_part)
-  function partBases(t, s) {
-    let credit = Math.max(0, -s.balance);
-    return s.parts.map((p) => { if (t.compounding !== 'daily') return Math.max(0, p.amount - p.unpaidInterest - p.unpaidFees);
-      const b = p.amount + p.accrued, c = Math.min(b, credit); credit -= c; return b - c; });
-  }
-  const interestBase = (t, s) => Math.max(0, t.compounding === 'daily' ? s.balance + s.accrued : s.balance - s.unpaidInterest - s.unpaidFees);
+  // Each balance's daily base (rules.ml part_bases): a credit on the card belongs to the account and offsets no balance's interest.
+  const partBases = (t, s) => s.parts.map((p) => t.compounding === 'daily' ? p.amount + p.accrued : Math.max(0, p.amount - p.unpaidInterest - p.unpaidFees));
+  const interestBase = (t, s) => partBases(t, s).reduce((a, b) => a + b, 0);
 
   // ---------- minimum payment ----------
   function countTowardDues(dues, a) {
@@ -471,21 +468,23 @@
       let charges = s.parts.map((p) => Math.round(p.accrued));
       const total = charges.reduce((a, c) => a + c, 0), fp = feePart(t, s);
       if (total > 0 && total < t.minimumInterest) charges = charges.map((c, j) => j === fp ? c + t.minimumInterest - total : c);
-      let credit = Math.max(0, -s.balance), running = s.balance;
+      // A credit pays these charges as they post: highest rate on the statement day first, equal rates by the setting (rules.ml).
+      const [covered, left] = split(charges, rateGroups(t, s, false, (i) => rateOf(t, s, i)), Math.max(0, -s.balance));
+      let credit = left, running = s.balance;
       const interestRows = [];
-      const charged = s.parts.map((p, j) => { const c = charges[j]; const [added, cr] = useCredit(credit, c); credit = cr; running += c;
+      const charged = s.parts.map((p, j) => { const c = charges[j], added = c - covered[j]; running += c;
         if (c > 0) interestRows.push(row({ on: s.today, what: 'interest', amount: c, balanceAfter: running, part: j }));
-        const amount = p.amount + added; return { ...p, amount, unpaidInterest: Math.min(p.unpaidInterest + c, amount - p.unpaidFees) }; });
+        const amount = p.amount + added; return { ...p, amount, unpaidInterest: Math.min(p.unpaidInterest + added, amount - p.unpaidFees) }; });
       const interest = charges.reduce((a, c) => a + c, 0), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
       const pastDue = pastDueOn(s, s.today + 1), already = s.dues.reduce((a, x) => a + x.left, 0);
       // Held interest from earlier periods counts as balance, not this statement's interest (rules.ml).
       const fresh_i = s.parts.map((p, j) => charges[j] - Math.min(charges[j], Math.round(p.oldHeld)));
       const bases = charged.map((p, j) => [ruleOf(t, s, j).minPercent, Math.max(0, t.minimum.base === 'whole' ? p.amount : p.amount - fresh_i[j] - p.cardFees)]);
       const inPlan = (p) => !!p.lot && !p.lot.ended, m = t.minimum;
-      const split = t.floorOrdinaryOnly && charged.some(inPlan);
+      const splitFloor = t.floorOrdinaryOnly && charged.some(inPlan);
       let formula, ordPart = null;
       if (balance <= 0) formula = 0;
-      else if (!split) formula = newMinimum(t, balance, fresh_i.reduce((a, c) => a + c, 0), s.periodLateFees, s.periodAnnualFees, bases);
+      else if (!splitFloor) formula = newMinimum(t, balance, fresh_i.reduce((a, c) => a + c, 0), s.periodLateFees, s.periodAnnualFees, bases);
       else {
         const ord = charged.map((p, j) => j).filter((j) => !inPlan(charged[j])), dfr = charged.map((p, j) => j).filter((j) => inPlan(charged[j]));
         const owedOrd = ord.reduce((a, j) => a + charged[j].amount, 0), intOrd = ord.reduce((a, j) => a + fresh_i[j], 0), intDfr = dfr.reduce((a, j) => a + fresh_i[j], 0);

@@ -93,7 +93,15 @@ let () =
   check "borrowing uses the credit first" (match borrow t (s0 (-10000)) 4000 with Ok (s, _) -> s.balance = -6000 | _ -> false);
   check "borrowing past limit + credit refused" (borrow t (s0 (-10000)) 110001 = Error (Over_available 110000));
   let cr = days t (fst (ok (pay t ~at:noon (days t s 9) 60000))) 17 in
-  check "interest built up before an overpayment (9 days, 3.01; none on the credit after) is covered by the credit" (cr.balance = -10000 + 301 && cr.unpaid_interest = 0);
+  check "interest built up before an overpayment (9 days, $3.01) keeps compounding until the statement (the credit offsets no balance), then the credit pays it"
+    (cr.balance > -10000 + 301 && cr.balance <= -10000 + 306 && cr.unpaid_interest = 0);
+  let tb2 = ok (Terms.make ~grace:No_grace_period ~more_balances:[ { min_percent = 1.; name = "B"; rate = 30.; grace = false; cap = None; fee = None; penalty = true; offer = None } ] ~limit:200000 ~rate:20. ~due_day:(day 20) ()) in
+  let c1 = fst (ok (borrow_in tb2 (fst (ok (borrow tb2 (ok (open_card tb2 ~on_:jan1 ~balance:0)) 50000))) 1 50000)) in
+  let c2 = days tb2 c1 10 in
+  let c3 = fst (ok (pay tb2 ~at:noon c2 (c2.balance + 500))) in
+  let c4 = days tb2 c3 16 in
+  check "a $5 credit pays the statement's interest highest rate first: B (30 %) all, then part of A (20 %)"
+    (List.length c4.statements = 1 && (List.nth c4.parts 1).amount = 0 && (List.nth c4.parts 0).amount > 0 && c4.balance > 0);
   check "pay 0 refused" (pay t ~at:noon (s0 50000) 0 = Error Amount_not_above_zero);
 
   section "interest can pass the limit, borrowing can't";

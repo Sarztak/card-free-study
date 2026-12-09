@@ -115,18 +115,16 @@ let daily_rate (t : terms) (s : state) = daily_rate_of t s 0
    purchase balance", other fees "generally" there too). Transaction fees follow their own balance's setting instead. *)
 let fee_part (_ : terms) (_ : state) = 0
 
-(* The balance a day's interest is worked out on, in cents. With compounding: the balance plus the interest built up
-   since the last statement (fees in the balance earn interest too). Without: the borrowed part only (unpaid fees and
-   unpaid interest earn none). Never below zero: a credit earns no interest. *)
-let interest_base (t : terms) (s : state) = Float.max 0. (match t.Terms.compounding with
-  | Compounded_daily -> float_of_int s.State.balance +. s.State.accrued
-  | Not_compounded -> float_of_int (s.State.balance - s.State.unpaid_interest - s.State.unpaid_fees))
-(* Each balance's base the same way; a credit on the card offsets built-up interest, balances in order. *)
+(* The balance a day's interest is worked out on, per balance, in cents. With compounding: its amount plus the interest
+   built up on it since the last statement (fees in it earn interest too; Citi: the daily balance adds "interest accrued on
+   the previous day's balance"). Without: the borrowed part only (unpaid fees and unpaid interest earn none). A credit on
+   the card belongs to the account, not to a balance (1026.11), so it offsets no balance's daily interest; it pays charges
+   as they post (decided 9 Dec). *)
 let part_bases (t : terms) (s : state) =
-  let credit = ref (float_of_int (max 0 (- s.State.balance))) in
   List.map (fun p -> match t.Terms.compounding with
-    | Compounded_daily -> let b = float_of_int p.amount +. p.accrued in let c = Float.min b !credit in credit := !credit -. c; b -. c
+    | Compounded_daily -> float_of_int p.amount +. p.accrued
     | Not_compounded -> float_of_int (max 0 (p.amount - p.unpaid_interest - p.unpaid_fees))) s.State.parts
+let interest_base (t : terms) (s : state) = List.fold_left ( +. ) 0. (part_bases t s)
 
 (* ---------- minimum payment ---------- *)
 (* Payments count toward what is due, oldest amount due first; fully paid amounts drop off. *)
@@ -554,14 +552,18 @@ let end_of_day (t : terms) (s : state) =
       let fp = fee_part t s in
       let charges = if total > 0 && total < t.Terms.minimum_interest
         then List.mapi (fun j c -> if j = fp then c + t.Terms.minimum_interest - total else c) charges else charges in
-      let credit = ref (max 0 (- s.State.balance)) in
+      (* A credit on the card pays these charges as they post, shared like a payment: highest rate first, by each
+         balance's rate on the statement day (the rate the interest will carry from now on; comment 53-2 ranks payments by
+         the rates on the day), equal rates by the equal-rates setting (decided 9 Dec; Citi: "We'll choose how to apply
+         the credit"). *)
+      let covered, left = split (Array.of_list charges) (rate_groups t s ~lowest_first:false (rate_of t s)) (max 0 (- s.State.balance)) in
+      let credit = ref left in
       let running = ref s.State.balance in
       let parts, interest_rows = List.split (List.mapi (fun j ((p : part), c) ->
-          let added, cr = use_credit !credit c in
-          credit := cr;
+          let added = c - covered.(j) in
           running := !running + c;
           let amount = p.amount + added in
-          ({ p with amount; unpaid_interest = min (p.unpaid_interest + c) (amount - p.unpaid_fees) },
+          ({ p with amount; unpaid_interest = min (p.unpaid_interest + added) (amount - p.unpaid_fees) },
            if c > 0 then [ row ~part:j ~on_:s.State.today ~what:Interest ~amount:c ~balance_after:!running () ] else []))
           (List.combine s.State.parts charges)) in
       let interest = List.fold_left ( + ) 0 charges in
