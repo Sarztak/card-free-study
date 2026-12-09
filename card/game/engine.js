@@ -430,7 +430,7 @@
     const bases = partBases(t, s), w = s.window;
     const parts = s.parts.map((p, i) => {
       const r = dailyRateOf(t, s, i), base = bases[i], l = p.lot;
-      if (running(s, i)) { const b = t.compounding === 'daily' ? p.amount + l.built : Math.max(0, p.amount - p.unpaidInterest - p.unpaidFees); return { ...p, lot: { ...l, built: l.built + b * r } }; }
+      if (running(s, i)) { const b = Math.max(0, p.amount - p.unpaidInterest - p.unpaidFees); /* held interest earns none itself (rules.ml) */ return { ...p, lot: { ...l, built: l.built + b * r } }; }
       if (!(ruleOf(t, s, i).grace && t.grace !== 0)) return { ...p, accrued: p.accrued + base * r };
       if (!w) return s.inGrace ? p : { ...p, accrued: p.accrued + base * r };
       let owed = Math.max(0, p.stmt - p.paid);

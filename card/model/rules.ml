@@ -470,10 +470,10 @@ let accrue (t : terms) (s : state) =
       let r = daily_rate_of t s i in
       match p.lot with
       | Some l when running s i ->
-        (* a running deferred purchase: its interest is held, on its amount (plus what is held, when compounded) *)
-        let b = match t.Terms.compounding with
-          | Compounded_daily -> float_of_int p.amount +. l.built
-          | Not_compounded -> float_of_int (max 0 (p.amount - p.unpaid_interest - p.unpaid_fees)) in
+        (* a running deferred purchase: its interest is held, on its own amount only. Held interest is not owed and not on
+           the balance, so it earns no interest itself, with or without compounding, and nothing builds at $0 (decided 9 Dec;
+           Synchrony: interest "accrues ... from the purchase date" on the purchase). *)
+        let b = float_of_int (max 0 (p.amount - p.unpaid_interest - p.unpaid_fees)) in
         { p with lot = Some { l with built = l.built +. b *. r } }
       | _ ->
       let has_grace = (rule t s i).grace && t.Terms.grace <> No_grace_period in

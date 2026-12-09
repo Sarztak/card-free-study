@@ -579,6 +579,13 @@ let () =
       play (days t s 1) until extra in
   let running_to_jun30 = play d0 (date 2026 6 30) None in
   check "while it runs, interest is held, not charged" (interest_in running_to_jun30 = 0 && (lot running_to_jun30 1).built > 5000.);
+  let paid_off = play d0 (date 2026 4 2) (Some (date 2026 4 1, fun s -> s.balance)) in
+  let paid_later = days t paid_off 30 in
+  check "held interest earns no interest itself: paid to $0 on Apr 1, nothing more builds over the next 30 days"
+    ((List.nth paid_off.parts 1).amount = 0 && (lot paid_off 1).built > 0. && (lot paid_later 1).built = (lot paid_off 1).built);
+  let r600 = 24. /. 100. /. 360. in
+  check "while it runs, a day's held interest is on D1's own $600 only (not on what is already held)"
+    (let a = days t d0 40 in let b = days t a 1 in Float.abs ((lot b 1).built -. (lot a 1).built -. 60000. *. r600) < 1e-6);
   let off_by_end = play d0 (date 2026 8 1) (Some (date 2026 6 30, fun s -> s.balance)) in
   check "paid in full by its end date: no interest charged, ever (the held interest is dropped)" (interest_in off_by_end = 0 && (lot off_by_end 1).ended);
   let one_left = play d0 (date 2026 8 1) (Some (date 2026 6 30, fun s -> s.balance - 100)) in
