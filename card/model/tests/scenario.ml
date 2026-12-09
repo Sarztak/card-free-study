@@ -21,7 +21,7 @@ let run ?(balance = 12345) label t script =
       (match r.part with Some i when multi -> " in " ^ nm i | _ -> "")) rows;
     List.iter (fun (_, why) -> Printf.printf "%s  refused   %s\n" (Date.to_string s.today) (match why with
       | Amount_not_above_zero -> "amount not above zero" | Over_available m -> "over available " ^ money m
-      | Over_credit_cap m -> "over credit cap " ^ money m | Charged_off -> "charged off" | No_such_balance -> "no such balance" | No_deferred_plan -> "no deferred plan" | No_promo_plan -> "no promotional plan")) refused;
+      | Over_credit_cap m -> "over credit cap " ^ money m | Charged_off -> "charged off" | No_such_balance -> "no such balance" | No_deferred_plan -> "no deferred plan" | No_promo_plan -> "no promotional plan" | No_transfer_offer -> "no transfer offer")) refused;
     Option.iter (fun x -> Printf.printf "statement %s..%s  opening %s  purchases %s  payments %s  interest %s  late fees %s  annual fee %s%s  closing %s  due %s  past due %s  minimum %s\n"
       (Date.to_string x.from_) (Date.to_string x.closed_on) (money x.opening) (money x.purchases) (money x.payments)
       (money x.interest) (money x.late_fees) (money x.annual_fees) (if x.transaction_fees > 0 then "  fees " ^ money x.transaction_fees else "") (money x.closing) (Date.to_string x.due) (money x.past_due) (money x.minimum)) st;
@@ -111,6 +111,12 @@ let () =
     ([ [ Borrow_promo 50000; Borrow_deferred 30000; Borrow 20000 ] ] @ monthly 8000 11);
   run ~balance:0 "promotional purchase, late then paid" (ok (Terms.make ~promo:{ pp with p_months = 12; p_rate = 5. } ~limit:200000 ~rate:24. ~due_day:(day 20) ()))
     ([ [ Borrow_promo 50000; Borrow 5000 ] ] @ empty 150 @ monthly 15000 10);
+  (* a transfer offer: 0 % for 6 months then 24 %, $5 or 5 % into the transfer's own balance; then into A *)
+  let tf = { t_months = 6; t_rate = 0.; t_after_rate = 24.; t_min_percent = 1.; t_penalty = true; t_fee = { flat = 500; percent_of = 5.; into_first = false } } in
+  List.iter (fun (label, x) ->
+    run ~balance:0 label (ok (Terms.make ~transfer_offer:x ~limit:300000 ~rate:24. ~due_day:(day 20) ()))
+      ([ [ Borrow 20000 ] ] @ empty 40 @ [ [ Transfer_offer 100000 ] ] @ monthly 9000 9 @ [ [ Transfer_offer 50000 ] ] @ monthly 9000 2))
+    [ ("transfer offer, fee into the transfer", tf); ("transfer offer, fee into A", { tf with t_fee = { tf.t_fee with into_first = true } }) ];
   run ~balance:0 "no deferred plan" (ok (Terms.make ~limit:200000 ~rate:24. ~due_day:(day 20) ())) [ [ Borrow_deferred 1000 ] ]
 
 (* Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays). *)

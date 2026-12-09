@@ -435,12 +435,12 @@ let () =
     (List.map (fun (p : part) -> p.amount) (fst (ok (pay te ~at:noon e 3001))).parts = [ 20000 - 2001; 10000 - 1000 ]);
   check "equal rates, one at $0: all to the other" (let e1 = fst (ok (borrow_in te (ok (open_card te ~on_:jan1 ~balance:0)) 1 10000)) in
     List.map (fun (p : part) -> p.amount) (fst (ok (pay te ~at:noon e1 4000))).parts = [ 0; 6000 ]);
-  (* fees: into the lowest-rate balance *)
+  (* card fees: always into A, the purchase balance *)
   let unpaid = days t2 o 52 in
-  check "late fee (Feb 21) into A, the lowest rate" ((List.nth unpaid.parts 0).unpaid_fees = 3000 && (List.nth unpaid.parts 1).unpaid_fees = 0);
+  check "late fee (Feb 21) into A" ((List.nth unpaid.parts 0).unpaid_fees = 3000 && (List.nth unpaid.parts 1).unpaid_fees = 0);
   let t3 = two 28. 18. in
   let o3 = fst (ok (borrow_in t3 (ok (open_card t3 ~on_:jan1 ~balance:0)) 0 50000)) in
-  check "B at the lower rate: the late fee goes into B" ((List.nth (days t3 o3 52).parts 1).unpaid_fees = 3000);
+  check "B at a lower rate (18 %, A 28 %): the late fee still goes into A, the purchase balance" ((List.nth (days t3 o3 52).parts 0).unpaid_fees = 3000 && (List.nth (days t3 o3 52).parts 1).unpaid_fees = 0);
   (* penalty: on every balance, unless a balance's own rate is higher *)
   let t35 = ok (Terms.make ~penalty_rate:(Some 29.99) ~more_balances:[ { min_percent = 1.; name = "B"; rate = 35.; grace = true; cap = None; fee = None; penalty = true; offer = None } ] ~limit:200000 ~rate:18. ~due_day:(day 20) ()) in
   let p35 = days t35 (fst (ok (borrow_in t35 (fst (ok (borrow_in t35 (ok (open_card t35 ~on_:jan1 ~balance:0)) 0 50000))) 1 10000))) (days_between jan1 (date 2026 6 7)) in
@@ -692,6 +692,24 @@ let () =
   let tpn = ok (Terms.make ~promo:{ pp with p_penalty = false } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
   let pn = days tpn (fst (ok (borrow tpn (fst (ok (act tpn (ok (open_card tpn ~on_:jan1 ~balance:0)) (Borrow_promo 50000)))) 20000))) 160 in
   check "penalty off for the plan: P1 keeps 0 %" (rate_of tpn pn 1 = 0.);
+
+  section "balance transfer offer (level 4)";
+  let toff = { t_months = 6; t_rate = 0.; t_after_rate = 24.; t_min_percent = 1.; t_penalty = true; t_fee = { flat = 500; percent_of = 5.; into_first = false } } in
+  check "an offer shorter than 6 months refused" (match Terms.make ~transfer_offer:{ toff with t_months = 5 } ~limit:1 ~rate:24. ~due_day:(day 20) () with Error ps -> List.mem Promo_shorter_than_6_months ps | Ok _ -> false);
+  check "no transfer offer: refused" (match act t0 (ok (open_card t0 ~on_:jan1 ~balance:0)) (Transfer_offer 100) with Error No_transfer_offer -> true | _ -> false);
+  let tt = ok (Terms.make ~transfer_offer:toff ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let t40 = days tt (ok (open_card tt ~on_:jan1 ~balance:0)) 40 in
+  let tx, trows = ok (act tt t40 (Transfer_offer 100000)) in
+  check "a transfer 40 days in (Feb 10): its own balance T1 at 0 %, ending Aug 10" ((rule tt tx 1).name = "T1" && rate_of tt tx 1 = 0.
+    && Date.compare (Option.get (List.nth tx.parts 1).lot).ends_on (date 2026 8 10) = 0);
+  check "its fee, the greater of $5 and 5 % ($50), into T1 itself" (List.exists (fun (r : Card.row) -> r.what = Transaction_fee && r.amount = 5000 && r.part = Some 1) trows && (List.nth tx.parts 1).amount = 105000);
+  let tta = ok (Terms.make ~transfer_offer:{ toff with t_fee = { toff.t_fee with into_first = true } } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let txa, _ = ok (act tta (days tta (ok (open_card tta ~on_:jan1 ~balance:0)) 40) (Transfer_offer 100000)) in
+  check "the offer set to put fees into A: $50 into A, T1 $1,000" ((List.nth txa.parts 0).amount = 5000 && (List.nth txa.parts 1).amount = 100000);
+  check "a transfer must fit the limit" (match act tt t40 (Transfer_offer 300000) with Error (Over_available _) -> true | _ -> false);
+  let tb = ok (Terms.make ~more_balances:[ { min_percent = 1.; name = "B"; rate = 24.; grace = false; cap = None; fee = Some { flat = 500; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  check "without an offer, a transfer into a transfer balance at any time (here day 100)"
+    (match borrow_in tb (days tb (ok (open_card tb ~on_:jan1 ~balance:0)) 100) 1 50000 with Ok (s, _) -> (List.nth s.parts 1).amount = 52500 | Error _ -> false);
 
   section "story: a promotional purchase through a penalty and back";
   (* A $200 and P1 $600 (0 % for 12 months, then 24 %) on Jan 1; nothing paid until Jun 7; then every minimum on time *)

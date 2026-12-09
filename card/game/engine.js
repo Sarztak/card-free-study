@@ -48,7 +48,7 @@
   const makeClock = (hour, minute) => { const m = hour * 60 + minute;
     return Number.isInteger(hour) && Number.isInteger(minute) && hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59 ? { minutes: m } : { problems: ['time_outside_the_day'] }; };
   const FIVE_PM = 17 * 60, NOON = 12 * 60;
-  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [], minimumTo = 'lowest', judgedOn = 'payment', equalRates = 'proportion', deferred = null, deferredRank = 'zero', promo = null, plansLeftOutOfGrace = true, floorOrdinaryOnly = true, firstOffer = null }) {
+  function makeTerms({ limit, rate, dueDay, dayBasis = 360, compounding = 'daily', statementRule = { kind: 'before', days: 25 }, minimumInterest = 0, creditCap = null, minimum = DEFAULT_MINIMUM, cutoff = FIVE_PM, lateFeeFirst = SAFE_HARBOR_FIRST, lateFeeRepeat = SAFE_HARBOR_REPEAT, annualFee = 0, penaltyRate, reviewReturn = 'next', grace = 1, moreBalances = [], minimumTo = 'lowest', judgedOn = 'payment', equalRates = 'proportion', deferred = null, deferredRank = 'zero', promo = null, transferOffer = null, plansLeftOutOfGrace = true, floorOrdinaryOnly = true, firstOffer = null }) {
     // Balances (card.ml, level 3): the first from rate (grace, no cap), then moreBalances [{ name, rate, grace, cap }].
     const balances = [{ name: 'A', rate, grace: true, cap: null, fee: null, penalty: true, offer: firstOffer, minPercent: minimum.percent }, ...moreBalances.map((b) => ({ fee: null, penalty: true, offer: null, minPercent: 1, ...b }))]
       .map((b) => ({ ...b, fee: b.fee ? { intoFirst: false, ...b.fee } : null }));
@@ -70,6 +70,11 @@
     // Promotional purchase plan (card.ml, level 4): { months (at least 6), rate, afterRate, minPercent, penalty }; each purchase its own balance.
     if (promo) promo = { afterRate: rate, penalty: true, minPercent: 1, ...promo };
     if (promo && promo.months < 6) problems.push({ kind: 'promo_shorter_than_6_months' });
+    // Balance transfer offer (card.ml, level 4): { months, rate, afterRate, minPercent, penalty, fee: { flat, percentOf, intoFirst } }.
+    if (transferOffer) transferOffer = { afterRate: rate, penalty: true, minPercent: 1, ...transferOffer, fee: { flat: 500, percentOf: 5, intoFirst: false, ...(transferOffer.fee || {}) } };
+    if (transferOffer && transferOffer.months < 6 && !problems.some((p) => p.kind === 'promo_shorter_than_6_months')) problems.push({ kind: 'promo_shorter_than_6_months' });
+    if (transferOffer && !(transferOffer.rate >= 0 && transferOffer.afterRate >= 0) && !problems.some((p) => p.kind === 'rate_below_zero')) problems.push({ kind: 'rate_below_zero' });
+    if (transferOffer && (transferOffer.fee.flat < 0 || transferOffer.fee.percentOf < 0) && !problems.some((p) => p.kind === 'transaction_fee_below_zero')) problems.push({ kind: 'transaction_fee_below_zero' });
     if (promo && !(promo.rate >= 0 && promo.afterRate >= 0) && !problems.some((p) => p.kind === 'rate_below_zero')) problems.push({ kind: 'rate_below_zero' });
     if (deferred && deferred.months < 6) problems.push({ kind: 'deferred_shorter_than_6_months' });
     if (deferred && !(deferred.rate >= 0) && !problems.some((p) => p.kind === 'rate_below_zero')) problems.push({ kind: 'rate_below_zero' });
@@ -81,7 +86,7 @@
     if (!(minimumInterest >= 0)) problems.push({ kind: 'minimum_interest_below_zero' });
     if (creditCap !== null && !(creditCap >= 0)) problems.push({ kind: 'credit_cap_below_zero' });
     if (!(minimum.floor >= 0)) problems.push({ kind: 'minimum_floor_below_zero' });
-    if (!balances.every((b) => b.minPercent >= 0 && b.minPercent <= 100) || (deferred && !(deferred.minPercent > 0 && deferred.minPercent <= 100)) || (promo && !(promo.minPercent > 0 && promo.minPercent <= 100))) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
+    if (!balances.every((b) => b.minPercent >= 0 && b.minPercent <= 100) || (deferred && !(deferred.minPercent > 0 && deferred.minPercent <= 100)) || (promo && !(promo.minPercent > 0 && promo.minPercent <= 100)) || (transferOffer && !(transferOffer.minPercent > 0 && transferOffer.minPercent <= 100))) problems.push({ kind: 'minimum_percent_outside_0_to_100' });
     if (clockProblems(cutoff).length) problems.push({ kind: 'time_outside_the_day' });
     else if (cutoff < FIVE_PM) problems.push({ kind: 'cutoff_before_5pm' });
     if (!(lateFeeFirst >= 0 && lateFeeRepeat >= 0 && annualFee >= 0)) problems.push({ kind: 'fee_below_zero' });
@@ -100,7 +105,7 @@
         if (nextBusinessDay(due) > c2) problems.push({ kind: 'grace_deadline_after_next_statement', due });
       }
     }
-    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn, grace, balances, equalRates, deferred, deferredRank, promo, plansLeftOutOfGrace, floorOrdinaryOnly, minimumTo, judgedOn } };
+    return problems.length ? { problems } : { terms: { limit, rate, dueDay, dayBasis, compounding, statementRule, minimumInterest, creditCap, minimum, cutoff, lateFeeFirst, lateFeeRepeat, annualFee, penaltyRate, reviewReturn, grace, balances, equalRates, deferred, deferredRank, promo, transferOffer, plansLeftOutOfGrace, floorOrdinaryOnly, minimumTo, judgedOn } };
   }
 
   // ---------- dates (rules.ml) ----------
@@ -130,7 +135,7 @@
     if (f.paidInARow < 0 || f.paidInARow > 2 || (f.window && f.window.paid < 0) || f.parts.some((p) => p.paid < 0 || p.perDollar < 0 || p.heldNew < 0)) ps.push('grace_values_invalid');
     const sum = (g) => f.parts.reduce((a, p) => a + g(p), 0);
     const n = t.balances.length;
-    if (f.parts.length < n || f.parts.some((p, j) => (p.lot !== null) !== (j >= n) || (p.lot && p.lot.built < 0)) || (!t.deferred && !t.promo && f.parts.length > n) || f.parts.some((p) => p.amount < 0 || p.unpaidFees < 0 || p.unpaidInterest < 0 || p.unpaidFees + p.unpaidInterest > p.amount || p.accrued < 0 || p.purchases < 0)
+    if (f.parts.length < n || f.parts.some((p, j) => (p.lot !== null) !== (j >= n) || (p.lot && p.lot.built < 0)) || (!t.deferred && !t.promo && !t.transferOffer && f.parts.length > n) || f.parts.some((p) => p.amount < 0 || p.unpaidFees < 0 || p.unpaidInterest < 0 || p.unpaidFees + p.unpaidInterest > p.amount || p.accrued < 0 || p.purchases < 0)
       || sum((p) => p.amount) !== Math.max(0, f.balance) || sum((p) => p.unpaidFees) !== f.unpaidFees || sum((p) => p.unpaidInterest) !== f.unpaidInterest
       || Math.abs(sum((p) => p.accrued) - f.accrued) > 1e-6) ps.push('balances_do_not_match_the_card');
     return ps;
@@ -175,8 +180,9 @@
   // A balance's rules (rules.ml rule): the terms' own, or for a deferred purchase D1, D2, ... (A's own rate; grace only after its end).
   function ruleOf(t, s, i) {
     if (i < t.balances.length) return t.balances[i];
-    const l = s.parts[i].lot, k = 1 + s.parts.filter((p, j) => j >= t.balances.length && j < i && p.lot && p.lot.deferred === l.deferred).length;
+    const l = s.parts[i].lot, k = 1 + s.parts.filter((p, j) => j >= t.balances.length && j < i && p.lot && p.lot.deferred === l.deferred && !!p.lot.transfer === !!l.transfer).length;
     if (l.deferred) return { name: 'D' + k, rate: t.deferred.rate, grace: false, cap: null, fee: null, penalty: t.deferred.penalty, offer: null, minPercent: t.deferred.minPercent };
+    if (l.transfer) return { name: 'T' + k, rate: l.ended ? t.transferOffer.afterRate : t.transferOffer.rate, grace: false, cap: null, fee: null, penalty: t.transferOffer.penalty, offer: null, minPercent: t.transferOffer.minPercent };
     return { name: 'P' + k, rate: l.ended ? t.promo.afterRate : t.promo.rate, grace: false, cap: null, fee: null, penalty: t.promo.penalty, offer: null, minPercent: t.promo.minPercent };
   }
   const running = (s, i) => { const l = s.parts[i].lot; return !!l && l.deferred && l.holding && !l.ended; };
@@ -194,7 +200,7 @@
   const dailyRateOf = (t, s, i) => rateOf(t, s, i) / 100 / t.dayBasis;
   const dailyRate = (t, s) => dailyRateOf(t, s, 0);
   // Card fees go into the lowest-rate balance today; equal rates, the first listed.
-  const feePart = (t, s) => { let best = 0; for (let i = 1; i < t.balances.length; i++) if (rateOf(t, s, i) < rateOf(t, s, best)) best = i; return best; };
+  const feePart = () => 0;  // card fees: always A, the purchase balance (rules.ml fee_part)
   function partBases(t, s) {
     let credit = Math.max(0, -s.balance);
     return s.parts.map((p) => { if (t.compounding !== 'daily') return Math.max(0, p.amount - p.unpaidInterest - p.unpaidFees);
@@ -315,7 +321,7 @@
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
     if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
     const endsOn = addMonths(s.today, t.deferred.months);
-    const lot = { deferred: true, boughtOn: s.today, endsOn, lastTwoFrom: lastTwoFrom(t, endsOn, s.today), built: 0, holding: s.stage.kind !== 'penalty', ended: false, builtAtClose: 0 };
+    const lot = { deferred: true, transfer: false, boughtOn: s.today, endsOn, lastTwoFrom: lastTwoFrom(t, endsOn, s.today), built: 0, holding: s.stage.kind !== 'penalty', ended: false, builtAtClose: 0 };
     const [added, credit] = useCredit(Math.max(0, -s.balance), a);
     let n = put(t, s, [...s.parts, { ...EMPTY_PART, amount: added, purchases: a, lot }], credit);
     n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
@@ -328,14 +334,35 @@
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
     if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
     const endsOn = addMonths(s.today, t.promo.months);
-    const lot = { deferred: false, boughtOn: s.today, endsOn, lastTwoFrom: endsOn, built: 0, holding: false, ended: false, builtAtClose: 0 };
+    const lot = { deferred: false, transfer: false, boughtOn: s.today, endsOn, lastTwoFrom: endsOn, built: 0, holding: false, ended: false, builtAtClose: 0 };
     const [added, credit] = useCredit(Math.max(0, -s.balance), a);
     let n = put(t, s, [...s.parts, { ...EMPTY_PART, amount: added, purchases: a, lot }], credit);
     n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
     const r = row({ on: s.today, what: 'borrowed', amount: a, balanceAfter: n.balance, part: s.parts.length });
     return { state: n, rows: [r], row: r };
   }
-  const act = (t, s, [kind, a, x]) => s.chargedOff !== null ? { refused: 'charged_off' } : kind === 'borrow' ? borrow(t, s, a) : kind === 'borrowIn' ? borrowIn(t, s, x, a) : kind === 'borrowDeferred' ? borrowDeferred(t, s, a) : kind === 'borrowPromo' ? borrowPromo(t, s, a) : pay(t, s, a, x);
+  // A transfer under the transfer offer (rules.ml transfer_offer): its own balance, its fee on top into it (or A).
+  function transferUnderOffer(t, s, a) {
+    const x = t.transferOffer;
+    if (!x) return { refused: 'no_transfer_offer' };
+    if (!(a > 0)) return { refused: 'amount_not_above_zero' };
+    if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
+    const endsOn = addMonths(s.today, x.months), i = s.parts.length;
+    const lot = { deferred: false, transfer: true, boughtOn: s.today, endsOn, lastTwoFrom: endsOn, built: 0, holding: false, ended: false, builtAtClose: 0 };
+    const [added, credit] = useCredit(Math.max(0, -s.balance), a);
+    let n = put(t, s, [...s.parts, { ...EMPTY_PART, amount: added, purchases: a, lot }], credit);
+    n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
+    const rows = [row({ on: s.today, what: 'borrowed', amount: a, balanceAfter: n.balance, part: i })];
+    const fee = Math.max(x.fee.flat, Math.round(x.fee.percentOf / 100 * a));
+    if (fee > 0) {
+      const j = x.fee.intoFirst ? 0 : i, [add2, credit2] = useCredit(Math.max(0, -n.balance), fee);
+      n = put(t, n, n.parts.map((p, k) => { if (k !== j) return p; const am = p.amount + add2; return { ...p, amount: am, unpaidFees: Math.min(p.unpaidFees + fee, am - p.unpaidInterest) }; }), credit2);
+      n = state(t, { ...n, periodTransactionFees: n.periodTransactionFees + fee });
+      rows.push(row({ on: s.today, what: 'fee', amount: fee, balanceAfter: n.balance, part: j }));
+    }
+    return { state: n, rows, row: rows[0] };
+  }
+  const act = (t, s, [kind, a, x]) => s.chargedOff !== null ? { refused: 'charged_off' } : kind === 'borrow' ? borrow(t, s, a) : kind === 'borrowIn' ? borrowIn(t, s, x, a) : kind === 'borrowDeferred' ? borrowDeferred(t, s, a) : kind === 'borrowPromo' ? borrowPromo(t, s, a) : kind === 'transferOffer' ? transferUnderOffer(t, s, a) : pay(t, s, a, x);
   // Charge-off (rules.ml): on the last day of a month, if the oldest unpaid amount is 180 or more days past its due date.
   const chargedOffToday = (s, ended) => ymd(ended + 1)[2] === 1 && s.dues.some((d) => d.left > 0 && ended - d.dueOn >= 180);
   const interestCharge = (t, accrued) => { const c = Math.round(accrued); return c > 0 ? Math.max(c, t.minimumInterest) : 0; };
@@ -509,6 +536,6 @@
     return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };
   }
 
-  const api = { addMonths, ruleOf, running, borrowDeferred, borrowPromo, lastTwoFrom, chargedOffToday, act, rateNow, rateOf, availableIn, borrowIn, feePart, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  const api = { addMonths, ruleOf, running, borrowDeferred, borrowPromo, transferUnderOffer, lastTwoFrom, chargedOffToday, act, rateNow, rateOf, availableIn, borrowIn, feePart, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);

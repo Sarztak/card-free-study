@@ -34,8 +34,9 @@ let random_terms () =
   let deferred = if Random.bool () then None else Some { d_months = 6 + Random.int 19; d_min_percent = pick [ 1.; 3.5 ]; d_rate = pick [ rate; 0.; 26.99 ]; d_penalty = Random.bool () } in
   let deferred_rank = pick [ Deferred_at_zero; Deferred_at_its_rate ] in
   let promo = if Random.bool () then None else Some { p_months = 6 + Random.int 19; p_rate = pick [ 0.; 5.99 ]; p_after_rate = pick [ rate; 29.99 ]; p_min_percent = pick [ 1.; 2.5 ]; p_penalty = Random.bool () } in
+  let transfer_offer = if Random.bool () then None else Some { t_months = 6 + Random.int 19; t_rate = pick [ 0.; 3.99 ]; t_after_rate = pick [ rate; 26.99 ]; t_min_percent = pick [ 1.; 2. ]; t_penalty = Random.bool (); t_fee = { flat = 500; percent_of = pick [ 3.; 5. ]; into_first = Random.bool () } } in
   let plans_left_out_of_grace = Random.bool () and floor_ordinary_only = Random.bool () in
-  match Terms.make ?deferred ~deferred_rank ?promo ~plans_left_out_of_grace ~floor_ordinary_only ~equal_rates ~minimum_to ~judged_on ~more_balances ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
+  match Terms.make ?deferred ~deferred_rank ?promo ?transfer_offer ~plans_left_out_of_grace ~floor_ordinary_only ~equal_rates ~minimum_to ~judged_on ~more_balances ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
   | Ok t -> Some t
   | Error _ -> None                                           (* a fixed statement day too close to the due day *)
 
@@ -143,10 +144,13 @@ let check_triggers seed (t : terms) (mid : state) (s' : state) (rows : Card.row 
   List.iter (fun (r : Card.row) -> match r.what, r.part with
     | (Late_fee | Annual_fee), Some i ->
       note "card fee placed";
-      if i >= n then err "a card fee went into a plan balance"
-      else
-        let low st = List.fold_left (fun a j -> Float.min a (rate_of t st j)) infinity (List.init n Fun.id) in
-        if rate_of t mid i > low mid && rate_of t s' i > low s' then err "a card fee did not go into the lowest-rate balance"
+      if i <> 0 then err (if i >= n then "a card fee went into a plan balance" else "a card fee did not go into A, the purchase balance")
+    | Transaction_fee, Some i ->
+      (* a transfer offer's fee: into the transfer itself, or A when the offer says so *)
+      (match (List.nth s'.parts i).lot, t.Terms.transfer_offer with
+       | Some l, _ when l.transfer -> note "transfer fee into the transfer"
+       | None, Some x when i = 0 && x.t_fee.into_first && List.exists (fun (r : Card.row) -> r.what = Borrowed && (match r.part with Some k -> (match (List.nth s'.parts k).lot with Some l -> l.transfer | None -> false) | None -> false)) rows -> note "transfer fee into A"
+       | _ -> ())
     | _ -> ()) rows;
   (* every balance's rate, from the terms: own or promotional rate, raised by the penalty where it applies *)
   let pen st = match st.stage, t.Terms.penalty_rate with Penalty _, Some p -> Some p | _ -> None in
@@ -155,6 +159,7 @@ let check_triggers seed (t : terms) (mid : state) (s' : state) (rows : Card.row 
       | None -> let b = List.nth t.Terms.balances i in
         ((match b.offer with Some o when Date.compare s'.today (add_months s'.opened_on o.months) < 0 -> o.offer_rate | _ -> b.rate), b.penalty)
       | Some l when l.deferred -> let d = Option.get t.Terms.deferred in (d.d_rate, d.d_penalty)
+      | Some l when l.transfer -> let x = Option.get t.Terms.transfer_offer in ((if l.ended then x.t_after_rate else x.t_rate), x.t_penalty)
       | Some l -> let q = Option.get t.Terms.promo in ((if l.ended then q.p_after_rate else q.p_rate), q.p_penalty) in
     let own = match p.lot with None -> (List.nth t.Terms.balances i).rate | Some _ -> base in
     let expected = match pen s' with Some r when applies -> Float.max own r | _ -> base in
@@ -230,6 +235,7 @@ let run seed =
         (if Random.int 100 < borrow_chance then (let i = Random.int (List.length t.Terms.balances) in [ Borrow_in (i, 1 + Random.int (max 1 (available_in t s i / 3 + 1))) ]) else [])
         @ (if t.Terms.deferred <> None && Random.int 100 < borrow_chance / 3 then [ Borrow_deferred (1 + Random.int (max 1 (available t s / 3 + 1))) ] else [])
         @ (if t.Terms.promo <> None && Random.int 100 < borrow_chance / 3 then [ Borrow_promo (1 + Random.int (max 1 (available t s / 3 + 1))) ] else [])
+        @ (if t.Terms.transfer_offer <> None && Random.int 300 < borrow_chance / 3 then [ Transfer_offer (1 + Random.int (max 1 (available t s / 2 + 1))) ] else [])
         @ profile_pays s
         @ (if Random.int 400 = 0 && s.balance > 0 then [ Pay (s.balance, noon) ] else []) in
       let mid = List.fold_left (fun s a -> match act t s a with Ok (s', _) -> s' | Error _ -> s) s acts in

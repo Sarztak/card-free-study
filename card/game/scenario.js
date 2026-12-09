@@ -2,7 +2,7 @@
 const E = require('./engine.js');
 const money = (c) => (c < 0 ? '-' : '') + Math.floor(Math.abs(c) / 100) + '.' + String(Math.abs(c) % 100).padStart(2, '0');
 const pad = (s, n) => String(s).padStart(n), padR = (s, n) => String(s).padEnd(n);
-const why = (r) => r.why === 'no_promo_plan' ? 'no promotional plan' : r.why === 'no_deferred_plan' ? 'no deferred plan' : r.why === 'amount_not_above_zero' ? 'amount not above zero' : r.why === 'charged_off' ? 'charged off' : r.why === 'over_credit_cap' ? 'over credit cap ' + money(r.limit) : 'over available ' + money(r.limit);
+const why = (r) => r.why === 'no_transfer_offer' ? 'no transfer offer' : r.why === 'no_promo_plan' ? 'no promotional plan' : r.why === 'no_deferred_plan' ? 'no deferred plan' : r.why === 'amount_not_above_zero' ? 'amount not above zero' : r.why === 'charged_off' ? 'charged off' : r.why === 'over_credit_cap' ? 'over credit cap ' + money(r.limit) : 'over available ' + money(r.limit);
 
 const empty = (n) => Array.from({ length: n }, () => []);
 const script = [[['borrow', 50000]], ...empty(9), [['pay', 20000, E.NOON], ['borrow', 60000]], ...empty(19),
@@ -66,6 +66,9 @@ run('promotional and deferred purchases, $80 a month', E.makeTerms({ limit: 2000
   [[['borrowPromo', 50000], ['borrowDeferred', 30000], ['borrow', 20000]], ...monthly(8000, 11)], 0);
 run('promotional purchase, late then paid', E.makeTerms({ limit: 200000, rate: 24, dueDay: 20, promo: { ...pp, months: 12, rate: 5 } }).terms,
   [[['borrowPromo', 50000], ['borrow', 5000]], ...empty(150), ...monthly(15000, 10)], 0);
+const tf = { months: 6, rate: 0, afterRate: 24, minPercent: 1, penalty: true, fee: { flat: 500, percentOf: 5, intoFirst: false } };
+for (const [label, x] of [['transfer offer, fee into the transfer', tf], ['transfer offer, fee into A', { ...tf, fee: { ...tf.fee, intoFirst: true } }]])
+  run(label, E.makeTerms({ limit: 300000, rate: 24, dueDay: 20, transferOffer: x }).terms, [[['borrow', 20000]], ...empty(40), [['transferOffer', 100000]], ...monthly(9000, 9), [['transferOffer', 50000]], ...monthly(9000, 2)], 0);
 run('no deferred plan', E.makeTerms({ limit: 200000, rate: 24, dueDay: 20 }).terms, [[['borrowDeferred', 1000]]], 0);
 // Deadlines: every 1st-28th day of every month 2026-2030, printed where it moves (weekends and holidays).
 for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) for (let d = 1; d <= 28; d++) {

@@ -13,7 +13,7 @@ One engine for every card that lends money, built one level of rules at a time. 
 | `game/engine.js` | The same rules in JavaScript for the game; checked against the model by the shared scenario |
 | `game/index.html` | The card game: pick a starting point, borrow and pay, see the rows |
 
-Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
+Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`). Random play runs 40 stories by default (about 3 minutes); `RUNS=300 sh model/tests/run_tests.sh` for the full set (about 20 minutes).
 
 ## Levels
 | Level | Adds | Status |
@@ -22,7 +22,7 @@ Run the tests: `sh model/tests/run_tests.sh` (needs `ocamlc` and `node`).
 | 1 | The monthly rhythm: statement, interest charged on it, due date, the minimum, late fee, penalty rate after 60 days late, charge-off at 180 days | **Built** |
 | 2 | Grace period: a statement paid in full by its due date means its purchases are charged no interest | **Built** |
 | 3 | Several balances on one card, each with its own rate; where a payment goes; then the kinds (cash advances, transfers) and the protected balance | **Built**: several balances (the game: up to three), a fee on each transaction, kinds as presets (cash advance, balance transfer) |
-| 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | **Built**: a promotional rate on any balance (from opening); deferred interest and promotional-rate purchases (each purchase its own balance). Fixed-payment and hardship plans left out |
+| 4 | Programs on a balance: 0 % for a period, deferred interest, fixed-payment plans, hardship | **Built**: a promotional rate on any balance (from opening); deferred interest, promotional-rate purchases and a balance transfer offer (each its own balance); transfers at any time. Fixed-payment and hardship plans left out |
 
 ## Level 4, step 3 in words
 - **Promotional purchases:** each purchase under the plan is its own balance at a promotional rate (e.g. 0 %) for its months, then at the rate after. Nothing is charged back.

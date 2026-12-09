@@ -138,7 +138,7 @@ A card can carry several balances, each with its own rate; they share one limit,
 | "The minimum part" over several payments | What is left of this period's minimum: $20 then $115 lands the same as $135 at once | Our choice |
 | More than everything owed | A credit on the card, used by the next transaction of any kind | Our choice |
 | Inside a balance | Fees, then interest, then borrowed (as before) | Our assumption |
-| Card fees (late, annual) and the minimum interest top-up | Into the lowest-rate balance today; equal rates, the first listed | Our choice (the cheapest place; agreements put them with purchases) |
+| Card fees (late, annual) and the minimum interest top-up | Always into A, the purchase balance every card has; never into a cash-advance, transfer or plan balance, whatever its rate. Changed 8 Dec from "the lowest-rate balance", which put fees into a 0 % transfer or a cheap cash-advance balance | Citi: late fee "to the regular purchase balance"; other fees "generally" there; the minimum interest charge "to the regular purchase balance or allocate[d] among ... balances that accrue interest" |
 | Grace period | Per balance: gets it or not (agreements commonly give none to cash advances and transfers; a setting here). One status for the card; paid in full = the whole statement (no exception for offer balances: an earlier proposal to leave them out was a bank's practice and was dropped 7 Dec). Not paid in full: each grace balance keeps interest on its own unpaid part, from the statement date | 1026.54; Chase agreement |
 | Penalty rate (60 days late) | A setting per balance: **applies** (default) or not. Where it applies, the balance pays the higher of its own rate and the penalty rate. The terms refuse only a penalty rate below every balance's rate (it could raise nothing); the default 29.99 % becomes none when a balance is already at 29.99 % or more | Law: 1026.55(b)(4) allows, does not require. The default is the common agreement wording ("will apply to all existing balances"). Changed 7 Dec: a penalty below one balance's rate is allowed, that balance keeps its own |
 
@@ -202,7 +202,7 @@ An audit for one bank's practice written in as a rule found five; each is now a 
 | More than 60 days late | When the penalty starts (after the 45-day notice), the held interest is charged on the next statement and interest is charged from then. When the penalty ends, interest is held again from that day: what was charged stays; paid in full by the end date, nothing held after that is charged. Under 60 days late, nothing changes | Comment 55(b)(1)-3.ii.A, ii.C |
 | During the penalty | The deferred balance stays a deferred balance until its end date (outside the floor; left out of the grace amount, per the settings). Only three things change: its interest is charged, not held; it ranks at its real rate (not 0 %) for the minimum part and the excess, without the last-two-periods rule; its share of the minimum is its percent plus that period's interest, like any balance charged interest. Defaults with no alternative setting, not law | Decided 8 Dec. The plan isn't over: when the penalty ends it holds interest again (comment 55(b)(1)-3.ii.C); Citi's "excluded balance" and "Calculated New Balance" turn on being subject to a promotion that hasn't ended |
 | Statements | Each statement shows, for each running deferred balance, the date to pay it in full by | Law: 1026.7(b)(14) |
-| Card fees (late, annual, the minimum interest top-up) | The lowest-rate rule applies only to the card's own balances (A, B, C); deferred balances are left out of it, since a running one counts as 0 % and would otherwise take every fee. A always exists, so there is always one to take them | Decided 7 Dec. Citi (Best Buy, Sears agreements): late fee "to the regular purchase balance"; other fees "generally" there too |
+| Card fees (late, annual, the minimum interest top-up) | Always into A (decided 8 Dec, level 3 row); never into a deferred balance | Decided 7 Dec. Citi (Best Buy, Sears agreements): late fee "to the regular purchase balance"; other fees "generally" there too |
 | Bank options left out | Applying payments as the person asks (53(b)(1)(ii)): a bank-only option | Decided 7 Dec |
 
 ## Level 4, step 3: promotional purchases (decided 8 Dec)
@@ -218,5 +218,14 @@ An audit for one bank's practice written in as a rule found five; each is now a 
 | The penalty | Replaces its promotional rate while it lasts (unless its setting is no); when it ends, back to the rate it would have that day; it stays a plan balance until its end date | 1026.55(b)(4); comment 55(b)(4)-3 |
 | Card fees | Never into it (at 0 % the lowest-rate rule would put every fee there); into A, B, C | As for deferred balances; Citi: fees to the regular purchase balance |
 | End date | From the next day an ordinary balance at the rate after, joining the floor and the grace amount; no grace period on it; nothing charged back; no deadline | Decided 8 Dec |
+
+## Level 4, step 4: balance transfers after opening (decided 8 Dec)
+| Rule | What the engine does | Source |
+|---|---|---|
+| Without an offer | A transfer into a transfer balance (the Balance transfer kind) at any time, at its rate, with its fee on top | Banks accept transfer requests at any time; fee $5 or 5 % (Chase, Citi) |
+| Transfer offer | A card-wide offer, separate from the promotional-purchase plan: none (default), or months (at least 6) from each transfer, an offer rate, a rate after (default A's), a percent in the minimum (above 0 %), its rate during the penalty | 1026.55(b)(1) |
+| Each transfer | Its own balance (T1, T2, ...); it must fit the limit | As for promotional purchases |
+| Its fee | The greater of a flat amount and a percent (default $5 or 5 %), on top; into the transfer's own balance (default) or into A; may pass the limit | Chase and Citi: "$5 or 5%"; default: Citi adds a transaction fee to the balance it belongs to |
+| Everything else | The same as a promotional purchase: outside the floor, its share in the grace amount, no grace period, card fees never into it, the penalty sets its rate, ordinary after its end date | Decided 8 Dec |
 
 **Left out of level 4 on purpose (8 Dec):** fixed-payment plans, hardship plans.

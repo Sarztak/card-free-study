@@ -52,13 +52,17 @@ let rule (t : terms) (s : state) i =
   else
     let l = Option.get (lot_of s i) in
     (* numbered within its kind: D1, D2, ... and P1, P2, ... *)
-    let k = 1 + List.length (List.filter (fun (j, (p : part)) -> j >= n_fixed t && j < i && (match p.lot with Some m -> m.deferred = l.deferred | None -> false))
+    let k = 1 + List.length (List.filter (fun (j, (p : part)) -> j >= n_fixed t && j < i && (match p.lot with Some m -> m.deferred = l.deferred && m.transfer = l.transfer | None -> false))
                                (List.mapi (fun j p -> (j, p)) s.State.parts)) in
     (* no grace period, during the plan or after it: after its end date the leftover is a carried balance, charged daily
        until paid (decided 8 Dec) *)
     if l.deferred then
       let d = Option.get t.Terms.deferred in
       { name = "D" ^ string_of_int k; rate = d.d_rate; grace = false; cap = None; fee = None; penalty = d.d_penalty; offer = None; min_percent = d.d_min_percent }
+    else if l.transfer then
+      let x = Option.get t.Terms.transfer_offer in
+      { name = "T" ^ string_of_int k; rate = (if l.ended then x.t_after_rate else x.t_rate); grace = false; cap = None; fee = None; penalty = x.t_penalty;
+        offer = None; min_percent = x.t_min_percent }
     else
       let p = Option.get t.Terms.promo in
       { name = "P" ^ string_of_int k; rate = (if l.ended then p.p_after_rate else p.p_rate); grace = false; cap = None; fee = None; penalty = p.p_penalty;
@@ -106,12 +110,10 @@ let rate_now (t : terms) (s : state) = rate_of t s 0
 let daily_rate_of (t : terms) (s : state) i = rate_of t s i /. 100. /. float_of_int (days_in_year t.Terms.day_basis)
 let daily_rate (t : terms) (s : state) = daily_rate_of t s 0
 
-(* The balance card fees go into (late fee, annual fee, the minimum interest top-up): the lowest rate today; equal rates,
-   the first listed (our choice: the cheapest place for the person; agreements put them with purchases). *)
-let fee_part (t : terms) (s : state) =
-  let n = n_fixed t in                    (* the card's own balances; not deferred purchases *)
-  let rec go i best = if i >= n then best else go (i + 1) (if rate_of t s i < rate_of t s best then i else best) in
-  go 1 0
+(* The balance card fees go into (late fee, annual fee, the minimum interest top-up): always A, the purchase balance every
+   card has; never a cash-advance, transfer or plan balance, whatever its rate (decided 8 Dec; Citi: late fee "to the regular
+   purchase balance", other fees "generally" there too). Transaction fees follow their own balance's setting instead. *)
+let fee_part (_ : terms) (_ : state) = 0
 
 (* The balance a day's interest is worked out on, in cents. With compounding: the balance plus the interest built up
    since the last statement (fees in the balance earn interest too). Without: the borrowed part only (unpaid fees and
@@ -158,7 +160,7 @@ let new_minimum ?(late_fees = 0) ?(annual_fees = 0) ?bases (t : terms) ~closing 
   let pct = round_cents m.rounding (List.fold_left (fun a (p, b) -> a +. p /. 100. *. float_of_int b) 0. bases +. float_of_int added) in
   max m.floor pct + (if m.add_over_limit then max 0 (closing - t.Terms.limit) else 0)
 
-type refusal = Amount_not_above_zero | Over_available of money | Over_credit_cap of money | Charged_off | No_such_balance | No_deferred_plan | No_promo_plan
+type refusal = Amount_not_above_zero | Over_available of money | Over_credit_cap of money | Charged_off | No_such_balance | No_deferred_plan | No_promo_plan | No_transfer_offer
 
 (* Borrow into balance i: allowed up to what is available there. Interest may take the balance past the limit, borrowing
    may not. A credit on the card is used first. *)
@@ -205,7 +207,7 @@ let borrow_deferred (t : terms) (s : state) a = match t.Terms.deferred with
     else
       let today = s.State.today in
       let ends_on = add_months today d.d_months in
-      let lot = { deferred = true; bought_on = today; ends_on; last_two_from = last_two_from t ~ends_on ~from_:today; built = 0.;
+      let lot = { deferred = true; transfer = false; bought_on = today; ends_on; last_two_from = last_two_from t ~ends_on ~from_:today; built = 0.;
                   holding = (match s.State.stage with Penalty _ -> false | _ -> true); ended = false; built_at_close = 0. } in
       let added, credit = use_credit (max 0 (- s.State.balance)) a in
       let s' = put t s ~credit (s.State.parts @ [ { empty_part with amount = added; purchases = a; lot = Some lot } ]) in
@@ -221,11 +223,38 @@ let borrow_promo (t : terms) (s : state) a = match t.Terms.promo with
     else
       let today = s.State.today in
       let ends_on = add_months today p.p_months in
-      let lot = { deferred = false; bought_on = today; ends_on; last_two_from = ends_on; built = 0.; holding = false; ended = false; built_at_close = 0. } in
+      let lot = { deferred = false; transfer = false; bought_on = today; ends_on; last_two_from = ends_on; built = 0.; holding = false; ended = false; built_at_close = 0. } in
       let added, credit = use_credit (max 0 (- s.State.balance)) a in
       let s' = put t s ~credit (s.State.parts @ [ { empty_part with amount = added; purchases = a; lot = Some lot } ]) in
       let s' = must "state" (state t s' ~period_purchases:(s.State.period_purchases + a) ()) in
       Ok (s', [ row ~part:(List.length s.State.parts) ~on_:today ~what:Borrowed ~amount:a ~balance_after:s'.State.balance () ])
+
+(* A transfer under the transfer offer: its own new balance (T1, T2, ...) at the offer rate until its end date; it must fit
+   what is available. Its fee goes on top, into the same balance (or A, if the offer says so), and may pass the limit. *)
+let transfer_offer (t : terms) (s : state) a = match t.Terms.transfer_offer with
+  | None -> Error No_transfer_offer
+  | Some x ->
+    if a <= 0 then Error Amount_not_above_zero
+    else if a > available t s then Error (Over_available (available t s))
+    else
+      let today = s.State.today in
+      let ends_on = add_months today x.t_months in
+      let lot = { deferred = false; transfer = true; bought_on = today; ends_on; last_two_from = ends_on; built = 0.; holding = false; ended = false; built_at_close = 0. } in
+      let i = List.length s.State.parts in
+      let added, credit = use_credit (max 0 (- s.State.balance)) a in
+      let s' = put t s ~credit (s.State.parts @ [ { empty_part with amount = added; purchases = a; lot = Some lot } ]) in
+      let s' = must "state" (state t s' ~period_purchases:(s.State.period_purchases + a) ()) in
+      let r = row ~part:i ~on_:today ~what:Borrowed ~amount:a ~balance_after:s'.State.balance () in
+      let fee = max x.t_fee.flat (int_of_float (Float.round (x.t_fee.percent_of /. 100. *. float_of_int a))) in
+      if fee <= 0 then Ok (s', [ r ])
+      else
+        let j = if x.t_fee.into_first then 0 else i in
+        let added, credit = use_credit (max 0 (- s'.State.balance)) fee in
+        let parts = List.mapi (fun k p -> if k <> j then p else
+            let amount = p.amount + added in { p with amount; unpaid_fees = min (p.unpaid_fees + fee) (amount - p.unpaid_interest) }) s'.State.parts in
+        let s'' = put t s' ~credit parts in
+        let s'' = must "state" (state t s'' ~period_transaction_fees:(s'.State.period_transaction_fees + fee) ()) in
+        Ok (s'', [ r; row ~part:j ~on_:today ~what:Transaction_fee ~amount:fee ~balance_after:s''.State.balance () ])
 
 (* Where a payment goes across balances (12 CFR 1026.53; DEFAULTS.md). The part of it that meets what is still due of the
    minimum goes to the lowest rate first (the issuer's choice: Chase, Citi, Capital One); the rest to the highest rate first
@@ -326,6 +355,7 @@ let act (t : terms) (s : state) a = if s.State.charged_off <> None then Error Ch
   | Pay (a, at) -> Result.map (fun (s, r) -> (s, Option.to_list r)) (pay t s ~at a)
   | Borrow_deferred a -> borrow_deferred t s a
   | Borrow_promo a -> borrow_promo t s a
+  | Transfer_offer a -> transfer_offer t s a
 
 (* ---------- fees ---------- *)
 (* Charging a fee: into the fee balance (fee_part), added to its unpaid fees (a fee charged onto a credit is covered by it). *)
