@@ -711,6 +711,25 @@ let () =
   check "without an offer, a transfer into a transfer balance at any time (here day 100)"
     (match borrow_in tb (days tb (ok (open_card tb ~on_:jan1 ~balance:0)) 100) 1 50000 with Ok (s, _) -> (List.nth s.parts 1).amount = 52500 | Error _ -> false);
 
+  section "several plans of each kind";
+  let tm = ok (Terms.make ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true }
+      ~more_deferred:[ { d_months = 12; d_min_percent = 3.5; d_rate = 24.; d_penalty = true } ]
+      ~promo:{ p_months = 6; p_rate = 0.; p_after_rate = 24.; p_min_percent = 1.; p_penalty = true }
+      ~more_promo:[ { p_months = 18; p_rate = 9.99; p_after_rate = 24.; p_min_percent = 2.; p_penalty = true } ] ~limit:500000 ~rate:24. ~due_day:(day 20) ()) in
+  let m0 = ok (open_card tm ~on_:jan1 ~balance:0) in
+  let m1 = fst (ok (act tm m0 (Under_plan (Deferred_purchase, 1, 60000)))) in
+  let m2 = fst (ok (act tm m1 (Under_plan (Deferred_purchase, 0, 30000)))) in
+  let m3 = fst (ok (act tm m2 (Under_plan (Promo_purchase, 1, 50000)))) in
+  let lotm (s : state) i = Option.get (List.nth s.parts i).lot in
+  check "a 12-month deferred purchase: D1 ends Jan 1, 2027; a 6-month one: D2 ends Jul 1" (Date.compare (lotm m3 1).ends_on (date 2027 1 1) = 0 && Date.compare (lotm m3 2).ends_on (date 2026 7 1) = 0
+    && (rule tm m3 1).name = "D1" && (rule tm m3 2).name = "D2");
+  check "each takes its own plan's percent: D1 3.5 %, D2 1 %" ((rule tm m3 1).min_percent = 3.5 && (rule tm m3 2).min_percent = 1.);
+  check "an 18-month promotional purchase at 9.99 %: P1, its own rate and end" ((rule tm m3 3).name = "P1" && rate_of tm m3 3 = 9.99 && Date.compare (lotm m3 3).ends_on (date 2027 7 1) = 0);
+  check "a plan that doesn't exist is refused" (match act tm m0 (Under_plan (Promo_purchase, 2, 100)) with Error No_promo_plan -> true | _ -> false);
+  let st26 = List.hd (days tm m3 26).statements in
+  check "the Jan 26 minimum: D1 3.5 % of $600 ($21) + D2 1 % of $300 ($3) + P1 2 % of $500 ($10) + P1's 9.99 % interest, rounded up (no floor: only plan balances)"
+    (st26.minimum = 100 * ((3400 + st26.interest + 99) / 100) && st26.interest > 0);
+
   section "story: a promotional purchase through a penalty and back";
   (* A $200 and P1 $600 (0 % for 12 months, then 24 %) on Jan 1; nothing paid until Jun 7; then every minimum on time *)
   let ts = ok (Terms.make ~promo:{ p_months = 12; p_rate = 0.; p_after_rate = 24.; p_min_percent = 1.; p_penalty = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in

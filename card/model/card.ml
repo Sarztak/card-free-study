@@ -211,11 +211,11 @@ module Terms : sig
                      minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
                      penalty_rate : percent option; review_return : review_return; grace : grace_rule;
                      balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on; equal_rates : equal_rates;
-                     deferred : deferred_plan option; deferred_rank : deferred_rank; promo : promo_plan option;
-                     transfer_offer : transfer_plan option; plans_left_out_of_grace : bool; floor_ordinary_only : bool }
+                     deferred : deferred_plan list; deferred_rank : deferred_rank; promo : promo_plan list;
+                     transfer_offer : transfer_plan list; plans_left_out_of_grace : bool; floor_ordinary_only : bool }
   val make : ?day_basis:day_basis -> ?compounding:compounding -> ?statement_rule:statement_rule -> ?minimum_interest:money ->
     ?credit_cap:money option -> ?minimum:minimum_rule -> ?cutoff:clock -> ?late_fee_first:money -> ?late_fee_repeat:money ->
-    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> ?grace:grace_rule -> ?more_balances:balance_rule list -> ?minimum_to:minimum_to -> ?judged_on:judged_on -> ?equal_rates:equal_rates -> ?deferred:deferred_plan -> ?deferred_rank:deferred_rank -> ?promo:promo_plan -> ?transfer_offer:transfer_plan -> ?plans_left_out_of_grace:bool -> ?floor_ordinary_only:bool -> ?first_offer:offer -> limit:money -> rate:percent ->
+    ?annual_fee:money -> ?penalty_rate:percent option -> ?review_return:review_return -> ?grace:grace_rule -> ?more_balances:balance_rule list -> ?minimum_to:minimum_to -> ?judged_on:judged_on -> ?equal_rates:equal_rates -> ?deferred:deferred_plan -> ?more_deferred:deferred_plan list -> ?deferred_rank:deferred_rank -> ?promo:promo_plan -> ?more_promo:promo_plan list -> ?transfer_offer:transfer_plan -> ?more_transfer_offers:transfer_plan list -> ?plans_left_out_of_grace:bool -> ?floor_ordinary_only:bool -> ?first_offer:offer -> limit:money -> rate:percent ->
     due_day:day_of_month -> unit ->
     (t, terms_problem list) result
 end = struct
@@ -224,12 +224,15 @@ end = struct
              minimum : minimum_rule; cutoff : clock; late_fee_first : money; late_fee_repeat : money; annual_fee : money;
              penalty_rate : percent option; review_return : review_return; grace : grace_rule;
                      balances : balance_rule list; minimum_to : minimum_to; judged_on : judged_on; equal_rates : equal_rates;
-                     deferred : deferred_plan option; deferred_rank : deferred_rank; promo : promo_plan option;
-                     transfer_offer : transfer_plan option; plans_left_out_of_grace : bool; floor_ordinary_only : bool }
+                     deferred : deferred_plan list; deferred_rank : deferred_rank; promo : promo_plan list;
+                     transfer_offer : transfer_plan list; plans_left_out_of_grace : bool; floor_ordinary_only : bool }
   let make ?(day_basis = Days_360) ?(compounding = Compounded_daily) ?(statement_rule = Days_before_due 25)
       ?(minimum_interest = 0) ?(credit_cap = None) ?(minimum = default_minimum) ?(cutoff = five_pm)
       ?(late_fee_first = safe_harbor_first) ?(late_fee_repeat = safe_harbor_repeat) ?(annual_fee = 0)
-      ?penalty_rate ?(review_return = Next_statement_period) ?(grace = Grace_period 1) ?(more_balances = []) ?(minimum_to = Lowest_rate_first) ?(judged_on = Payment_day) ?(equal_rates = Share_in_proportion) ?deferred ?(deferred_rank = Deferred_at_zero) ?promo ?transfer_offer ?(plans_left_out_of_grace = true) ?(floor_ordinary_only = true) ?first_offer ~limit ~rate ~due_day () =
+      ?penalty_rate ?(review_return = Next_statement_period) ?(grace = Grace_period 1) ?(more_balances = []) ?(minimum_to = Lowest_rate_first) ?(judged_on = Payment_day) ?(equal_rates = Share_in_proportion) ?deferred ?(more_deferred = []) ?(deferred_rank = Deferred_at_zero) ?promo ?(more_promo = []) ?transfer_offer ?(more_transfer_offers = []) ?(plans_left_out_of_grace = true) ?(floor_ordinary_only = true) ?first_offer ~limit ~rate ~due_day () =
+    (* several plans of each kind may run side by side (a store card's 6, 12 and 24 months); each lot names its plan *)
+    let deferred = Option.to_list deferred @ more_deferred and promo = Option.to_list promo @ more_promo
+    and transfer_offer = Option.to_list transfer_offer @ more_transfer_offers in
     let balances = { name = "A"; rate; grace = true; cap = None; fee = None; penalty = true; offer = first_offer; min_percent = minimum.percent } :: more_balances in
     let lowest = List.fold_left (fun a (b : balance_rule) -> Float.min a b.rate) rate balances in
     let highest = List.fold_left (fun a (b : balance_rule) -> Float.max a b.rate) rate balances in
@@ -242,27 +245,26 @@ end = struct
         List.sort_uniq compare (List.concat_map (fun y -> List.filter_map (fun m ->
           let g = fixed_gap y m ~statement_day ~due_day in
           if g < 21 then Some (Due_under_21_days_after_statement { in_month = m; days = g }) else None) all_months) [ 2024; 2025 ]) in
-    let ps = (if limit <= 0 then [ Limit_not_above_zero ] else []) @ (if List.exists (fun (b : balance_rule) -> b.rate < 0.) balances || (match deferred with Some d -> d.d_rate < 0. | None -> false) || (match promo with Some p -> p.p_rate < 0. || p.p_after_rate < 0. | None -> false)
-                 || (match transfer_offer with Some x -> x.t_rate < 0. || x.t_after_rate < 0. | None -> false) then [ Rate_below_zero ] else []) @ dates
+    let ps = (if limit <= 0 then [ Limit_not_above_zero ] else []) @ (if List.exists (fun (b : balance_rule) -> b.rate < 0.) balances || List.exists (fun (d : deferred_plan) -> d.d_rate < 0.) deferred || List.exists (fun (p : promo_plan) -> p.p_rate < 0. || p.p_after_rate < 0.) promo
+                 || List.exists (fun (x : transfer_plan) -> x.t_rate < 0. || x.t_after_rate < 0.) transfer_offer then [ Rate_below_zero ] else []) @ dates
              @ (if List.exists (fun (b : balance_rule) -> match b.cap with Some c -> c < 0 | None -> false) balances then [ Balance_cap_below_zero ] else [])
              @ (if List.exists (fun (b : balance_rule) -> match b.fee with Some f -> f.flat < 0 || f.percent_of < 0. | None -> false) balances then [ Transaction_fee_below_zero ] else [])
              @ (if minimum_interest < 0 then [ Minimum_interest_below_zero ] else [])
              @ (match credit_cap with Some c when c < 0 -> [ Credit_cap_below_zero ] | _ -> [])
              @ (if minimum.floor < 0 then [ Minimum_floor_below_zero ] else [])
              @ (if List.exists (fun (b : balance_rule) -> b.min_percent < 0. || b.min_percent > 100.) balances
-                 || (match deferred with Some d -> d.d_min_percent <= 0. || d.d_min_percent > 100. | None -> false)
-                 || (match promo with Some p -> p.p_min_percent <= 0. || p.p_min_percent > 100. | None -> false)
-                 || (match transfer_offer with Some x -> x.t_min_percent <= 0. || x.t_min_percent > 100. | None -> false) then   (* a deferred plan always requires a payment: above 0 % (decided 7 Dec) *) [ Minimum_percent_outside_0_to_100 ] else [])
+                 || List.exists (fun (d : deferred_plan) -> d.d_min_percent <= 0. || d.d_min_percent > 100.) deferred
+                 || List.exists (fun (p : promo_plan) -> p.p_min_percent <= 0. || p.p_min_percent > 100.) promo
+                 || List.exists (fun (x : transfer_plan) -> x.t_min_percent <= 0. || x.t_min_percent > 100.) transfer_offer then   (* a deferred plan always requires a payment: above 0 % (decided 7 Dec) *) [ Minimum_percent_outside_0_to_100 ] else [])
              @ (if clock_minutes cutoff < clock_minutes five_pm then [ Cutoff_before_5pm ] else [])
              @ (if late_fee_first < 0 || late_fee_repeat < 0 || annual_fee < 0 then [ Fee_below_zero ] else [])
              @ (if late_fee_first > safe_harbor_first || late_fee_repeat > safe_harbor_repeat then [ Late_fee_above_safe_harbor ] else [])
              @ (if 4 * annual_fee > limit then [ Annual_fee_above_quarter_of_limit ] else [])
              @ (match penalty_rate with Some p when p < lowest -> [ Penalty_rate_below_rate ] | _ -> [])   (* below every balance's rate: no penalty at all; above some: those keep their higher rate *)
              @ (if List.exists (fun (b : balance_rule) -> match b.offer with Some o -> o.months < 6 | None -> false) balances then [ Offer_shorter_than_6_months ] else [])
-             @ (match deferred with Some d when d.d_months < 6 -> [ Deferred_shorter_than_6_months ] | _ -> [])
-             @ (match promo with Some p when p.p_months < 6 -> [ Promo_shorter_than_6_months ] | _ -> [])
-             @ (match transfer_offer with Some x when x.t_months < 6 -> [ Promo_shorter_than_6_months ] | _ -> [])
-             @ (match transfer_offer with Some x when x.t_fee.flat < 0 || x.t_fee.percent_of < 0. -> [ Transaction_fee_below_zero ] | _ -> [])
+             @ (if List.exists (fun (d : deferred_plan) -> d.d_months < 6) deferred then [ Deferred_shorter_than_6_months ] else [])
+             @ (if List.exists (fun (p : promo_plan) -> p.p_months < 6) promo || List.exists (fun (x : transfer_plan) -> x.t_months < 6) transfer_offer then [ Promo_shorter_than_6_months ] else [])
+             @ (if List.exists (fun (x : transfer_plan) -> x.t_fee.flat < 0 || x.t_fee.percent_of < 0.) transfer_offer then [ Transaction_fee_below_zero ] else [])
              @ (if List.exists (fun (b : balance_rule) -> match b.offer with Some o -> o.offer_rate < 0. | None -> false) balances then [ Offer_rate_below_zero ] else [])
              @ (match review_return with Days_after_review n when n < 0 || n > 45 -> [ Review_return_outside_0_to_45_days ] | _ -> [])
              @ (match grace with
@@ -384,7 +386,7 @@ type window = { statement : money; deadline : date; paid : money; holds_statemen
    built_at_close       what was held at the last statement (the part of a later charge that built up in earlier periods) *)
 (* deferred: a deferred-interest purchase (D); otherwise a promotional-rate purchase (P), which never holds interest *)
 (* transfer: a promotional-rate lot made under the transfer offer (T), not a promotional purchase (P) *)
-type lot = { deferred : bool; transfer : bool; bought_on : date; ends_on : date; last_two_from : date; built : float; holding : bool; ended : bool; built_at_close : float }
+type lot = { deferred : bool; transfer : bool; plan : int; bought_on : date; ends_on : date; last_two_from : date; built : float; holding : bool; ended : bool; built_at_close : float }
 type part = { amount : money; unpaid_fees : money; unpaid_interest : money; accrued : float; purchases : money; on_stmt : money;
               stmt : money; paid : money; per_dollar : float; held_new : float; card_fees : money; lot : lot option;
               old_held : float }   (* of its interest to be charged, the part that is held interest from earlier periods *)
@@ -473,7 +475,10 @@ end = struct
                 if List.length f.parts < n
                    || List.exists (fun (j, (p : part)) -> (p.lot <> None) <> (j >= n) || (match p.lot with Some l -> l.built < 0. | None -> false))
                         (List.mapi (fun j p -> (j, p)) f.parts)
-                   || (t.Terms.deferred = None && t.Terms.promo = None && t.Terms.transfer_offer = None && List.length f.parts > n)
+                   || (t.Terms.deferred = [] && t.Terms.promo = [] && t.Terms.transfer_offer = [] && List.length f.parts > n)
+                   || List.exists (fun (p : part) -> match p.lot with
+                        | Some l -> l.plan < 0 || l.plan >= List.length (if l.deferred then List.map ignore t.Terms.deferred else if l.transfer then List.map ignore t.Terms.transfer_offer else List.map ignore t.Terms.promo)
+                        | None -> false) f.parts
                    || List.exists (fun (p : part) -> p.amount < 0 || p.unpaid_fees < 0 || p.unpaid_interest < 0 || p.unpaid_fees + p.unpaid_interest > p.amount || p.accrued < 0. || p.purchases < 0) f.parts
                    || sum (fun (p : part) -> p.amount) <> max 0 f.balance || sum (fun (p : part) -> p.unpaid_fees) <> f.unpaid_fees
                    || sum (fun (p : part) -> p.unpaid_interest) <> f.unpaid_interest
@@ -496,12 +501,14 @@ end
 type state = State.t
 
 (* ---------- actions and rows ---------- *)
+type plan_kind = Deferred_purchase | Promo_purchase | Plan_transfer
 (* Borrow: into the first balance (a one-balance card's only one). Borrow_in: a use of the card that goes into balance i
    (0 = the first), as the terms route it. *)
 type action = Borrow of money | Borrow_in of int * money | Pay of money * clock     (* a payment at a time of day *)
             | Borrow_deferred of money                                                (* a purchase under the deferred plan *)
             | Borrow_promo of money                                                   (* a purchase under the promotional plan *)
             | Transfer_offer of money                                                 (* a balance transfer under the transfer offer *)
+            | Under_plan of plan_kind * int * money                                   (* the same, under the n-th plan of its kind (0 = the first) *)
 
 type what = Borrowed | Paid | Interest | Late_fee | Annual_fee | Transaction_fee
 type row_problem = Row_amount_not_above_zero

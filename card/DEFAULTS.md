@@ -228,4 +228,7 @@ An audit for one bank's practice written in as a rule found five; each is now a 
 | Its fee | The greater of a flat amount and a percent (default $5 or 5 %), on top; into the transfer's own balance (default) or into A; may pass the limit | Chase and Citi: "$5 or 5%"; default: Citi adds a transaction fee to the balance it belongs to |
 | Everything else | The same as a promotional purchase: outside the floor, its share in the grace amount, no grace period, card fees never into it, the penalty sets its rate, ordinary after its end date | Decided 8 Dec |
 
+## Several plans of each kind (decided 8 Dec)
+A card may run several deferred plans, promotional plans and transfer offers side by side (a store card's 6, 12 and 24 months), each with its own terms. Each purchase or transfer names its plan; every balance under it keeps that plan's rate, end date, percent in the minimum and rate during the penalty. The card-wide settings (floor, grace amount, deferred rank, equal rates) cover all of them. In the game, up to three plans of each kind.
+
 **Left out of level 4 on purpose (8 Dec):** fixed-payment plans, hardship plans.

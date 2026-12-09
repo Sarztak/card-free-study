@@ -36,7 +36,9 @@ let random_terms () =
   let promo = if Random.bool () then None else Some { p_months = 6 + Random.int 19; p_rate = pick [ 0.; 5.99 ]; p_after_rate = pick [ rate; 29.99 ]; p_min_percent = pick [ 1.; 2.5 ]; p_penalty = Random.bool () } in
   let transfer_offer = if Random.bool () then None else Some { t_months = 6 + Random.int 19; t_rate = pick [ 0.; 3.99 ]; t_after_rate = pick [ rate; 26.99 ]; t_min_percent = pick [ 1.; 2. ]; t_penalty = Random.bool (); t_fee = { flat = 500; percent_of = pick [ 3.; 5. ]; into_first = Random.bool () } } in
   let plans_left_out_of_grace = Random.bool () and floor_ordinary_only = Random.bool () in
-  match Terms.make ?deferred ~deferred_rank ?promo ?transfer_offer ~plans_left_out_of_grace ~floor_ordinary_only ~equal_rates ~minimum_to ~judged_on ~more_balances ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
+  let more_deferred = if deferred = None || Random.bool () then [] else [ { d_months = 6 + Random.int 19; d_min_percent = 3.5; d_rate = pick [ rate; 26.99 ]; d_penalty = Random.bool () } ] in
+  let more_promo = if promo = None || Random.bool () then [] else [ { p_months = 6 + Random.int 19; p_rate = pick [ 0.; 9.99 ]; p_after_rate = pick [ rate; 26.99 ]; p_min_percent = 2.; p_penalty = Random.bool () } ] in
+  match Terms.make ?deferred ~more_deferred ~deferred_rank ?promo ~more_promo ?transfer_offer ~plans_left_out_of_grace ~floor_ordinary_only ~equal_rates ~minimum_to ~judged_on ~more_balances ~grace ~statement_rule ?penalty_rate ~review_return ~annual_fee:(pick [ 0; 9500 ]) ~limit:(pick [ 50000; 100000; 500000 ]) ~rate ~due_day () with
   | Ok t -> Some t
   | Error _ -> None                                           (* a fixed statement day too close to the due day *)
 
@@ -149,7 +151,7 @@ let check_triggers seed (t : terms) (mid : state) (s' : state) (rows : Card.row 
       (* a transfer offer's fee: into the transfer itself, or A when the offer says so *)
       (match (List.nth s'.parts i).lot, t.Terms.transfer_offer with
        | Some l, _ when l.transfer -> note "transfer fee into the transfer"
-       | None, Some x when i = 0 && x.t_fee.into_first && List.exists (fun (r : Card.row) -> r.what = Borrowed && (match r.part with Some k -> (match (List.nth s'.parts k).lot with Some l -> l.transfer | None -> false) | None -> false)) rows -> note "transfer fee into A"
+       | None, x :: _ when i = 0 && x.t_fee.into_first && List.exists (fun (r : Card.row) -> r.what = Borrowed && (match r.part with Some k -> (match (List.nth s'.parts k).lot with Some l -> l.transfer | None -> false) | None -> false)) rows -> note "transfer fee into A"
        | _ -> ())
     | _ -> ()) rows;
   (* every balance's rate, from the terms: own or promotional rate, raised by the penalty where it applies *)
@@ -158,9 +160,9 @@ let check_triggers seed (t : terms) (mid : state) (s' : state) (rows : Card.row 
     let base, applies = match p.lot with
       | None -> let b = List.nth t.Terms.balances i in
         ((match b.offer with Some o when Date.compare s'.today (add_months s'.opened_on o.months) < 0 -> o.offer_rate | _ -> b.rate), b.penalty)
-      | Some l when l.deferred -> let d = Option.get t.Terms.deferred in (d.d_rate, d.d_penalty)
-      | Some l when l.transfer -> let x = Option.get t.Terms.transfer_offer in ((if l.ended then x.t_after_rate else x.t_rate), x.t_penalty)
-      | Some l -> let q = Option.get t.Terms.promo in ((if l.ended then q.p_after_rate else q.p_rate), q.p_penalty) in
+      | Some l when l.deferred -> let d = List.nth t.Terms.deferred l.plan in (d.d_rate, d.d_penalty)
+      | Some l when l.transfer -> let x = List.nth t.Terms.transfer_offer l.plan in ((if l.ended then x.t_after_rate else x.t_rate), x.t_penalty)
+      | Some l -> let q = List.nth t.Terms.promo l.plan in ((if l.ended then q.p_after_rate else q.p_rate), q.p_penalty) in
     let own = match p.lot with None -> (List.nth t.Terms.balances i).rate | Some _ -> base in
     let expected = match pen s' with Some r when applies -> Float.max own r | _ -> base in
     if rate_of t s' i <> expected then err (Printf.sprintf "balance %d at %.2f%%, expected %.2f%%" i (rate_of t s' i) expected)) s'.parts;
@@ -213,8 +215,8 @@ let run seed =
     let say fmt = Printf.ksprintf (fun m -> if telling then print_endline m) fmt in
     if telling then say "Story %d: limit %s, A %.2f%%%s%s%s; payer: %s" seed (money t.Terms.limit) t.Terms.rate
         (if List.length t.Terms.balances > 1 then Printf.sprintf ", B %.2f%%" (List.nth t.Terms.balances 1).rate else "")
-        (match t.Terms.deferred with Some d -> Printf.sprintf ", deferred plan %d months at %.2f%%" d.d_months d.d_rate | None -> "")
-        (match t.Terms.promo with Some q -> Printf.sprintf ", promotional plan %.2f%% for %d months then %.2f%%" q.p_rate q.p_months q.p_after_rate | None -> "")
+        (String.concat "" (List.map (fun (d : deferred_plan) -> Printf.sprintf ", deferred plan %d months at %.2f%%" d.d_months d.d_rate) t.Terms.deferred))
+        (String.concat "" (List.map (fun (q : promo_plan) -> Printf.sprintf ", promotional plan %.2f%% for %d months then %.2f%%" q.p_rate q.p_months q.p_after_rate) t.Terms.promo))
         (profile_name !profile);
     (* what the profile pays today *)
     let profile_pays (s : state) = match !profile with
@@ -233,9 +235,9 @@ let run seed =
     let rec go n s rows = if n = 0 then (s, rows) else
       let acts =
         (if Random.int 100 < borrow_chance then (let i = Random.int (List.length t.Terms.balances) in [ Borrow_in (i, 1 + Random.int (max 1 (available_in t s i / 3 + 1))) ]) else [])
-        @ (if t.Terms.deferred <> None && Random.int 100 < borrow_chance / 3 then [ Borrow_deferred (1 + Random.int (max 1 (available t s / 3 + 1))) ] else [])
-        @ (if t.Terms.promo <> None && Random.int 100 < borrow_chance / 3 then [ Borrow_promo (1 + Random.int (max 1 (available t s / 3 + 1))) ] else [])
-        @ (if t.Terms.transfer_offer <> None && Random.int 300 < borrow_chance / 3 then [ Transfer_offer (1 + Random.int (max 1 (available t s / 2 + 1))) ] else [])
+        @ (if t.Terms.deferred <> [] && Random.int 100 < borrow_chance / 3 then [ Under_plan (Deferred_purchase, Random.int (List.length t.Terms.deferred), 1 + Random.int (max 1 (available t s / 3 + 1))) ] else [])
+        @ (if t.Terms.promo <> [] && Random.int 100 < borrow_chance / 3 then [ Under_plan (Promo_purchase, Random.int (List.length t.Terms.promo), 1 + Random.int (max 1 (available t s / 3 + 1))) ] else [])
+        @ (if t.Terms.transfer_offer <> [] && Random.int 300 < borrow_chance / 3 then [ Under_plan (Plan_transfer, Random.int (List.length t.Terms.transfer_offer), 1 + Random.int (max 1 (available t s / 2 + 1))) ] else [])
         @ profile_pays s
         @ (if Random.int 400 = 0 && s.balance > 0 then [ Pay (s.balance, noon) ] else []) in
       let mid = List.fold_left (fun s a -> match act t s a with Ok (s', _) -> s' | Error _ -> s) s acts in

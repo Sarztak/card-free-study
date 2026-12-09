@@ -57,14 +57,14 @@ let rule (t : terms) (s : state) i =
     (* no grace period, during the plan or after it: after its end date the leftover is a carried balance, charged daily
        until paid (decided 8 Dec) *)
     if l.deferred then
-      let d = Option.get t.Terms.deferred in
+      let d = List.nth t.Terms.deferred l.plan in
       { name = "D" ^ string_of_int k; rate = d.d_rate; grace = false; cap = None; fee = None; penalty = d.d_penalty; offer = None; min_percent = d.d_min_percent }
     else if l.transfer then
-      let x = Option.get t.Terms.transfer_offer in
+      let x = List.nth t.Terms.transfer_offer l.plan in
       { name = "T" ^ string_of_int k; rate = (if l.ended then x.t_after_rate else x.t_rate); grace = false; cap = None; fee = None; penalty = x.t_penalty;
         offer = None; min_percent = x.t_min_percent }
     else
-      let p = Option.get t.Terms.promo in
+      let p = List.nth t.Terms.promo l.plan in
       { name = "P" ^ string_of_int k; rate = (if l.ended then p.p_after_rate else p.p_rate); grace = false; cap = None; fee = None; penalty = p.p_penalty;
         offer = None; min_percent = p.p_min_percent }
 (* A deferred balance whose plan is running and holding its interest. *)
@@ -199,7 +199,7 @@ let last_two_from (t : terms) ~ends_on ~(from_ : date) =
 (* A purchase under the deferred plan: its own new balance (D1, D2, ...), ending the plan's months after today. Like any
    purchase it must fit what is available; a credit on the card is used first. While the penalty rate applies, its
    interest is charged, not held, until the penalty ends. *)
-let borrow_deferred (t : terms) (s : state) a = match t.Terms.deferred with
+let borrow_deferred ?(plan = 0) (t : terms) (s : state) a = match List.nth_opt t.Terms.deferred plan with
   | None -> Error No_deferred_plan
   | Some d ->
     if a <= 0 then Error Amount_not_above_zero
@@ -207,7 +207,7 @@ let borrow_deferred (t : terms) (s : state) a = match t.Terms.deferred with
     else
       let today = s.State.today in
       let ends_on = add_months today d.d_months in
-      let lot = { deferred = true; transfer = false; bought_on = today; ends_on; last_two_from = last_two_from t ~ends_on ~from_:today; built = 0.;
+      let lot = { deferred = true; transfer = false; plan; bought_on = today; ends_on; last_two_from = last_two_from t ~ends_on ~from_:today; built = 0.;
                   holding = (match s.State.stage with Penalty _ -> false | _ -> true); ended = false; built_at_close = 0. } in
       let added, credit = use_credit (max 0 (- s.State.balance)) a in
       let s' = put t s ~credit (s.State.parts @ [ { empty_part with amount = added; purchases = a; lot = Some lot } ]) in
@@ -215,7 +215,7 @@ let borrow_deferred (t : terms) (s : state) a = match t.Terms.deferred with
       Ok (s', [ row ~part:(List.length s.State.parts) ~on_:today ~what:Borrowed ~amount:a ~balance_after:s'.State.balance () ])
 
 (* A purchase under the promotional plan: its own new balance (P1, P2, ...) at the plan's rate until its end date. *)
-let borrow_promo (t : terms) (s : state) a = match t.Terms.promo with
+let borrow_promo ?(plan = 0) (t : terms) (s : state) a = match List.nth_opt t.Terms.promo plan with
   | None -> Error No_promo_plan
   | Some p ->
     if a <= 0 then Error Amount_not_above_zero
@@ -223,7 +223,7 @@ let borrow_promo (t : terms) (s : state) a = match t.Terms.promo with
     else
       let today = s.State.today in
       let ends_on = add_months today p.p_months in
-      let lot = { deferred = false; transfer = false; bought_on = today; ends_on; last_two_from = ends_on; built = 0.; holding = false; ended = false; built_at_close = 0. } in
+      let lot = { deferred = false; transfer = false; plan; bought_on = today; ends_on; last_two_from = ends_on; built = 0.; holding = false; ended = false; built_at_close = 0. } in
       let added, credit = use_credit (max 0 (- s.State.balance)) a in
       let s' = put t s ~credit (s.State.parts @ [ { empty_part with amount = added; purchases = a; lot = Some lot } ]) in
       let s' = must "state" (state t s' ~period_purchases:(s.State.period_purchases + a) ()) in
@@ -231,7 +231,7 @@ let borrow_promo (t : terms) (s : state) a = match t.Terms.promo with
 
 (* A transfer under the transfer offer: its own new balance (T1, T2, ...) at the offer rate until its end date; it must fit
    what is available. Its fee goes on top, into the same balance (or A, if the offer says so), and may pass the limit. *)
-let transfer_offer (t : terms) (s : state) a = match t.Terms.transfer_offer with
+let transfer_offer ?(plan = 0) (t : terms) (s : state) a = match List.nth_opt t.Terms.transfer_offer plan with
   | None -> Error No_transfer_offer
   | Some x ->
     if a <= 0 then Error Amount_not_above_zero
@@ -239,7 +239,7 @@ let transfer_offer (t : terms) (s : state) a = match t.Terms.transfer_offer with
     else
       let today = s.State.today in
       let ends_on = add_months today x.t_months in
-      let lot = { deferred = false; transfer = true; bought_on = today; ends_on; last_two_from = ends_on; built = 0.; holding = false; ended = false; built_at_close = 0. } in
+      let lot = { deferred = false; transfer = true; plan; bought_on = today; ends_on; last_two_from = ends_on; built = 0.; holding = false; ended = false; built_at_close = 0. } in
       let i = List.length s.State.parts in
       let added, credit = use_credit (max 0 (- s.State.balance)) a in
       let s' = put t s ~credit (s.State.parts @ [ { empty_part with amount = added; purchases = a; lot = Some lot } ]) in
@@ -356,6 +356,9 @@ let act (t : terms) (s : state) a = if s.State.charged_off <> None then Error Ch
   | Borrow_deferred a -> borrow_deferred t s a
   | Borrow_promo a -> borrow_promo t s a
   | Transfer_offer a -> transfer_offer t s a
+  | Under_plan (Deferred_purchase, plan, a) -> borrow_deferred ~plan t s a
+  | Under_plan (Promo_purchase, plan, a) -> borrow_promo ~plan t s a
+  | Under_plan (Plan_transfer, plan, a) -> transfer_offer ~plan t s a
 
 (* ---------- fees ---------- *)
 (* Charging a fee: into the fee balance (fee_part), added to its unpaid fees (a fee charged onto a credit is covered by it). *)

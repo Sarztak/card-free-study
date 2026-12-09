@@ -111,7 +111,13 @@ let () =
     ([ [ Borrow_promo 50000; Borrow_deferred 30000; Borrow 20000 ] ] @ monthly 8000 11);
   run ~balance:0 "promotional purchase, late then paid" (ok (Terms.make ~promo:{ pp with p_months = 12; p_rate = 5. } ~limit:200000 ~rate:24. ~due_day:(day 20) ()))
     ([ [ Borrow_promo 50000; Borrow 5000 ] ] @ empty 150 @ monthly 15000 10);
-  (* a transfer offer: 0 % for 6 months then 24 %, $5 or 5 % into the transfer's own balance; then into A *)
+  (* several plans: deferred 6 and 12 months, promotional 0 % for 6 and 9.99 % for 18 *)
+  run ~balance:0 "several plans of each kind" (ok (Terms.make ~deferred:(plan 6 1.) ~more_deferred:[ plan 12 3.5 ]
+      ~promo:{ p_months = 6; p_rate = 0.; p_after_rate = 24.; p_min_percent = 1.; p_penalty = true }
+      ~more_promo:[ { p_months = 18; p_rate = 9.99; p_after_rate = 24.; p_min_percent = 2.; p_penalty = false } ] ~limit:500000 ~rate:24. ~due_day:(day 20) ()))
+    ([ [ Under_plan (Deferred_purchase, 1, 60000); Under_plan (Deferred_purchase, 0, 30000); Under_plan (Promo_purchase, 1, 50000); Borrow 20000 ] ] @ empty 30
+     @ [ [ Under_plan (Promo_purchase, 0, 40000); Under_plan (Promo_purchase, 3, 100) ] ] @ monthly 15000 14);
+ (* a transfer offer: 0 % for 6 months then 24 %, $5 or 5 % into the transfer's own balance; then into A *)
   let tf = { t_months = 6; t_rate = 0.; t_after_rate = 24.; t_min_percent = 1.; t_penalty = true; t_fee = { flat = 500; percent_of = 5.; into_first = false } } in
   List.iter (fun (label, x) ->
     run ~balance:0 label (ok (Terms.make ~transfer_offer:x ~limit:300000 ~rate:24. ~due_day:(day 20) ()))
