@@ -563,9 +563,17 @@ let run_card ~verbose seed =
        if st.closing > 0 then
          chk "M2 a statement that owes money requires a payment (minimum > 0)" (st.minimum > 0)
            (fun () -> Printf.sprintf "%s closing %s minimum %s" (ds st.closed_on) (fm st.closing) (fm st.minimum));
-       if st.closing > 0 && st.payments = 0 && List.for_all (fun (p : part) -> match p.lot with Some l -> not l.deferred | None -> true) s1.parts then begin
-         let ifees = st.interest + st.late_fees in
-         chk "M3 minimum >= min(closing, interest + late fee charged) (both added in full; the annual and transaction fees count through the percent)" (st.minimum >= min st.closing ifees)
+       if st.closing > 0 && List.for_all (fun (p : part) -> match p.lot with Some l -> not l.deferred | None -> true) s1.parts then begin
+         (* the late fee still owed, from the day's rows: a payment can only pay a fee already charged, so at least the late
+            fees less the payments made on or after the first late fee's day are still owed *)
+         let lates = List.filter (fun (r : Row.t) -> r.what = Late_fee) mine_rows in
+         let late_owed = match lates with
+           | [] -> 0
+           | r0 :: rest ->
+             let first = List.fold_left (fun d (r : Row.t) -> if Date.compare r.on_ d < 0 then r.on_ else d) r0.on_ rest in
+             max 0 (sum_rows lates - sum_rows (List.filter (fun (r : Row.t) -> r.what = Paid && Date.compare r.on_ first >= 0) mine_rows)) in
+         let ifees = st.interest + late_owed in
+         chk "M3 minimum >= min(closing, interest + late fee still owed) (both added in full; a fee already paid is not added again; the annual and transaction fees count through the percent)" (st.minimum >= min st.closing ifees)
            (fun () -> Printf.sprintf "%s closing %s interest %s late %s annual %s minimum %s" (ds st.closed_on) (fm st.closing) (fm st.interest) (fm st.late_fees) (fm st.annual_fees) (fm st.minimum))
        end;
        (* past due vs my ledger *)

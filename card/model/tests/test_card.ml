@@ -875,6 +875,16 @@ let () =
   let scf = List.hd (days tcf (fst (ok (borrow_in tcf (ok (open_card tcf ~on_:jan1 ~balance:0)) 1 300000))) 26).statements in
   check "a transaction fee ($150 on a $3,000 cash advance) stays in the base: 1 % of $3,150 + interest, nothing added in full"
     (scf.transaction_fees = 15000 && scf.minimum = 3150 + scf.interest);
+  (* a late fee paid before the statement is not added again (only the unpaid part comes out of the base and is added in full) *)
+  let tlf = ok (Terms.make ~grace:No_grace_period ~minimum:{ default_minimum with floor = 0 } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let l0 = fst (ok (borrow tlf (ok (open_card tlf ~on_:jan1 ~balance:0)) 50000)) in
+  let l1 = days tlf l0 51 in   (* Jan 26 statement, its minimum unpaid by Feb 20: late fee on Feb 21 *)
+  let lfee = List.exists (fun (d : due) -> d.left > 0) l1.dues && l1.period_late_fees > 0 in
+  let l2 = fst (ok (pay tlf ~at:noon l1 (l1.balance - 10000))) in   (* pays all but $100: the fee and interest clear first *)
+  let l3 = days tlf l2 7 in
+  let st = List.hd l3.statements in
+  check "a late fee paid before the statement: the minimum takes 1 % of what is still owed plus the new interest, not the fee again"
+    (lfee && st.late_fees > 0 && st.minimum = 100 * 1 + st.interest);
   section "the minimum, to the cent";
   let tro = ok (Terms.make ~promo:{ p_months = 12; p_rate = 0.; p_after_rate = 24.; p_min_percent = 1.; p_penalty = true } ~limit:600000 ~rate:24. ~due_day:(day 20) ()) in
   let ro = fst (ok (act tro (fst (ok (borrow tro (ok (open_card tro ~on_:jan1 ~balance:0)) 403000))) (Borrow_promo 63000))) in

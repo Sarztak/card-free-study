@@ -490,17 +490,19 @@
       const interest = charges.reduce((a, c) => a + c, 0), balance = s.balance + interest, dueOn = dueAfterClose(t, s.today);
       const pastDue = pastDueOn(s, s.today + 1), already = s.dues.reduce((a, x) => a + x.left, 0);
       // Held interest from earlier periods counts as balance, not this statement's interest (rules.ml).
-      const fresh_i = s.parts.map((p, j) => charges[j] - Math.min(charges[j], Math.round(p.oldHeld)));
-      const bases = charged.map((p, j) => [ruleOf(t, s, j).minPercent, Math.max(0, t.minimum.base === 'whole' ? p.amount : p.amount - fresh_i[j] - p.cardFees)]);
+      // Only what is still unpaid comes out of the base and is added in full (rules.ml).
+      const fresh_i = s.parts.map((p, j) => Math.max(0, charges[j] - Math.min(charges[j], Math.round(p.oldHeld)) - covered[j]));
+      const lateLeft = charged.map((p) => Math.min(p.cardFees, p.unpaidFees));
+      const bases = charged.map((p, j) => [ruleOf(t, s, j).minPercent, Math.max(0, t.minimum.base === 'whole' ? p.amount : p.amount - fresh_i[j] - lateLeft[j])]);
       const inPlan = (p) => !!p.lot && !p.lot.ended, m = t.minimum;
       const splitFloor = t.floorOrdinaryOnly && charged.some(inPlan);
       let formula, ordPart = null;
       if (balance <= 0) formula = 0;
-      else if (!splitFloor) formula = newMinimum(t, balance, fresh_i.reduce((a, c) => a + c, 0), s.periodLateFees, bases);
+      else if (!splitFloor) formula = newMinimum(t, balance, fresh_i.reduce((a, c) => a + c, 0), lateLeft.reduce((a, c) => a + c, 0), bases);
       else {
         const ord = charged.map((p, j) => j).filter((j) => !inPlan(charged[j])), dfr = charged.map((p, j) => j).filter((j) => inPlan(charged[j]));
         const owedOrd = ord.reduce((a, j) => a + charged[j].amount, 0), intOrd = ord.reduce((a, j) => a + fresh_i[j], 0), intDfr = dfr.reduce((a, j) => a + fresh_i[j], 0);
-        const added = intOrd + s.periodLateFees;
+        const added = intOrd + ord.reduce((a, j) => a + lateLeft[j], 0);
         // worked out exactly and rounded once, on the total (rules.ml)
         const pct = ord.reduce((a, j) => a + bases[j][0] / 100 * bases[j][1], 0) + added;
         const ordMin = Math.min(Math.max(m.floor, pct), owedOrd);
@@ -516,7 +518,7 @@
         interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, transactionFees: s.periodTransactionFees, closing: balance, due: dueOn, pastDue, minimum,
         parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, ...(p.lot && !p.lot.ended ? (p.lot.deferred ? { payBy: p.lot.endsOn } : { promoEnds: p.lot.endsOn }) : {}) })) };  // payBy: the game shows it (12 CFR 1026.7(b)(14))
       // How the minimum was worked out (the game shows it; not on a real statement, and not part of the model's statement).
-      const workings = { bases, formula, fresh, cappedBy: balance - already, freshInterest: fresh_i, ordPart };
+      const workings = { bases, formula, fresh, cappedBy: balance - already, freshInterest: fresh_i, lateLeft: lateLeft.reduce((a, c) => a + c, 0), ordPart };
       must('statement', statementProblems(statement), statement);
       statement.workings = workings;
       // The amount to pay in full for the grace period (rules.ml to_pay).

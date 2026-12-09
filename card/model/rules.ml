@@ -589,8 +589,11 @@ let end_of_day (t : terms) (s : state) =
       (* Held interest from earlier periods, posted now, counts as balance, not as this statement's interest (our reading of
          "plus the interest charged on this statement"; Citi subtracts it the same way). *)
       let olds = List.map2 (fun (p : part) c -> min c (int_of_float (Float.round p.old_held))) s.parts charges in
-      let fresh_interest = List.map2 ( - ) charges olds in
-      let base_of j (p : part) c = max 0 (match t.Terms.minimum.base with Whole_balance -> p.amount | Without_new_charges -> p.amount - c - p.card_fees) in
+      (* Only what is still unpaid comes out of the base and is added in full (decided 9 Dec): this statement's interest less any
+         a credit paid, and this period's late fee less any a payment already cleared (fees clear first, older ones first). *)
+      let fresh_interest = List.mapi (fun j c -> max 0 (c - List.nth olds j - covered.(j))) charges in
+      let late_left = List.map (fun (p : part) -> min p.card_fees p.unpaid_fees) parts in
+      let base_of j (p : part) c = max 0 (match t.Terms.minimum.base with Whole_balance -> p.amount | Without_new_charges -> p.amount - c - List.nth late_left j) in
       let in_plan (p : part) = match p.lot with Some l -> not l.ended | None -> false in
       let m = t.Terms.minimum in
       let fresh = if balance <= 0 then 0
@@ -599,14 +602,14 @@ let end_of_day (t : terms) (s : state) =
           let split_floor = t.Terms.floor_ordinary_only && List.exists (fun (p, _, _) -> in_plan p) items in
           if not split_floor then
             min (new_minimum t ~bases:(List.map (fun (_, b, _) -> b) items) ~closing:balance ~interest:(List.fold_left ( + ) 0 fresh_interest)
-                   ~late_fees:s.period_late_fees) (max 0 (balance - already))
+                   ~late_fees:(List.fold_left ( + ) 0 late_left)) (max 0 (balance - already))
           else
             (* the floor on the ordinary balances only (below it, all they owe); each plan balance's share on top; worked out
                exactly and rounded once, on the total (decided 9 Dec; was: each part rounded on its own) *)
             let ord = List.filter (fun (p, _, _) -> not (in_plan p)) items and dfr = List.filter (fun (p, _, _) -> in_plan p) items in
             let owed_ord = List.fold_left (fun a ((p : part), _, _) -> a + p.amount) 0 ord in
             let int_ord = List.fold_left (fun a (_, _, c) -> a + c) 0 ord and int_dfr = List.fold_left (fun a (_, _, c) -> a + c) 0 dfr in
-            let added = int_ord + s.period_late_fees in
+            let added = int_ord + List.fold_left ( + ) 0 (List.filteri (fun j _ -> not (in_plan (List.nth parts j))) late_left) in
             let pct = List.fold_left (fun a (_, (p, b), _) -> a +. p /. 100. *. float_of_int b) 0. ord +. float_of_int added in
             let ord_min = Float.min (Float.max (float_of_int m.floor) pct) (float_of_int owed_ord) in
             let dfr_min = List.fold_left (fun a (_, (p, b), _) -> a +. p /. 100. *. float_of_int b) 0. dfr +. float_of_int int_dfr in

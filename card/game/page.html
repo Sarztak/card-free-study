@@ -673,8 +673,8 @@ function workingsLine(s) {
   const all = w.bases.map((_, j) => j), old = st.interest - intOf(all);
   const steps = [];
   const part = (js, withFees) => { const sum = js.reduce((a, j) => a + w.bases[j][0] / 100 * w.bases[j][1], 0), i = intOf(js);
-    const added = [i ? `interest ${money(i)}` : '', withFees && st.lateFees ? `late fees ${money(st.lateFees)}` : ''].filter(Boolean);
-    const raw = sum + i + (withFees ? st.lateFees : 0);
+    const added = [i ? `interest ${money(i)}` : '', withFees && w.lateLeft ? `late fee still owed ${money(w.lateLeft)}` : ''].filter(Boolean);
+    const raw = sum + i + (withFees ? w.lateLeft : 0);
     return { text: `${js.map(share).join(' + ')}${added.length ? ' + ' + added.join(' + ') : ''} = ${money(Math.round(raw))}`, raw }; };
   if (!w.ordPart) {
     const p = part(all, true), pct = roundTo(p.raw); steps.push(p.text);
