@@ -69,7 +69,11 @@ let two_script = [ [ Borrow 40000; Borrow_in (1, 20000) ] ] @ empty 9 @ [ [ Borr
 let () =
   List.iter (fun (label, grace) ->
     run ~balance:0 label (ok (Terms.make ~grace ~annual_fee:5000 ~more_balances:[ { min_percent = 1.; name = "B"; rate = 28.; grace = false; cap = Some 50000; fee = Some { flat = 1000; percent_of = 5.; into_first = false }; penalty = true; offer = None } ] ~limit:100000 ~rate:18. ~due_day:(day 20) ())) two_script)
-    [ ("two balances, grace period", Grace_period 1); ("two balances, no grace period", No_grace_period) ]
+    [ ("two balances, grace period", Grace_period 1); ("two balances, no grace period", No_grace_period) ];
+  (* a $5 credit and the interest built before it: the statement's interest paid from the credit, highest rate first *)
+  run ~balance:0 "a credit pays the statement's interest, highest rate first"
+    (ok (Terms.make ~grace:No_grace_period ~more_balances:[ { min_percent = 1.; name = "B"; rate = 30.; grace = false; cap = None; fee = None; penalty = true; offer = None } ] ~limit:200000 ~rate:20. ~due_day:(day 20) ()))
+    ([ [ Borrow 50000; Borrow_in (1, 50000) ] ] @ empty 9 @ [ [ Pay (100500, noon) ] ] @ empty 40)
 
 (* Settings: the minimum in proportion, payments judged on the statement first, A at 0% for 6 months, B not subject to the
    penalty, B's fee into A; and the minimum to the highest rate. *)

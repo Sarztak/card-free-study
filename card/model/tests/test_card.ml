@@ -859,5 +859,46 @@ let () =
   check "Late_fee_only_after_a_missed_deadline catches a fee on another day" (fails Invariants.Late_fee_only_after_a_missed_deadline ~rows:(rows @ [ fee_on (date 2026 3 3) 100 ]) ~final);
   check "Rows_in_date_order catches rows out of order" (fails Invariants.Rows_in_date_order ~rows:(List.rev rows) ~final);
 
+  section "a credit and the interest charged at the statement";
+  (* run day by day to [until]; on a deadline day, when [paying s], pay everything due (late amounts too) *)
+  let rec go t (s : state) ~until ~paying = if Date.compare s.today until >= 0 then s else
+      let all = List.fold_left (fun a (d : due) -> a + d.left) 0 s.dues in
+      let pays = if paying s && all > 0 && List.exists (fun (d : due) -> Date.compare d.deadline s.today = 0) s.dues then [ Pay (all, noon) ] else [] in
+      let s', _, _, _ = run_day t s pays in go t s' ~until ~paying in
+  let always _ = true in
+  (* held deferred interest is not owed: a credit never pays it *)
+  let tdc = ok (Terms.make ~grace:No_grace_period ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 24.; d_penalty = true } ~limit:200000 ~rate:24. ~due_day:(day 20) ()) in
+  let h1 = days tdc (fst (ok (act tdc (ok (open_card tdc ~on_:jan1 ~balance:0)) (Borrow_deferred 60000)))) 10 in
+  let h3 = days tdc (fst (ok (pay tdc ~at:noon h1 (h1.balance + 500)))) 20 in
+  check "held deferred interest stays out: the Jan 26 statement charges none of it, the $5 credit is untouched, the interest is still held"
+    (List.length h3.statements = 1 && (List.hd h3.statements).interest = 0 && h3.balance = -500 && (Option.get (List.nth h3.parts 1).lot).built > 0.);
+  (* deferred interest posted at the end date is ranked by D1's rate on the statement day (30 %), ahead of A (20 %) *)
+  let tdr = ok (Terms.make ~grace:No_grace_period ~penalty_rate:None ~deferred:{ d_months = 6; d_min_percent = 1.; d_rate = 30.; d_penalty = true } ~limit:500000 ~rate:20. ~due_day:(day 20) ()) in
+  let r0 = fst (ok (borrow tdr (fst (ok (act tdr (ok (open_card tdr ~on_:jan1 ~balance:0)) (Borrow_deferred 60000)))) 50000)) in
+  let r1 = go tdr r0 ~until:(date 2026 7 2) ~paying:always in
+  let r2 = go tdr (fst (ok (pay tdr ~at:noon r1 (r1.balance + 300)))) ~until:(date 2026 7 27) ~paying:always in
+  let st = List.hd r2.statements and amt i = (List.nth r2.parts i).amount in
+  let pi i = (List.nth st.parts i).part_interest in
+  check "D1 not paid by Jul 1: its held interest posts on the Jul 26 statement, and a $3 credit pays D1's interest (30 %) before A's (20 %)"
+    (Date.compare st.closed_on (date 2026 7 26) = 0 && pi 1 > 300 && pi 0 > 0 && amt 1 = pi 1 - 300 && amt 0 = pi 0);
+  (* the rate on the statement day decides, not the rate the interest was built at: P1 built interest at the penalty rate,
+     the penalty ended 10 days before the statement (review), P1 is back to 0 %, A back to 20 %: the credit pays A first *)
+  let tpr = ok (Terms.make ~grace:No_grace_period ~review_return:(Days_after_review 10)
+      ~promo:{ p_months = 24; p_rate = 0.; p_after_rate = 25.; p_min_percent = 1.; p_penalty = true } ~limit:500000 ~rate:20. ~due_day:(day 20) ()) in
+  let q0 = fst (ok (borrow tpr (fst (ok (act tpr (ok (open_card tpr ~on_:jan1 ~balance:0)) (Borrow_promo 100000)))) 50000)) in
+  let q1 = go tpr q0 ~until:(date 2026 4 25) ~paying:(fun _ -> false) in
+  (* the July minimum paid a month late (not 60 days): the six-payment path closes, the review still finds it clean *)
+  let skip_july (s : state) = s.today.Date.month <> Jul in
+  let q2 = fst (ok (pay tpr ~at:noon q1 (List.fold_left (fun a (d : due) -> a + d.left) 0 q1.dues))) in
+  let rec until_normal (s : state) = match s.stage with Normal when Date.compare s.today (date 2026 6 1) > 0 -> s
+    | _ -> until_normal (go tpr s ~until:(Date.next s.today) ~paying:skip_july) in
+  let q3 = until_normal q2 in
+  let close = q3.next_close in
+  let q4 = go tpr q3 ~until:(add_days close (-1)) ~paying:always in
+  let q5 = go tpr (fst (ok (pay tpr ~at:noon q4 (q4.balance + 100)))) ~until:(Date.next close) ~paying:always in
+  let st = List.hd q5.statements and amt i = (List.nth q5.parts i).amount in
+  let pi i = (List.nth st.parts i).part_interest in
+  check "after the penalty ends mid-cycle, a $1 credit pays A's interest (20 % on the statement day) before P1's (0 % on the statement day), though P1's was built at the penalty rate"
+    (Date.compare st.closed_on close = 0 && rate_of tpr q4 1 = 0. && pi 1 > 0 && pi 0 > 100 && amt 0 = pi 0 - 100 && amt 1 = pi 1);
   Printf.printf "%d passed, %d failed\n" !passed !failed;
   if !failed > 0 then exit 1

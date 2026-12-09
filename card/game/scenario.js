@@ -42,6 +42,8 @@ const twoScript = [[['borrow', 40000], ['borrowIn', 20000, 1]], ...empty(9), [['
   ...empty(10), [['pay', 15000, E.NOON], ['borrow', 10000]], ...empty(30), [['pay', 60000, E.NOON]], ...empty(40), [['pay', 100000, E.NOON]], ...empty(30)];
 for (const [label, grace] of [['two balances, grace period', 1], ['two balances, no grace period', 0]])
   run(label, E.makeTerms({ limit: 100000, rate: 18, dueDay: 20, grace, annualFee: 5000, moreBalances: [{ name: 'B', rate: 28, grace: false, cap: 50000, fee: { flat: 1000, percentOf: 5 } }] }).terms, twoScript, 0);
+run("a credit pays the statement's interest, highest rate first", E.makeTerms({ limit: 200000, rate: 20, dueDay: 20, grace: 0, moreBalances: [{ name: 'B', rate: 30, grace: false }] }).terms,
+  [[['borrow', 50000], ['borrowIn', 50000, 1]], ...empty(9), [['pay', 100500, E.NOON]], ...empty(40)], 0);
 // Settings (same as scenario.ml)
 for (const [label, minimumTo, judgedOn] of [['settings: minimum in proportion, statement first, offer', 'proportion', 'statement'], ['settings: minimum to the highest rate', 'highest', 'payment']])
   run(label, E.makeTerms({ limit: 100000, rate: 18, dueDay: 20, minimumTo, judgedOn, firstOffer: { rate: 0, months: 6 }, annualFee: 5000,
