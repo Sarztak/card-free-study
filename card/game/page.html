@@ -115,6 +115,9 @@ tr.waiting td{color:var(--sub);font-style:italic}
 {
 /*ENGINE*/
 const E = CardEngine;
+// Any error in the game is shown on the page, not left silent (a failed render leaves buttons that do nothing).
+window.addEventListener('error', (e) => { const m = document.getElementById('msg') || document.getElementById('app');
+  if (m) { const p = document.createElement('p'); p.className = 'msg err'; p.textContent = `Something went wrong: ${e.message}. Undo, or start a new card; please report what you did just before.`; m.after(p); } });
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (c) => (c < 0 ? '−$' : '$') + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
