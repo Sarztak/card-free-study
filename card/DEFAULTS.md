@@ -233,3 +233,24 @@ An audit for one bank's practice written in as a rule found five; each is now a 
 A card may run several deferred plans, promotional plans and transfer offers side by side (a store card's 6, 12 and 24 months), each with its own terms. Each purchase or transfer names its plan; every balance under it keeps that plan's rate, end date, percent in the minimum and rate during the penalty. The card-wide settings (floor, grace amount, deferred rank, equal rates) cover all of them. In the game, up to three plans of each kind.
 
 **Left out of level 4 on purpose (8 Dec):** fixed-payment plans, hardship plans.
+
+## Statement: repayment disclosures (decided 9 Dec; not built yet)
+
+What the box near the minimum must show ([12 CFR 1026.7(b)(12)](https://www.consumerfinance.gov/rules-policy/regulations/1026/7/)), and how the engine will work it out ([Appendix M1](https://www.consumerfinance.gov/rules-policy/regulations/1026/m1/)).
+
+| What | Rule | Law or choice |
+|---|---|---|
+| The warning | "Minimum Payment Warning: If you make only the minimum payment each period, you will pay more in interest and it will take you longer to pay off your balance." | Law: 1026.7(b)(12)(i)(A) |
+| How long, paying only the minimum | In months if under 2 years; otherwise in years, rounded to the nearest whole year | Law: 1026.7(b)(12)(i)(B) |
+| Total paid that way | The balance plus all the interest and fees paid until it reaches $0 | Law: 1026.7(b)(12)(i)(C); M1(c) |
+| The 3-year row | The fixed monthly payment that clears the balance in 36 months, its total cost, and its savings against paying only the minimum. Left out when paying only the minimum clears it in 3 years or less, or when that payment is less than this statement's minimum | Law: 1026.7(b)(12)(i)(F); M1(d)-(f) |
+| Never paid off | When paying only the minimum never clears the balance: "we estimate you will never pay off the balance shown on this statement", with the 3-year payment | Law: 1026.7(b)(12)(ii) |
+| No box | After two statement periods in a row paid in full (or with $0 or a credit owed), or when this minimum pays the whole balance | Law: 1026.7(b)(12)(v)(B), (C) |
+| Rounding | To the cent, like every other amount | Law lets the issuer choose the dollar or the cent; cent chosen to match the rest of the engine |
+| How the figures are worked out | The engine itself runs forward from the statement under the card's actual terms (M1 allows them instead of its simplified assumptions): no new purchases or transfers; the minimum due paid on each due date, before the cut-off; payments placed by the card's own settings; a deferred balance's end date and held interest; a penalty rate already running ends as the rules say (six on time), and paying on time never starts one | Choice (M1(b)(4): the assumptions or the actual terms). The simplified formula could disagree with what the engine charges; plan balances, the floor and the payment order make the cards too complex for it |
+| Future annual fees | Charged in the run on each anniversary | Choice: the card's actual terms, and the costlier figure. M1 assumes "no additional extensions of credit" but doesn't say whether the card's own recurring fee is one |
+| Deciding "never" | The balance is not lower than it was 12 months earlier in the run (possible when a balance's percent is 0 %, or a large annual fee adds more each year than the minimums pay off) | Choice |
+| The 3-year payment | The smallest fixed amount, to the cent, that brings the balance to $0 within 36 payments made on the due dates; any month whose minimum is higher is paid the minimum | Choice (M1(d): equal payments; a month's minimum can rise, for example when a deferred plan ends) |
+| Credit counseling number | Left out: the engine has no real organisations to list | Left out (1026.7(b)(12)(i)(E), (iv)) |
+
+**Still open:** the balance subject to each rate ([1026.7(b)(5)](https://www.consumerfinance.gov/rules-policy/regulations/1026/7/)). Set by law: each balance its own figure, the average daily balance with daily rates (comment 7(b)(5)-4), a deferred balance left out while its interest is held and included in the period it is charged (comment 7(b)-1.ii). To decide: days on which grace means no interest is charged, and a balance whose rate changes partway through a period.
