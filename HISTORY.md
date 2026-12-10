@@ -14,6 +14,7 @@ This repository is the record of the credit card payoff ("card-free") goal: the 
 | Running the study on a PC | `README_PC.md`, `run_pc.sh`, `run_pc.log` |
 | The study code | `ref/` (layers 1–4, fits, sweeps), top level (early experiments) |
 | Tests | `tests/` (run with `tests/run_tests.sh`) |
+| Real card terms: CFPB Credit Card Agreement Database fetcher; manifest of fetched agreements (PDFs and text are re-creatable, not tracked) | `ref/cfpb_fetch.py`, `data/cfpb/manifest.csv` |
 | The app prototype | `prototype/card-free.html` (published at https://claude.ai/artifact/KB6t2YYYWbDyYDZrUip67H); JavaScript forecaster and its parity check against Python in `prototype/` |
 
 ## Timeline
@@ -39,6 +40,7 @@ Dates are when the work was done; section numbers point to `docs/credit-card-sim
 | 3 Dec | Promo research: types, quirks, earlier results re-run | `docs/credit-card-promo-research.md` |
 | 3–4 Dec | Plaid's card data assessed (no promo end dates; store cards without Liabilities); the card rules written out explicitly (promo doc section 7) | — |
 | 4 Dec | Audit of how the simulations were built; decision to build a card engine modelled like a game (state, rules, actions, clock, behaviour as parameters) | `docs/card-engine-audit.md` |
+| 10 Dec | CFPB agreement database as the first source of real card terms. Fetcher for one issuer: latest quarter from the issuer page, any quarter 2011 Q3–2026 Q2 from the bulk zips by range request. Chase Q2 2026 (26) and Q1 2026 (51) fetched; all have text (no OCR). Older filings under CHASE BANK USA, N.A. name the product per COL code | `ref/cfpb_fetch.py`, `data/cfpb/manifest.csv` |
 
 ## Tags
 - `checkpoint-fits`: before unpaid bills come back (all targets fit).

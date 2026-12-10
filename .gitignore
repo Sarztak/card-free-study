@@ -4,3 +4,6 @@ __pycache__/
 ref/rr_*.txt
 ref/prefix_results/*.pkl
 .venv/
+
+# CFPB agreement PDFs/text: re-creatable with ref/cfpb_fetch.py; manifest.csv is tracked
+data/cfpb/*/
