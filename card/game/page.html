@@ -697,7 +697,8 @@ function workingsLine(s) {
 function stmtDetails(x) {
   const t = G.terms, fees = [x.lateFees ? `late ${money(x.lateFees)}` : '', x.annualFees ? `annual ${money(x.annualFees)}` : '', x.transactionFees ? `transaction ${money(x.transactionFees)}` : ''].filter(Boolean);
   const late = `If paid late: a late fee of up to ${money(Math.max(t.lateFeeFirst, t.lateFeeRepeat))}${t.penaltyRate !== null ? ` and the penalty rate of ${t.penaltyRate}%` : ''}`;
-  return `<tr class="sub"><td colspan="10" style="padding-left:18px;color:var(--sub)">Fees: ${fees.length ? fees.join(', ') : 'none'} · This year so far (to ${shortY(x.closedOn)}): interest ${money(x.interestYear)}, fees ${money(x.feesYear)} · ${late}</td></tr>`;
+  const subj = x.parts.flatMap((p, i) => (p.subject || []).map(([r, b]) => `${esc(bname(i))} at ${r}%: ${money(b)}`));
+  return `<tr class="sub"><td colspan="10" style="padding-left:18px;color:var(--sub)">Balance subject to interest rate (average of the daily amounts each rate was applied to): ${subj.length ? subj.join(', ') : '$0.00'} · Fees: ${fees.length ? fees.join(', ') : 'none'} · This year so far (to ${shortY(x.closedOn)}): interest ${money(x.interestYear)}, fees ${money(x.feesYear)} · ${late}</td></tr>`;
 }
 function ordinal(n) { return n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'; }
 

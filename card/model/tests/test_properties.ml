@@ -562,6 +562,17 @@ let run_card ~verbose seed =
         chk "S7 year-to-date interest and fees = the sums over this calendar year's statements, this one included (1026.7(b)(6))"
           (st.interest_year = List.fold_left (fun a (x : statement) -> a + x.interest) 0 same && st.fees_year = List.fold_left (fun a x -> a + fees x) 0 same)
           (fun () -> Printf.sprintf "%s year interest %s fees %s" (ds st.closed_on) (fm st.interest_year) (fm st.fees_year)));
+       (* the balance subject to each rate explains the interest: sum of balance x rate x days = interest (1026.7(b)(5)),
+          within rounding; skipped with a minimum interest charge or deferred balances (held interest from earlier periods) *)
+       if t.Terms.minimum_interest = 0 && List.for_all (fun (p : part) -> match p.lot with Some l -> not l.deferred | None -> true) st0.parts then begin
+         let days = days_between st.from_ st.closed_on + 1 and basis = float_of_int (days_in_year t.day_basis) in
+         let rows = List.concat_map (fun (p : statement_part) -> p.part_subject) st.parts in
+         let est = List.fold_left (fun a (r, b) -> a +. float_of_int b *. r /. 100. /. basis *. float_of_int days) 0. rows in
+         let tol = 0.01 *. float_of_int st.interest +. 1. +. float_of_int (List.length rows) *. float_of_int days *. 0.5 *. 0.3 /. basis in
+         chk "S8 balance subject to each rate x rate x days = the statement's interest (within rounding)" (Float.abs (est -. float_of_int st.interest) <= tol)
+           (fun () -> Printf.sprintf "%s interest %s, from the balances subject %.2f (%s)" (ds st.closed_on) (fm st.interest) (est /. 100.)
+             (String.concat ", " (List.map (fun (r, b) -> Printf.sprintf "%.2f%% %s" r (fm b)) rows)))
+       end;
        (* minimum *)
        chk "M1 0 <= minimum <= what is owed" (st.minimum >= 0 && st.minimum <= max 0 st.closing)
          (fun () -> Printf.sprintf "%s minimum %s closing %s" (ds st.closed_on) (fm st.minimum) (fm st.closing));

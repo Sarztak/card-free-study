@@ -253,4 +253,15 @@ What the box near the minimum must show ([12 CFR 1026.7(b)(12)](https://www.cons
 | The 3-year payment | The smallest fixed amount, to the cent, that brings the balance to $0 within 36 payments made on the due dates; any month whose minimum is higher is paid the minimum | Choice (M1(d): equal payments; a month's minimum can rise, for example when a deferred plan ends) |
 | Credit counseling number | Left out: the engine has no real organisations to list | Left out (1026.7(b)(12)(i)(E), (iv)) |
 
-**Still open:** the balance subject to each rate ([1026.7(b)(5)](https://www.consumerfinance.gov/rules-policy/regulations/1026/7/)). Set by law: each balance its own figure, the average daily balance with daily rates (comment 7(b)(5)-4), a deferred balance left out while its interest is held and included in the period it is charged (comment 7(b)-1.ii). To decide: days on which grace means no interest is charged, and a balance whose rate changes partway through a period.
+## Statement: balance subject to each rate (decided 9 Dec)
+
+| What | Rule | Law or choice |
+|---|---|---|
+| The figure | For each balance and each annual rate applied to it in the period: the amounts the rate was applied to each day, summed and divided by the period's days (the average daily balance), to the cent. Rows at $0 are left out | Law: 1026.7(b)(5); comment 7(b)(5)-3 (each balance its own), 7(b)(5)-4 (average daily balance with daily rates) |
+| The rate shown | The balance's actual rate on those days, never 0 % for grace: a grace period is not a rate | Law: 1026.7(b)(4) |
+| Days in grace | Count $0: no rate was applied on them. A statement paid in full under grace shows $0 | Choice (the law is silent); the same idea as the law's rule for deferred balances |
+| Grace lost on the deadline | The held days count once the interest on them is charged: the statement still unpaid on each held day, and what was added since the close | Follows from the rule above |
+| A deferred balance | Left out while its interest is held; its held days in this period count in the period the held interest is charged (end date or penalty) | Law: comment 7(b)-1.ii |
+| A rate that changes partway through | One row per rate, each averaging only its own days over the whole period | Law: comment 7(b)(4)-1.ii (every rate in effect), 7(b)(5)-4.ii.C (one average daily balance per rate) |
+| Checks | Balance subject × rate × days ≈ the interest charged (independent check S8, unit tests for grace kept and lost) | |
+

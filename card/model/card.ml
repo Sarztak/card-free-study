@@ -310,9 +310,12 @@ type statement_problem =
    parts     each balance's purchases, interest and closing (12 CFR 1026.7(b)(4), (b)(6): interest and rates by balance);
              part_pay_by: for a deferred balance whose plan is running, the date it must be paid in full by to avoid its
              interest, on every statement during the plan (1026.7(b)(14)).
+   part_subject: for each annual rate applied to the balance in the period, the balance subject to it: the average over
+             the period's days of the amounts it was applied to (1026.7(b)(5); comment 7(b)(5)-4.ii.C: one average daily
+             balance per rate). A deferred balance's held days count only in the period its held interest is charged.
    interest_year, fees_year  total interest and total fees charged in the calendar year so far, this statement's included
              (statements are counted by the year of their closing date) (1026.7(b)(6)). *)
-type statement_part = { part_purchases : money; part_interest : money; part_closing : money; part_pay_by : date option }
+type statement_part = { part_purchases : money; part_interest : money; part_closing : money; part_pay_by : date option; part_subject : (float * money) list }
 module Statement : sig
   type t = private { from_ : date; closed_on : date; opening : money; purchases : money; payments : money;
                      interest : money; late_fees : money; annual_fees : money; transaction_fees : money; closing : money; due : date; past_due : money; minimum : money;
@@ -387,6 +390,10 @@ type window = { statement : money; deadline : date; paid : money; holds_statemen
    per_dollar    interest one dollar of it would have built up since the close (held while it was in grace)
    held_new      held interest on what was added to it since the close *)
 (* card_fees: late fees charged into it this period (left out of its base for the minimum, then added in full) *)
+(* subject: this period's daily amounts a rate was applied to, summed, by annual rate (1026.7(b)(5): the balance subject to
+   interest rate is their average over the period). Days on which grace means no interest is charged add nothing (decided 9 Dec).
+   grace_held, stmt_days: in the window, the amounts held interest built on, and the days the statement's interest was
+   held, by rate: they join subject if the grace period is lost on the deadline. *)
 (* A deferred purchase's balance (level 4):
    bought_on, ends_on   the purchase day and the day it must be paid in full by (inclusive)
    last_two_from        from the day after this statement date, the excess goes to it first: the last two statement periods
@@ -394,14 +401,17 @@ type window = { statement : money; deadline : date; paid : money; holds_statemen
    built                interest built up and held, unrounded, in cents
    holding              interest is held (false while the 60-day penalty has charged it; true again after it ends)
    ended                its end date has passed: an ordinary balance from then
-   built_at_close       what was held at the last statement (the part of a later charge that built up in earlier periods) *)
+   built_at_close       what was held at the last statement (the part of a later charge that built up in earlier periods)
+   subject_held         this period's daily amounts its held interest built on, by rate: they join the balance subject to
+                        interest rate if this period charges the held interest (comment 7(b)-1.ii) *)
 (* deferred: a deferred-interest purchase (D); otherwise a promotional-rate purchase (P), which never holds interest *)
 (* transfer: a promotional-rate lot made under the transfer offer (T), not a promotional purchase (P) *)
-type lot = { deferred : bool; transfer : bool; plan : int; bought_on : date; ends_on : date; last_two_from : date; built : float; holding : bool; ended : bool; built_at_close : float }
+type lot = { deferred : bool; transfer : bool; plan : int; bought_on : date; ends_on : date; last_two_from : date; built : float; holding : bool; ended : bool; built_at_close : float;
+             subject_held : (float * float) list }
 type part = { amount : money; unpaid_fees : money; unpaid_interest : money; accrued : float; purchases : money; on_stmt : money;
               stmt : money; paid : money; per_dollar : float; held_new : float; card_fees : money; lot : lot option;
-              old_held : float }   (* of its interest to be charged, the part that is held interest from earlier periods *)
-let empty_part = { amount = 0; unpaid_fees = 0; unpaid_interest = 0; accrued = 0.; purchases = 0; on_stmt = 0; stmt = 0; paid = 0; per_dollar = 0.; held_new = 0.; card_fees = 0; lot = None; old_held = 0. }
+              old_held : float; subject : (float * float) list; grace_held : (float * float) list; stmt_days : (float * int) list }   (* of its interest to be charged, the part that is held interest from earlier periods *)
+let empty_part = { amount = 0; unpaid_fees = 0; unpaid_interest = 0; accrued = 0.; purchases = 0; on_stmt = 0; stmt = 0; paid = 0; per_dollar = 0.; held_new = 0.; card_fees = 0; lot = None; old_held = 0.; subject = []; grace_held = []; stmt_days = [] }
 
 (* ---------- state ---------- *)
 type state_problem =

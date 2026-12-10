@@ -25,6 +25,8 @@ let run ?(balance = 12345) label t script =
     Option.iter (fun x -> Printf.printf "statement %s..%s  opening %s  purchases %s  payments %s  interest %s  late fees %s  annual fee %s%s  closing %s  due %s  past due %s  minimum %s  year: interest %s fees %s\n"
       (Date.to_string x.from_) (Date.to_string x.closed_on) (money x.opening) (money x.purchases) (money x.payments)
       (money x.interest) (money x.late_fees) (money x.annual_fees) (if x.transaction_fees > 0 then "  fees " ^ money x.transaction_fees else "") (money x.closing) (Date.to_string x.due) (money x.past_due) (money x.minimum) (money x.interest_year) (money x.fees_year)) st;
+    Option.iter (fun (x : statement) -> let l = List.concat (List.mapi (fun i (p : statement_part) -> List.map (fun (r, a) -> Printf.sprintf "%s %.2f%% %s" (nm i) r (money a)) p.part_subject) x.parts) in
+      Printf.printf "  subject to interest: %s\n" (if l = [] then "none" else String.concat ", " l)) st;
     if multi then Option.iter (fun (x : statement) -> List.iteri (fun i (p : statement_part) -> Printf.printf "  %s: purchases %s  interest %s  closing %s%s%s\n"
       (nm i) (money p.part_purchases) (money p.part_interest) (money p.part_closing)
       (match p.part_pay_by with Some d -> "  pay by " ^ Date.to_string d | None -> "")

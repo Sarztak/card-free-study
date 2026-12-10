@@ -169,7 +169,7 @@
   }
 
   // ---------- balances (rules.ml, level 3) ----------
-  const EMPTY_PART = { amount: 0, unpaidFees: 0, unpaidInterest: 0, accrued: 0, purchases: 0, onStmt: 0, stmt: 0, paid: 0, perDollar: 0, heldNew: 0, cardFees: 0, lot: null, oldHeld: 0 };
+  const EMPTY_PART = { amount: 0, unpaidFees: 0, unpaidInterest: 0, accrued: 0, purchases: 0, onStmt: 0, stmt: 0, paid: 0, perDollar: 0, heldNew: 0, cardFees: 0, lot: null, oldHeld: 0, subject: [], graceHeld: [], stmtDays: [] };
   function put(t, s, parts, credit = Math.max(0, -s.balance)) {
     const owed = parts.reduce((a, p) => a + p.amount, 0);
     return state(t, { ...s, parts, balance: owed > 0 ? owed : -credit, unpaidFees: parts.reduce((a, p) => a + p.unpaidFees, 0),
@@ -323,7 +323,7 @@
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
     if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
     const endsOn = addMonths(s.today, d.months);
-    const lot = { deferred: true, transfer: false, plan, boughtOn: s.today, endsOn, lastTwoFrom: lastTwoFrom(t, endsOn, s.today), built: 0, holding: s.stage.kind !== 'penalty', ended: false, builtAtClose: 0 };
+    const lot = { deferred: true, transfer: false, plan, boughtOn: s.today, endsOn, lastTwoFrom: lastTwoFrom(t, endsOn, s.today), built: 0, holding: s.stage.kind !== 'penalty', ended: false, builtAtClose: 0, subjectHeld: [] };
     const [added, credit] = useCredit(Math.max(0, -s.balance), a);
     let n = put(t, s, [...s.parts, { ...EMPTY_PART, amount: added, purchases: a, lot }], credit);
     n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
@@ -337,7 +337,7 @@
     if (!(a > 0)) return { refused: 'amount_not_above_zero' };
     if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
     const endsOn = addMonths(s.today, q.months);
-    const lot = { deferred: false, transfer: false, plan, boughtOn: s.today, endsOn, lastTwoFrom: endsOn, built: 0, holding: false, ended: false, builtAtClose: 0 };
+    const lot = { deferred: false, transfer: false, plan, boughtOn: s.today, endsOn, lastTwoFrom: endsOn, built: 0, holding: false, ended: false, builtAtClose: 0, subjectHeld: [] };
     const [added, credit] = useCredit(Math.max(0, -s.balance), a);
     let n = put(t, s, [...s.parts, { ...EMPTY_PART, amount: added, purchases: a, lot }], credit);
     n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
@@ -352,7 +352,7 @@
     if (a > available(t, s)) return { refused: 'over_available', limit: available(t, s) };
     // No offer: the balance starts out as an offer balance does once its offer ends (ordinary, at the rate after).
     const endsOn = x.months === null ? s.today : addMonths(s.today, x.months), i = s.parts.length;
-    const lot = { deferred: false, transfer: true, plan, boughtOn: s.today, endsOn, lastTwoFrom: endsOn, built: 0, holding: false, ended: x.months === null, builtAtClose: 0 };
+    const lot = { deferred: false, transfer: true, plan, boughtOn: s.today, endsOn, lastTwoFrom: endsOn, built: 0, holding: false, ended: x.months === null, builtAtClose: 0, subjectHeld: [] };
     const [added, credit] = useCredit(Math.max(0, -s.balance), a);
     let n = put(t, s, [...s.parts, { ...EMPTY_PART, amount: added, purchases: a, lot }], credit);
     n = state(t, { ...n, periodPurchases: s.periodPurchases + a });
@@ -421,7 +421,7 @@
     }
     // Deferred purchases (rules.ml): the penalty starting charges the held interest; its end holds interest again.
     const lots = (f) => put(t, s, s.parts.map((p) => p.lot && p.lot.deferred && !p.lot.ended ? f(p, p.lot) : p));
-    if (st.kind === 'notice' && stage.kind === 'penalty') s = lots((p, l) => l.holding ? { ...p, accrued: p.accrued + l.built, oldHeld: p.oldHeld + l.builtAtClose, lot: { ...l, built: 0, builtAtClose: 0, holding: false } } : p);
+    if (st.kind === 'notice' && stage.kind === 'penalty') s = lots((p, l) => l.holding ? { ...p, accrued: p.accrued + l.built, oldHeld: p.oldHeld + l.builtAtClose, subject: join(p.subject, l.subjectHeld), lot: { ...l, built: 0, builtAtClose: 0, holding: false, subjectHeld: [] } } : p);
     else if (st.kind === 'penalty' && stage.kind === 'normal') s = lots((p, l) => ({ ...p, lot: { ...l, holding: true } }));
     return state(t, { ...s, stage });
   }
@@ -429,29 +429,35 @@
   function endLots(t, s) {
     const due = (p) => p.lot && !p.lot.ended && p.lot.endsOn === s.today;
     if (!s.parts.some(due)) return s;
-    return put(t, s, s.parts.map((p) => due(p) && !p.lot.deferred ? { ...p, lot: { ...p.lot, ended: true } } : due(p) ? { ...p, accrued: p.accrued + (p.amount > 0 ? p.lot.built : 0), oldHeld: p.oldHeld + (p.amount > 0 ? p.lot.builtAtClose : 0), lot: { ...p.lot, built: 0, builtAtClose: 0, holding: false, ended: true } } : p));
+    return put(t, s, s.parts.map((p) => due(p) && !p.lot.deferred ? { ...p, lot: { ...p.lot, ended: true } } : due(p) ? { ...p, accrued: p.accrued + (p.amount > 0 ? p.lot.built : 0), oldHeld: p.oldHeld + (p.amount > 0 ? p.lot.builtAtClose : 0), subject: p.amount > 0 ? join(p.subject, p.lot.subjectHeld) : p.subject, lot: { ...p.lot, built: 0, builtAtClose: 0, holding: false, ended: true, subjectHeld: [] } } : p));
   }
 
   // End of a day (rules.ml): interest builds up; annual fee on the opening day and anniversaries; the statement closes on its
   // day; then the next day starts: late fees for deadlines that just passed unpaid, then payments made after the cut-off.
   // Grace period (rules.ml): the day's interest; held between a statement's close and its deadline, settled on the deadline.
+  // By-rate lists [[annual rate, amount]] in order of first use (rules.ml bump, join).
+  const bump = (l, r, x) => l.some(([k]) => k === r) ? l.map(([k, v]) => k === r ? [k, v + x] : [k, v]) : [...l, [r, x]];
+  const join = (l, m) => m.reduce((a, [r, x]) => bump(a, r, x), l);
   function accrue(t, s) {
     const bases = partBases(t, s), w = s.window;
     const parts = s.parts.map((p, i) => {
-      const r = dailyRateOf(t, s, i), base = bases[i], l = p.lot;
-      if (running(s, i)) { const b = Math.max(0, p.amount - p.unpaidInterest - p.unpaidFees); /* held interest earns none itself (rules.ml) */ return { ...p, lot: { ...l, built: l.built + b * r } }; }
-      if (!(ruleOf(t, s, i).grace && t.grace !== 0)) return { ...p, accrued: p.accrued + base * r };
-      if (!w) return s.inGrace ? p : { ...p, accrued: p.accrued + base * r };
+      const r = dailyRateOf(t, s, i), apr = rateOf(t, s, i), base = bases[i], l = p.lot;
+      if (running(s, i)) { const b = Math.max(0, p.amount - p.unpaidInterest - p.unpaidFees); /* held interest earns none itself (rules.ml) */ return { ...p, lot: { ...l, built: l.built + b * r, subjectHeld: bump(l.subjectHeld, apr, b) } }; }
+      if (!(ruleOf(t, s, i).grace && t.grace !== 0)) return { ...p, accrued: p.accrued + base * r, subject: bump(p.subject, apr, base) };
+      if (!w) return s.inGrace ? p : { ...p, accrued: p.accrued + base * r, subject: bump(p.subject, apr, base) };
       let owed = Math.max(0, p.stmt - p.paid);
       if (t.compounding !== 'daily') owed = Math.max(0, owed - p.unpaidInterest - p.unpaidFees);
       const part = Math.min(base, owed), added = base - part + (t.compounding === 'daily' ? p.heldNew : 0);
       return { ...p, accrued: p.accrued + (w.holdsStatement ? 0 : part * r) + (w.holdsNew ? 0 : added * r),
         perDollar: w.holdsStatement ? p.perDollar + (t.compounding === 'daily' ? (1 + p.perDollar) * r : r) : p.perDollar,
-        heldNew: w.holdsNew ? p.heldNew + added * r : p.heldNew };
+        heldNew: w.holdsNew ? p.heldNew + added * r : p.heldNew,
+        subject: (() => { const x = (w.holdsStatement ? 0 : part) + (w.holdsNew ? 0 : added); return x > 0 ? bump(p.subject, apr, x) : p.subject; })(),
+        stmtDays: w.holdsStatement ? bump(p.stmtDays, apr, 1) : p.stmtDays,
+        graceHeld: w.holdsNew && added > 0 ? bump(p.graceHeld, apr, added) : p.graceHeld };
     });
     return put(t, s, parts);
   }
-  const clearWindow = (p) => ({ ...p, stmt: 0, paid: 0, perDollar: 0, heldNew: 0 });
+  const clearWindow = (p) => ({ ...p, stmt: 0, paid: 0, perDollar: 0, heldNew: 0, graceHeld: [], stmtDays: [] });
   function settle(t, s) {
     const w = s.window;
     if (t.grace === 0 || !w || w.deadline !== s.today) return s;
@@ -460,7 +466,10 @@
       if (!ruleOf(t, s, i).grace) return clearWindow(p);
       let left = Math.max(0, p.stmt - p.paid);
       if (t.compounding !== 'daily') left = Math.max(0, p.stmt - p.paid - p.unpaidInterest - p.unpaidFees);
-      return clearWindow({ ...p, accrued: p.accrued + p.heldNew + (w.holdsStatement ? left * p.perDollar : 0) });
+      // the held days now count as charged (rules.ml settle)
+      let subject = join(p.subject, p.graceHeld);
+      if (w.holdsStatement) subject = join(subject, p.stmtDays.map(([r, n]) => [r, left * n]));
+      return clearWindow({ ...p, accrued: p.accrued + p.heldNew + (w.holdsStatement ? left * p.perDollar : 0), subject });
     });
     s = put(t, s, parts);
     return state(t, { ...s, paidInARow: 0, inGrace: false, window: null });
@@ -514,13 +523,14 @@
       }
       const fresh = balance <= 0 ? 0 : Math.min(formula, Math.max(0, balance - already));
       const minimum = pastDue + fresh;
+      const days = s.today - s.periodFrom + 1;
       // earlier statements closed in this calendar year (rules.ml; 1026.7(b)(6))
       const thisYear = (f) => s.statements.reduce((a, x) => ymd(x.closedOn)[0] === ymd(s.today)[0] ? a + f(x) : a, 0);
       const dues = fresh > 0 ? [...s.dues, due({ statementClosed: s.today, dueOn, deadline: deadlineFor(dueOn), left: fresh, statementMinimum: minimum })] : s.dues;
       statement = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases, payments: s.periodPayments,
         interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, transactionFees: s.periodTransactionFees, closing: balance, due: dueOn, pastDue, minimum,
         interestYear: interest + thisYear((x) => x.interest), feesYear: s.periodLateFees + s.periodAnnualFees + s.periodTransactionFees + thisYear((x) => x.lateFees + x.annualFees + x.transactionFees),
-        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, ...(p.lot && !p.lot.ended ? (p.lot.deferred ? { payBy: p.lot.endsOn } : { promoEnds: p.lot.endsOn }) : {}) })) };  // payBy: a running deferred balance's pay-in-full date (rules.ml part_pay_by; 12 CFR 1026.7(b)(14)); promoEnds: game only
+        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, subject: p.subject.map(([r, x]) => [r, roundCents(x / days)]).filter(([, a]) => a > 0), ...(p.lot && !p.lot.ended ? (p.lot.deferred ? { payBy: p.lot.endsOn } : { promoEnds: p.lot.endsOn }) : {}) })) };  // payBy: a running deferred balance's pay-in-full date (rules.ml part_pay_by; 12 CFR 1026.7(b)(14)); promoEnds: game only
       // How the minimum was worked out (the game shows it; not on a real statement, and not part of the model's statement).
       const workings = { bases, formula, fresh, cappedBy: balance - already, freshInterest: fresh_i, lateLeft: lateLeft.reduce((a, c) => a + c, 0), ordPart };
       must('statement', statementProblems(statement), statement);
@@ -534,7 +544,7 @@
       }
       statement.toPay = toPay;
       const window = openWindow(t, s, toPay, deadlineFor(dueOn));
-      s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, cardFees: 0, oldHeld: 0, lot: p.lot ? { ...p.lot, builtAtClose: p.lot.built } : null, stmt: window ? p.amount : 0 })), credit);
+      s = put(t, s, charged.map((p) => ({ ...clearWindow(p), accrued: 0, purchases: 0, onStmt: p.amount, cardFees: 0, oldHeld: 0, subject: [], lot: p.lot ? { ...p.lot, builtAtClose: p.lot.built, subjectHeld: [] } : null, stmt: window ? p.amount : 0 })), credit);
       s = state(t, { ...s,
         periodFrom: s.today + 1, periodOpening: balance, periodPurchases: 0, periodPayments: 0, periodLateFees: 0, periodAnnualFees: 0, periodTransactionFees: 0,
         nextClose: nextCloseAfter(t, s.today), statements: [statement, ...s.statements], interestSoFar: s.interestSoFar + interest, dues, cycles: s.cycles + 1,
