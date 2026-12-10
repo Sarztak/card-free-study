@@ -1041,7 +1041,8 @@ function deferredList(s) {
 function lotEvents(a, b) {
   const out = [];
   b.parts.forEach((p, i) => { const was = a.parts[i] && a.parts[i].lot, l = p.lot; if (!was || !l) return;
-    if (!l.deferred) { if (!was.ended && l.ended) out.push(`${bname(i)}'s ${l.transfer ? 'transfer offer' : 'promotional rate'} ended: ${money(p.amount)} left, at ${(l.transfer ? G.terms.transferOffer : G.terms.promo)[l.plan].afterRate}% from now (an ordinary balance; nothing is charged back).`); return; }
+    if (!l.deferred) { if (!was.ended && l.ended) { const after = (l.transfer ? G.terms.transferOffer : G.terms.promo)[l.plan].afterRate, now = E.rateOf(G.terms, b, i);
+      out.push(`${bname(i)}'s ${l.transfer ? 'transfer offer' : 'promotional rate'} ended: ${money(p.amount)} left, an ordinary balance from now at ${now !== after ? `${now}% (the penalty rate) while the penalty lasts, then ${after}%` : `${after}%`}. Unlike a deferred plan, no interest for its months at the promotional rate is added; the interest building up this period is charged on the statement as usual.`); } return; }
     if (!was.ended && l.ended) out.push(a.parts[i].amount === 0
       ? `${bname(i)} was paid in full by its end date: its ${money(Math.round(was.built))} of held interest is dropped.`
       : was.holding ? `${bname(i)} still had ${money(a.parts[i].amount)} left at its end date: ${money(Math.round(was.built))} of held interest is charged on the next statement, and from now it is an ordinary balance at its plan's rate (${G.terms.deferred[l.plan].rate}%), with no grace period.`
