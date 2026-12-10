@@ -692,8 +692,9 @@ let run_day (t : terms) (s : state) (actions : action list) =
    less than the minimum due, never more than the balance), until a statement closes owing nothing. Annual fees, deferred
    end dates and the penalty's rules all apply as they would. *)
 type payoff = Paid_off of int * money   (* the number of payments, and all that was paid *)
-            | Never                     (* for 12 payments in a row the balance was not lower than 12 payments before (a
-                                           one-off rise, such as held deferred interest charged, doesn't count); or the limit was passed *)
+            | Never                     (* for 12 payments in a row the balance did not fall from one payment to the next (a
+                                           one-off rise, such as held interest or an annual fee charged, doesn't count); or
+                                           not paid off within 100 years; or the limit was passed *)
 
 let pay_off (t : terms) (s : state) ~fixed ~limit =
   let last_day = add_days s.State.today (100 * 366) in
@@ -703,7 +704,7 @@ let pay_off (t : terms) (s : state) ~fixed ~limit =
     let owed = List.fold_left (fun a (d : due) -> a + d.left) 0 s.State.dues in
     let amount = if due_today && s.State.balance > 0 then min s.State.balance (max fixed owed) else 0 in
     let s, n, total, hist, stuck = if amount > 0 then
-        let up s' hist = n >= 12 && (match List.nth_opt hist 11 with Some b -> s'.State.balance >= b | None -> false) in
+        let up s' hist = match hist with b :: _ -> s'.State.balance >= b | [] -> false in
         (match pay t s ~at:noon amount with Ok (s', _) -> (s', n + 1, total + amount, s'.State.balance :: hist, if up s' hist then stuck + 1 else 0) | Error _ -> (s, n, total, hist, stuck))
       else (s, n, total, hist, stuck) in
     if stuck >= 12 then Never else

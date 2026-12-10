@@ -14,6 +14,7 @@ for (const [label, rate, bal, pct] of [['$1,000 at 24%', 24, 100000, 1], ['$5,00
 { const t = card(24, { deferred: { months: 12, minPercent: 1, rate: 24, penalty: true } });
   let s = E.borrowDeferred(t, opened(t, 0), 150000).state; s = E.borrow(t, s, 50000).state;
   show('deferred $1,500 for 12 months and $500', t, toClose(t, s)); }
+{ const t = card(24, { deferred: { months: 18, minPercent: 1, rate: 24, penalty: true } }); show('deferred $1,000 for 18 months alone', t, toClose(t, E.borrowDeferred(t, opened(t, 0), 100000).state)); }
 { const t = card(24); let s = opened(t, 100000); for (let i = 0; i < 7; i++) s = toClose(t, s); show('never paid for 7 statements (penalty)', t, s);
   s = opened(t, 100000);
   for (let i = 0; i < 3; i++) { s = toClose(t, s); const x = s.statements[0]; while (s.today < x.due) s = E.runDay(t, s, []).state; if (s.balance > 0) s = E.pay(t, s, s.balance, E.NOON).state; }

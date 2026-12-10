@@ -743,7 +743,8 @@ function repaymentBox(x) {
     ${r.three ? `<table>${head}<tbody><tr><td>${money(r.three[0])}</td><td>3 years</td><td class="n">${money(r.three[1])}</td></tr></tbody></table>` : ''}</div>`;
   return `<div class="warn"><p><b>Minimum Payment Warning:</b> If you make only the minimum payment each period, you will pay more in interest and it will take you longer to pay off your balance. For example:</p>
     <table>${head}<tbody><tr><td>Only the minimum payment</td><td>${yearsOrMonths(r.months)}</td><td class="n">${money(r.total)}</td></tr>
-    ${r.three ? `<tr><td>${money(r.three[0])}</td><td>3 years</td><td class="n">${money(r.three[1])} (Savings = ${money(r.total - r.three[1])})</td></tr>` : ''}</tbody></table></div>`;
+    ${r.three ? `<tr><td>${money(r.three[0])}</td><td>3 years</td><td class="n">${money(r.three[1])} (Savings = ${money(r.total - r.three[1])})</td></tr>` : ''}</tbody></table></div>
+    ${r.three ? '' : `<p class="sub" style="margin:6px 0 0">No 3-year row (1026.7(b)(12)(i)(F)): ${E.shownYears(r.months) <= 3 ? 'paying only the minimum already clears it in about 3 years or less.' : `the payment that clears it in 3 years is less than this statement's minimum of ${money(x.minimum)}${x.pastDue ? `, which includes ${money(x.pastDue)} past due` : ''}.`}</p>`}`;
 }
 // Which tab is open: the card (figures and actions), its statements, or its rows.
 let tab = 'card';

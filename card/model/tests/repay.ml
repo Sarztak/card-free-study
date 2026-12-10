@@ -24,6 +24,8 @@ let () =
   let s = fst (ok (act t (opened t 0) (Borrow_deferred 150000))) in
   let s = fst (ok (act t s (Borrow 50000))) in
   show "deferred $1,500 for 12 months and $500" t (to_close t s);
+  let t = card ~deferred:{ d_months = 18; d_min_percent = 1.; d_rate = 24.; d_penalty = true } 24. in
+  show "deferred $1,000 for 18 months alone" t (to_close t (fst (ok (act t (opened t 0) (Borrow_deferred 100000)))));
   let t = card 24. in
   let rec unpaid s n = if n = 0 then s else unpaid (to_close t s) (n - 1) in
   show "never paid for 7 statements (penalty)" t (unpaid (opened t 100000) 7);

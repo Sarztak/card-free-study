@@ -577,14 +577,15 @@
   // ---------- repayment disclosures (rules.ml pay_off, repayment; 12 CFR 1026.7(b)(12), Appendix M1) ----------
   // Runs the card forward from a statement's close: no new borrowing; on each statement's due date, at noon, one payment
   // (the minimum due, or a fixed amount but never less than it, never more than the balance), until a statement closes
-  // owing nothing. null: never (for 12 payments in a row the balance was not lower than 12 payments before; or the limit was passed).
+  // owing nothing. null: never (for 12 payments in a row the balance did not fall from one payment to the next; or not paid off
+  // within 100 years; or the limit was passed).
   function payOff(t, s, fixed, limit) {
     const lastDay = s.today + 100 * 366; let n = 0, total = 0, stuck = 0; const hist = [];
     for (;;) {
       if (s.today > lastDay || n > limit) return null;
       const x = s.statements[0], dueToday = !!x && x.due === s.today, owed = s.dues.reduce((a, d) => a + d.left, 0);
       const amount = dueToday && s.balance > 0 ? Math.min(s.balance, Math.max(fixed, owed)) : 0;
-      if (amount > 0) { const r = pay(t, s, amount, NOON); if (!r.refused) { const up = n >= 12 && hist.length > 11 && r.state.balance >= hist[11]; s = r.state; n++; total += amount; hist.unshift(s.balance); stuck = up ? stuck + 1 : 0; } }
+      if (amount > 0) { const r = pay(t, s, amount, NOON); if (!r.refused) { const up = hist.length > 0 && r.state.balance >= hist[0]; s = r.state; n++; total += amount; hist.unshift(s.balance); stuck = up ? stuck + 1 : 0; } }
       if (stuck >= 12) return null;
       const e = runDay(t, s, []); s = e.state;
       if (e.statement && e.statement.closing <= 0) return { n, total };
