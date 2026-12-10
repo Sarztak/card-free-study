@@ -107,6 +107,20 @@ tr.waiting td{color:var(--sub);font-style:italic}
 .terms{font-size:14px;color:var(--sub)}
 .period{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px;margin:0 0 12px}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+.stmts{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.stmts{grid-template-columns:1fr}}
+table.pick tbody tr{cursor:pointer}
+table.pick tbody tr:hover td{background:var(--panel)}
+table.pick tbody tr.on td{background:var(--panel);font-weight:600}
+.stmt{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.stmt h3{font-family:'Space Grotesk',Inter,sans-serif;font-size:18px;margin:0 0 10px}
+.stmt h4{font-size:14px;color:var(--sub);font-weight:600;margin:16px 0 4px;text-transform:none}
+.stmt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 24px}
+.stmt table td,.stmt table th{padding:5px 8px}
+.stmt table th,.stmt table td:first-child{white-space:normal}
+table.pick td,table.pick th{padding:8px 6px}
+.stmt tr.tot td{border-top:1px solid var(--ink)}
+.stmt tr.red td{color:var(--red)}
 </style>
 
 <div id="app"></div>
@@ -645,7 +659,7 @@ tr.waiting td{color:var(--sub);font-style:italic}
       statement = { from: s.periodFrom, closedOn: s.today, opening: s.periodOpening, purchases: s.periodPurchases, payments: s.periodPayments,
         interest, lateFees: s.periodLateFees, annualFees: s.periodAnnualFees, transactionFees: s.periodTransactionFees, closing: balance, due: dueOn, pastDue, minimum,
         interestYear: interest + thisYear((x) => x.interest), feesYear: s.periodLateFees + s.periodAnnualFees + s.periodTransactionFees + thisYear((x) => x.lateFees + x.annualFees + x.transactionFees),
-        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, subject: p.subject.map(([r, x]) => [r, roundCents(x / days)]).filter(([, a]) => a > 0), ...(p.lot && !p.lot.ended ? (p.lot.deferred ? { payBy: p.lot.endsOn } : { promoEnds: p.lot.endsOn }) : {}) })) };  // payBy: a running deferred balance's pay-in-full date (rules.ml part_pay_by; 12 CFR 1026.7(b)(14)); promoEnds: game only
+        parts: charged.map((p, j) => ({ purchases: p.purchases, interest: charges[j], closing: p.amount, rate: rateOf(t, s, j), subject: p.subject.map(([r, x]) => [r, roundCents(x / days)]).filter(([, a]) => a > 0), ...(p.lot && !p.lot.ended ? (p.lot.deferred ? { payBy: p.lot.endsOn } : { promoEnds: p.lot.endsOn }) : {}) })) };  // payBy: a running deferred balance's pay-in-full date (rules.ml part_pay_by; 12 CFR 1026.7(b)(14)); promoEnds: game only
       // How the minimum was worked out (the game shows it; not on a real statement, and not part of the model's statement).
       const workings = { bases, formula, fresh, cappedBy: balance - already, freshInterest: fresh_i, lateLeft: lateLeft.reduce((a, c) => a + c, 0), ordPart };
       must('statement', statementProblems(statement), statement);
@@ -1137,15 +1151,16 @@ function play() {
     </div>`}
   </div>
   <div class="band" style="padding-top:0"><h2>Statements</h2>
-    <div class="scroll" style="max-height:340px"><table><thead><tr><th>Period</th><th class="n">Owed at start</th><th class="n">Purchases</th><th class="n">Payments</th><th class="n">Interest</th><th class="n">Fees</th><th class="n">Owed at close</th><th class="n">Unpaid from earlier minimums</th><th class="n">Minimum due (includes unpaid)</th><th>Due</th></tr></thead><tbody>
-    ${s.statements.length ? s.statements.map((x) => `<tr><td>${short(x.from)} – ${shortY(x.closedOn)}</td><td class="n">${money(x.opening)}</td><td class="n">${money(x.purchases)}</td><td class="n">${money(x.payments)}</td><td class="n" style="color:var(--mintInk)">${money(x.interest)}</td><td class="n" style="${x.lateFees ? 'color:var(--red)' : ''}">${money(x.lateFees + x.annualFees + (x.transactionFees || 0))}</td><td class="n"><b>${money(x.closing)}</b></td><td class="n" style="${x.pastDue ? 'color:var(--red)' : ''}">${money(x.pastDue)}</td><td class="n"><b>${money(x.minimum)}</b></td><td>${shortY(x.due)}</td></tr>${stmtDetails(x)}${multi() ? x.parts.map((p, i) => `<tr class="sub"><td style="padding-left:18px">${esc(bname(i))}</td><td></td><td class="n">${money(p.purchases)}</td><td></td><td class="n">${money(p.interest)}</td><td></td><td class="n">${money(p.closing)}</td><td colspan="3">${p.payBy ? `Pay ${esc(bname(i))} in full by ${shortY(p.payBy)} to avoid its deferred interest` : p.promoEnds ? `Promotional rate until ${shortY(p.promoEnds)}` : ''}</td></tr>`).join('') : ''}`).join('') : `<tr><td colspan="10" class="sub">The first statement closes on ${shortY(s.nextClose)}.</td></tr>`}
-    </tbody></table></div></div>
+    ${s.statements.length ? `<div class="stmts"><div class="scroll" style="max-height:520px"><table class="pick"><thead><tr><th>Period</th><th class="n">New balance</th><th class="n">Minimum</th><th>Due</th></tr></thead><tbody>
+    ${s.statements.map((x, k) => `<tr data-k="${k}" class="${k === stmtSel() ? 'on' : ''}" tabindex="0"><td>${short(x.from)} – ${shortY(x.closedOn)}</td><td class="n">${money(x.closing)}</td><td class="n" style="${x.pastDue ? 'color:var(--red)' : ''}">${money(x.minimum)}</td><td>${short(x.due)}</td></tr>`).join('')}
+    </tbody></table></div>${statementView(s.statements[stmtSel()])}</div>` : `<p class="sub">The first statement closes on ${shortY(s.nextClose)}.</p>`}</div>
   <div class="band" style="padding-top:0"><h2>Card rows</h2>
     <div class="scroll"><table><thead><tr><th>Date</th><th>What</th><th class="n">Amount</th><th class="n">Balance</th></tr></thead><tbody>
     ${(G.waiting || []).slice().reverse().map((w) => `<tr class="waiting"><td>${esc(fmt(w.on))}, ${clockText(w.at)}</td><td>Payment, counts ${short(w.on + 1)} (after the cut-off)</td><td class="n">−${money(w.amount)}</td><td class="n">—</td></tr>`).join('')}
     ${G.rows.length ? G.rows.slice().reverse().map((r) => r.what === 'event' ? `<tr class="event"><td>${esc(fmt(r.on))}</td><td colspan="3">${esc(r.text)}</td></tr>` : `<tr class="${r.what === 'interest' ? 'int' : r.what === 'late fee' ? 'fee' : r.what === 'annual fee' || r.what === 'fee' ? 'annual' : r.what === 'paid' ? 'paid' : ''}"><td>${esc(fmt(r.on))}</td><td>${r.what === 'borrowed' && r.part > 0 && kindLabel(r.part) ? kindLabel(r.part) : r.what === 'borrowed' && r.part !== undefined && s.parts[r.part] && s.parts[r.part].lot && s.parts[r.part].lot.transfer ? 'Transfer' : WHAT[r.what]}${multi() && r.part !== undefined ? ` <span class="sub">(${esc(bname(r.part))})</span>` : ''}${r.made ? ` <span class="sub">(made ${short(r.made.on)}, ${clockText(r.made.at)}, after the cut-off)</span>` : ''}</td><td class="n">${r.what === 'paid' ? '−' : '+'}${money(r.amount)}</td><td class="n">${money(r.balanceAfter)}</td></tr>`).join('') : '<tr><td colspan="4" class="sub">No rows yet. Buy something or let days pass.</td></tr>'}
     </tbody></table></div></div>`;
   drawBar(); drawChart();
+  for (const r of document.querySelectorAll('table.pick tbody tr')) { const go = () => { stmtPick = { k: Number(r.dataset.k), count: G.state.statements.length }; play(); }; r.onclick = go; r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; }
   $('undo').onclick = () => { const h = JSON.parse(G.history.pop()); Object.assign(G, h); note = { text: 'Undone.', err: false }; play(); };
   $('new').onclick = setup;
   if (s.chargedOff !== null) return;
@@ -1276,12 +1291,33 @@ function workingsLine(s) {
   if (st.pastDue) steps.push(`plus ${money(st.pastDue)} unpaid from earlier = ${money(st.minimum)}`);
   return `<div class="period" style="color:var(--sub);font-size:.92em"><span>How the ${money(st.minimum)} minimum on the ${shortY(st.closedOn)} statement was worked out (the next one is worked out when ${short(s.nextClose)} closes; shown here only, a statement shows the total): ${steps.join('; ')}.</span></div>`;
 }
-// What a statement must also show (12 CFR 1026.7(b)(6), (b)(11)): fees by type, the year-to-date totals, and the cost of paying late.
-function stmtDetails(x) {
-  const t = G.terms, fees = [x.lateFees ? `late ${money(x.lateFees)}` : '', x.annualFees ? `annual ${money(x.annualFees)}` : '', x.transactionFees ? `transaction ${money(x.transactionFees)}` : ''].filter(Boolean);
-  const late = `If paid late: a late fee of up to ${money(Math.max(t.lateFeeFirst, t.lateFeeRepeat))}${t.penaltyRate !== null ? ` and the penalty rate of ${t.penaltyRate}%` : ''}`;
-  const subj = x.parts.flatMap((p, i) => (p.subject || []).map(([r, b]) => `${esc(bname(i))} at ${r}%: ${money(b)}`));
-  return `<tr class="sub"><td colspan="10" style="padding-left:18px;color:var(--sub)">Balance subject to interest rate (average of the daily amounts each rate was applied to): ${subj.length ? subj.join(', ') : '$0.00'} · Fees: ${fees.length ? fees.join(', ') : 'none'} · This year so far (to ${shortY(x.closedOn)}): interest ${money(x.interestYear)}, fees ${money(x.feesYear)} · ${late}</td></tr>`;
+// The statement chosen in the list (the latest unless another was picked; a new statement selects itself).
+let stmtPick = null;
+const stmtSel = () => { const n = G.state.statements.length; if (stmtPick === null || stmtPick.count !== n) stmtPick = { k: 0, count: n }; return Math.min(stmtPick.k, n - 1); };
+// One statement laid out as a statement (12 CFR 1026.7(b); sample form G-18): summary, payment and late-payment
+// information, fees and interest charged with the year to date, and the interest charge calculation by balance.
+function statementView(x) {
+  const t = G.terms, fees = x.lateFees + x.annualFees + (x.transactionFees || 0), yr = E.ymd(x.closedOn)[0];
+  const kind = (i) => { const l = G.state.parts[i] && G.state.parts[i].lot; return l ? (l.deferred ? 'Deferred purchase' : l.transfer ? 'Transfer' : 'Promotional purchase') : i === 0 ? 'Purchases' : (kindLabel(i) || 'Balance'); };
+  const line = (label, v, cls = '') => `<tr class="${cls}"><td>${label}</td><td class="n">${v}</td></tr>`;
+  const calc = x.parts.flatMap((p, i) => { const rows = (p.subject && p.subject.length) ? p.subject : [[p.rate, 0]];
+    return rows.map(([r, b], k) => `<tr><td>${k ? '' : `${esc(bname(i))} · ${kind(i)}`}</td><td class="n">${r === undefined ? '' : r.toFixed(2) + '%'}</td><td class="n">${money(b)}</td><td class="n">${k ? '' : money(p.interest)}</td></tr>`); }).join('');
+  const payBy = x.parts.map((p, i) => p.payBy !== undefined ? `<p class="sub" style="margin:4px 0">Deferred interest: pay ${esc(bname(i))} (${money(p.closing)}) in full by <b>${shortY(p.payBy)}</b> to avoid its interest.</p>` : '').join('');
+  const feeRows = [[x.lateFees, 'Late fee'], [x.annualFees, 'Annual fee'], [x.transactionFees || 0, 'Transaction fees (transfers, cash advances)']].filter(([v]) => v).map(([v, l]) => line(l, money(v))).join('');
+  const intRows = x.parts.map((p, i) => p.interest ? line(`Interest charged on ${esc(bname(i))}`, money(p.interest)) : '').join('');
+  return `<div class="stmt">
+    <h3>Statement ${short(x.from)} – ${shortY(x.closedOn)}</h3>
+    <div class="stmt-g">
+    <div><h4>Account summary</h4><table>${line('Previous balance', money(x.opening))}${line('Payments', '− ' + money(x.payments))}${line('Purchases and transfers', '+ ' + money(x.purchases))}${line('Fees charged', '+ ' + money(fees))}${line('Interest charged', '+ ' + money(x.interest))}${line('<b>New balance</b>', `<b>${x.closing < 0 ? 'credit ' + money(-x.closing) : money(x.closing)}</b>`, 'tot')}${line('Credit limit', money(t.limit))}</table></div>
+    <div><h4>Payment information</h4><table>${line('New balance', money(Math.max(0, x.closing)))}${line('<b>Minimum payment due</b>', `<b>${money(x.minimum)}</b>`)}${x.pastDue ? line('of which past due', money(x.pastDue), 'red') : ''}${line('Payment due date', shortY(x.due))}</table>
+      <p class="sub" style="margin:6px 0"><b>Late payment warning:</b> if the minimum isn't received by the due date, a late fee of up to ${money(Math.max(t.lateFeeFirst, t.lateFeeRepeat))} may be charged${t.penaltyRate !== null ? ` and the rates may rise to the penalty rate of ${t.penaltyRate}%` : ''}.</p>${payBy}
+      <p class="sub" style="margin:6px 0">Minimum payment warning and payoff estimates: not built yet.</p></div>
+    </div>
+    <h4>Fees and interest charged</h4><table>${feeRows || line('Fees', money(0))}${line('<b>Total fees for this period</b>', `<b>${money(fees)}</b>`, 'tot')}${intRows}${line('<b>Total interest for this period</b>', `<b>${money(x.interest)}</b>`, 'tot')}</table>
+    <h4>${yr} totals year to date</h4><table>${line('Total fees charged in ' + yr, money(x.feesYear ?? 0))}${line('Total interest charged in ' + yr, money(x.interestYear ?? 0))}</table>
+    <h4>Interest charge calculation</h4><div class="scroll" style="border:0"><table><thead><tr><th>Type of balance</th><th class="n">Annual rate</th><th class="n">Balance subject to interest rate</th><th class="n">Interest charge</th></tr></thead><tbody>${calc}</tbody></table></div>
+    <p class="sub" style="margin:6px 0 0">Balance subject to interest rate: the average of the daily amounts each rate was applied to (days in grace count $0; a deferred balance counts only when its interest is charged).</p>
+  </div>`;
 }
 function ordinal(n) { return n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'; }
 

@@ -636,9 +636,10 @@ let end_of_day (t : terms) (s : state) =
         ~annual_fees:s.period_annual_fees ~transaction_fees:s.period_transaction_fees ~closing:balance ~due:due_on ~past_due ~minimum
         ~interest_year:(interest + this_year (fun st -> st.interest))
         ~fees_year:(s.period_late_fees + s.period_annual_fees + s.period_transaction_fees + this_year (fun st -> st.late_fees + st.annual_fees + st.transaction_fees))
-        ~parts:(List.map2 (fun (p : part) c -> { part_purchases = p.purchases; part_interest = c; part_closing = p.amount;
+        ~parts:(List.mapi (fun j ((p : part), c) -> { part_purchases = p.purchases; part_interest = c; part_closing = p.amount;
           part_pay_by = (match p.lot with Some l when l.deferred && not l.ended -> Some l.ends_on | _ -> None);
-          part_subject = List.filter_map (fun (r, x) -> let a = round_cents (x /. float_of_int days) in if a > 0 then Some (r, a) else None) p.subject }) parts charges)) in
+          part_rate = rate_of t s j;
+          part_subject = List.filter_map (fun (r, x) -> let a = round_cents (x /. float_of_int days) in if a > 0 then Some (r, a) else None) p.subject }) (List.combine parts charges))) in
       (* The amount to pay in full for the grace period: the whole statement, or (setting) less each plan balance whose end
          date is not before the due date, plus its own share of the minimum (percent of its base, plus this period's interest
          on it), the shares worked out exactly and rounded once, to the cent. Never less than the minimum: paying it must

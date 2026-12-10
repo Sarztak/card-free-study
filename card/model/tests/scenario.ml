@@ -29,7 +29,7 @@ let run ?(balance = 12345) label t script =
       Printf.printf "  subject to interest: %s\n" (if l = [] then "none" else String.concat ", " l)) st;
     if multi then Option.iter (fun (x : statement) -> List.iteri (fun i (p : statement_part) -> Printf.printf "  %s: purchases %s  interest %s  closing %s%s%s\n"
       (nm i) (money p.part_purchases) (money p.part_interest) (money p.part_closing)
-      (match p.part_pay_by with Some d -> "  pay by " ^ Date.to_string d | None -> "")
+      ((match p.part_pay_by with Some d -> "  pay by " ^ Date.to_string d | None -> "") ^ Printf.sprintf "  rate %.2f%%" p.part_rate)
       (match (List.nth s'.parts i).lot with
        | Some l when l.deferred -> Printf.sprintf "  held %s ends %s%s%s" (money (int_of_float (Float.round l.built))) (Date.to_string l.ends_on)
          (if l.holding then "" else " charging") (if l.ended then " ended" else "")

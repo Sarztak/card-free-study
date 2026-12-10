@@ -310,12 +310,13 @@ type statement_problem =
    parts     each balance's purchases, interest and closing (12 CFR 1026.7(b)(4), (b)(6): interest and rates by balance);
              part_pay_by: for a deferred balance whose plan is running, the date it must be paid in full by to avoid its
              interest, on every statement during the plan (1026.7(b)(14)).
+   part_rate: the balance's annual rate on the statement day, shown even when nothing was charged (1026.7(b)(4)).
    part_subject: for each annual rate applied to the balance in the period, the balance subject to it: the average over
              the period's days of the amounts it was applied to (1026.7(b)(5); comment 7(b)(5)-4.ii.C: one average daily
              balance per rate). A deferred balance's held days count only in the period its held interest is charged.
    interest_year, fees_year  total interest and total fees charged in the calendar year so far, this statement's included
              (statements are counted by the year of their closing date) (1026.7(b)(6)). *)
-type statement_part = { part_purchases : money; part_interest : money; part_closing : money; part_pay_by : date option; part_subject : (float * money) list }
+type statement_part = { part_purchases : money; part_interest : money; part_closing : money; part_pay_by : date option; part_subject : (float * money) list; part_rate : float }
 module Statement : sig
   type t = private { from_ : date; closed_on : date; opening : money; purchases : money; payments : money;
                      interest : money; late_fees : money; annual_fees : money; transaction_fees : money; closing : money; due : date; past_due : money; minimum : money;

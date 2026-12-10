@@ -259,6 +259,7 @@ What the box near the minimum must show ([12 CFR 1026.7(b)(12)](https://www.cons
 |---|---|---|
 | The figure | For each balance and each annual rate applied to it in the period: the amounts the rate was applied to each day, summed and divided by the period's days (the average daily balance), to the cent. Rows at $0 are left out | Law: 1026.7(b)(5); comment 7(b)(5)-3 (each balance its own), 7(b)(5)-4 (average daily balance with daily rates) |
 | The rate shown | The balance's actual rate on those days, never 0 % for grace: a grace period is not a rate | Law: 1026.7(b)(4) |
+| Each balance's rate | The statement also keeps each balance's rate on the statement day, so a balance with nothing subject to interest (grace, a held deferred balance) still shows its rate | Law: 1026.7(b)(4) (comment 7(b)(4)-1.i: each rate, even with no balance) |
 | Days in grace | Count $0: no rate was applied on them. A statement paid in full under grace shows $0 | Choice (the law is silent); the same idea as the law's rule for deferred balances |
 | Grace lost on the deadline | The held days count once the interest on them is charged: the statement still unpaid on each held day, and what was added since the close | Follows from the rule above |
 | A deferred balance | Left out while its interest is held; its held days in this period count in the period the held interest is charged (end date or penalty) | Law: comment 7(b)-1.ii |

@@ -113,7 +113,7 @@ let () =
   let mk ?(from_ = jan1) ?(closed_on = date 2026 1 26) ?(opening = 0) ?(purchases = 50000) ?(payments = 0) ?(interest = 874)
       ?(closing = 50874) ?(due = date 2026 2 20) ?(past_due = 0) ?(minimum = 3500) ?(late_fees = 0) ?(annual_fees = 0) () =
     Statement.make ~from_ ~closed_on ~opening ~purchases ~payments ~interest ~late_fees ~annual_fees ~transaction_fees:0 ~closing ~due ~past_due ~minimum
-      ~interest_year:interest ~fees_year:(late_fees + annual_fees) ~parts:[ { part_purchases = purchases; part_interest = interest; part_closing = max 0 closing; part_pay_by = None; part_subject = [] } ] in
+      ~interest_year:interest ~fees_year:(late_fees + annual_fees) ~parts:[ { part_purchases = purchases; part_interest = interest; part_closing = max 0 closing; part_pay_by = None; part_subject = []; part_rate = 24. } ] in
   check "statement: minimum above the closing balance refused" (mk ~minimum:50875 () = Error [ Minimum_outside_0_to_closing ]);
   check "statement: past due above the minimum refused" (mk ~past_due:3600 () = Error [ Past_due_above_minimum ]);
   check "statement: year-to-date interest below this statement's refused"
