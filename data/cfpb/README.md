@@ -1,0 +1,48 @@
+# Card agreements from the CFPB database
+
+What each card agreement in the [CFPB Credit Card Agreement Database](https://www.consumerfinance.gov/credit-cards/agreements/) says, taken from the PDF as printed. Nothing is chosen in advance: every box of the rates and fees table, every note and footnote under it, and every section and heading of the agreement text becomes an item, its text word for word.
+
+## What's here (Chase, 2026 Q2)
+
+| File | What's in it |
+|---|---|
+| `chase_2026Q2/` | One Markdown file per agreement (24): pages 1-2 and page 3 on word for word under the agreement's own headings, then the numbers read from pages 1-2 |
+| `chase_2026Q2.csv` | A row per agreement, the same 161 columns for each: 33 printed on pages 1-2 ("Table p1-2: Part > Box or note"), 30 numbers read from them ("Number from p1-2: ..."), 98 from page 3 on ("Text p3+: Section > Heading > Column") |
+| `chase_2026Q2_quotes.csv` | Every value with the words it comes from and its page |
+
+An item with no value reads one of:
+- **none: not in this agreement**: the line, heading or section isn't in this agreement (e.g. no introductory APR line, no "Credit Limit" heading). As far as this agreement says, the card has no such item; an offer made separately (by mail, online) wouldn't show here.
+- **NOT FOUND: extraction failed, check the PDF**: a number that should be in a printed line and that the script couldn't read (number columns only; the printed text is always kept). None for Chase 2026 Q2.
+
+**The number columns** are the only values not copied as printed: a script reads them from the printed text with patterns written for Chase's wording (e.g. "Either $5 or 5%" gives 5 and 5; "None" gives 0). Use them for comparing cards; check them against the printed text beside them. Another bank's wording would need its own patterns; its printed text is read the same way regardless.
+
+**Footnotes** are lettered in order of use, so a letter means different things in different agreements; they are filed by subject ("Footnote: We add … to the Prime Rate to determine the Penalty APR"), with the letter kept at the start of the text.
+
+## How it is made
+
+| Step | Script | Writes |
+|---|---|---|
+| 1. Fetch the PDFs and their text | `ref/cfpb_fetch.py` (latest quarter from the issuer page; `--quarter 2025_Q4` from the archive's bulk zip) | `<ISSUER>/<quarter>/*.pdf`, `*.txt` (not tracked), `manifest.csv` |
+| 2. Pages 1-2 as printed: each box of the table (a grid of ruled boxes: label, text), each note under it (by its bold lead-in, e.g. "Minimum Payment:"), each footnote | `ref/cfpb_sections.py tables` (PyMuPDF) | `table_text_<issuer>_<quarter>.csv` |
+| 2b. Numbers from that printed text | `ref/cfpb_table.py` (patterns written for Chase's wording) | `table_long.csv` (value, words, page), `table_wide.csv` |
+| 3. Where the agreement text starts | `ref/cfpb_rules_versions.py` (also groups agreements whose text is identical; `--diff V1 V2`) | `rules/versions.csv` |
+| 4. Page 3 on: section, heading, column, text, page | `ref/cfpb_sections.py` (needs PyMuPDF: `.venv/bin/python`) | `sections_<issuer>_<quarter>.csv` |
+| 5. Check steps 2 and 4 lost or doubled nothing | `ref/cfpb_sections_check.py` (`--tables` for pages 1-2) | every word on the pages against every word in the output |
+| 6. One table, and one Markdown file per agreement | `ref/cfpb_combine.py`, `ref/cfpb_markdown.py` | the files above |
+
+**Step 4, how the layout is read.** The agreement's tables are drawn as grids of ruled lines; each word goes to the cell it sits in. The first column is the heading ("Minimum Payment"), the header row names the other columns ("What it means to you", "Our responsibility"). A table drawn without rules ("About our relationship") is read from its header row's positions. Text outside tables (Interest Charges, Billing Rights, Arbitration) is read in order, a bold or italic line starting a new heading. Where one agreement prints a heading in plain type that the others print as a heading, the text is split at those printed words, so it lines up in the same column (4 places, marked in the sections file).
+
+**What has been checked.**
+- Step 5: for all 24 agreements, every word on pages 1-2 and on pages 3 on is in the output, apart from table column labels (kept once, as column names) and "SM" marks. This shows nothing is lost; it can't show words are in the right order or under the right heading.
+- Pages 1-2: all values of COL00094 compared with its text; the annual fee of COL00072 and the rates of COL00067 with the rendered page.
+- Page 3 on: Hyatt (COL00072) page 10 compared with the rendered page, word for word.
+- Not yet: a check of every agreement against its rendered pages by a person.
+
+## Chase (2026 Q2)
+
+**Files.** 26 agreements (JPMorgan Chase Bank, N.A.): 24 English and 2 Spanish (COL00035, COL00036: not included). The 2026 Q1 bulk zip also holds 25 agreements under Chase Bank USA, N.A., with the Prime Rate as of 30 Sep 2021: 2021 agreements still on file, kept as history. Newer files carry only a code (COL00072); the 2021 files name the product, which gives the names by code. COL00096, COL00097 and COL00100 have no name in the filings.
+
+**Where the agreement text differs** (everything else is the same in all 24):
+- "Credit Limit" (COL00040, 079, 086, 093, 095, 099) instead of "Credit Access Line" (the other 18), with different wording; the same six have an "Over-the-Credit-Limit Fee" row.
+- "Promotional Financing" (Disney vacation packages): COL00040, 062 only.
+- COL00094 and 098: the interest-free period text lacks three bullets the others have (trailing interest; transfers, checks and cash advances have no interest-free period; not paying them loses it), and repeats "You can regain..." instead.

@@ -153,6 +153,8 @@ def parse_name(orig):
     if not m:
         return "", "", ""
     hint = re.sub(r"\s+", " ", m.group(2).replace("_", " ")).strip(" .-")
+    if hint.lower() == "pdf":  # 'COL00035.pdf-271318.pdf': no product name in the file name
+        hint = ""
     return m.group(1).upper(), hint, m.group(3)
 
 
