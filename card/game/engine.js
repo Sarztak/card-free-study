@@ -574,6 +574,37 @@
     return { state: e.state, rows: rows.concat(e.rows), refused, statement: e.statement };
   }
 
-  const api = { addMonths, ruleOf, running, borrowDeferred, borrowPromo, transferUnderOffer, lastTwoFrom, chargedOffToday, act, rateNow, rateOf, availableIn, borrowIn, feePart, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
+  // ---------- repayment disclosures (rules.ml pay_off, repayment; 12 CFR 1026.7(b)(12), Appendix M1) ----------
+  // Runs the card forward from a statement's close: no new borrowing; on each statement's due date, at noon, one payment
+  // (the minimum due, or a fixed amount but never less than it, never more than the balance), until a statement closes
+  // owing nothing. null: never (for 12 payments in a row the balance was not lower than 12 payments before; or the limit was passed).
+  function payOff(t, s, fixed, limit) {
+    const lastDay = s.today + 100 * 366; let n = 0, total = 0, stuck = 0; const hist = [];
+    for (;;) {
+      if (s.today > lastDay || n > limit) return null;
+      const x = s.statements[0], dueToday = !!x && x.due === s.today, owed = s.dues.reduce((a, d) => a + d.left, 0);
+      const amount = dueToday && s.balance > 0 ? Math.min(s.balance, Math.max(fixed, owed)) : 0;
+      if (amount > 0) { const r = pay(t, s, amount, NOON); if (!r.refused) { const up = n >= 12 && hist.length > 11 && r.state.balance >= hist[11]; s = r.state; n++; total += amount; hist.unshift(s.balance); stuck = up ? stuck + 1 : 0; } }
+      if (stuck >= 12) return null;
+      const e = runDay(t, s, []); s = e.state;
+      if (e.statement && e.statement.closing <= 0) return { n, total };
+    }
+  }
+  const shownYears = (m) => Math.floor((m + 6) / 12);   // months under 2 years, else years to the nearest (1026.7(b)(12)(i)(B))
+  // s: the state just after a statement closed. null: no box (1026.7(b)(12)(v)).
+  function repayment(t, s) {
+    if (!s.statements.length) return null;
+    const [x, ...prev] = s.statements, full = (y) => y.payments >= y.opening;
+    if (x.closing <= 0 || x.minimum >= x.closing || (prev.length >= 2 && full(prev[0]) && full(prev[1]))) return null;
+    const mins = payOff(t, s, 0, Infinity);
+    const threeYear = () => { let lo = 1, hi = 2 * x.closing;
+      while (lo < hi) { const mid = Math.floor((lo + hi) / 2); if (payOff(t, s, mid, 36)) hi = mid; else lo = mid + 1; }
+      const r = payOff(t, s, lo, 36); return r ? [lo, r.total] : null; };
+    if (!mins) return { months: null, total: 0, three: threeYear() };
+    let three = null;
+    if (mins.n >= 24 && shownYears(mins.n) > 3) { const r = threeYear(); if (r && r[0] >= x.minimum) three = r; }
+    return { months: mins.n, total: mins.total, three };
+  }
+  const api = { repayment, payOff, shownYears, addMonths, ruleOf, running, borrowDeferred, borrowPromo, transferUnderOffer, lastTwoFrom, chargedOffToday, act, rateNow, rateOf, availableIn, borrowIn, feePart, SAFE_HARBOR_FIRST, SAFE_HARBOR_REPEAT, anniversary, makeClock, FIVE_PM, NOON, isBusinessDay, deadlineFor, countsToday, DEFAULT_MINIMUM, newMinimum, pastDueOn, makeTerms, openCard, available, payable, borrow, pay, endOfDay, runDay, dailyRate, nextCloseAfter, dueAfterClose, dayNum, ymd, iso };
   if (typeof module !== 'undefined') module.exports = api; else root.CardEngine = api;
 })(this);

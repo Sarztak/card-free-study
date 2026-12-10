@@ -10,5 +10,8 @@ cp $FILES tests/test_card.ml tests/scenario.ml tests/test_random.ml tests/test_p
   && ocamlc -o test_properties $FILES test_properties.ml && { ./test_properties ${SEED:-1} ${CARDS:-20} > props.txt || { grep -A1 VIOLATION props.txt | head -20; tail -1 props.txt; exit 1; }; tail -1 props.txt; })
 node ../game/scenario.js > "$B/game.txt"
 if diff -q "$B/model.txt" "$B/game.txt" > /dev/null; then echo "scenario: game engine matches the model ($(wc -l < "$B/model.txt") lines)"; else echo "FAIL game differs from model:"; diff "$B/model.txt" "$B/game.txt" | head; exit 1; fi
+(cd "$B" && cp "$OLDPWD/tests/repay.ml" . && ocamlc -o repay $FILES repay.ml && ./repay > repay_model.txt)
+node ../game/repay.js > "$B/repay_game.txt"
+if diff -q "$B/repay_model.txt" "$B/repay_game.txt" > /dev/null; then echo "repayment: game engine matches the model ($(wc -l < "$B/repay_model.txt") cards)"; else echo "FAIL repayment differs:"; diff "$B/repay_model.txt" "$B/repay_game.txt" | head; exit 1; fi
 node ../game/test_engine.js
 (cd ../game && sh build.sh >/dev/null && node test_page.js) || exit 1

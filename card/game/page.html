@@ -107,6 +107,9 @@ tr.waiting td{color:var(--sub);font-style:italic}
 .terms{font-size:14px;color:var(--sub)}
 .period{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:15px;margin:0 0 12px}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+.warn{border:1px solid var(--ink);border-radius:8px;padding:10px 14px;margin:14px 0 0}
+.warn p{margin:0 0 8px}
+.warn table th{white-space:normal;vertical-align:bottom}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 20px}
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--sub);min-height:44px;padding:0 14px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
@@ -394,7 +397,7 @@ function setup() {
     const o = E.openCard(t.terms, fromISO(r.date), cents(r.balance));
     if (o.problems) { $('f-preview').className = 'msg preview err'; $('f-preview').textContent = `The card can't start with a credit above ${money(t.terms.creditCap)}.`; return; }
     const st = o.state, rows = [];
-    G = { setup: r, terms: t.terms, state: st, rows, path: [{ day: st.today, balance: st.balance }], history: [] };
+    G = { setup: r, terms: t.terms, state: st, rows, path: [{ day: st.today, balance: st.balance }], history: [] }; closeStates.clear(); repayCache.clear();
     note = { text: 'Card opened. Buy something, pay, or let days pass.', err: false };
     play();
   };
@@ -516,6 +519,7 @@ function endDays(n, untilStatement) {
     for (const r of e.rows) if (r.what === 'paid' && waiting.length && r.on === waiting[0].on + 1) { const w = waiting.shift(); r.made = { on: w.on, at: w.at }; }
     const was = G.state.stage, wasState = G.state;
     G.state = e.state;
+    if (e.statement) { closeStates.set(e.statement.closedOn, e.state); repayCache.delete(e.statement.closedOn); }
     for (const text of lotEvents(wasState, G.state)) { G.rows.push({ what: 'event', on: G.state.today, text }); if (n > 1 && !stopped) stopped = text; } G.rows.push(...e.rows); G.waiting = [];
     G.path.push({ day: G.state.today, balance: G.state.balance });
     const ev = stageEvent(G.terms, was, G.state.stage, G.state.today);
@@ -720,6 +724,27 @@ function workingsLine(s) {
 }
 // The statement chosen in the list (the latest unless another was picked; a new statement selects itself).
 let stmtPick = null;
+// The card as it stood just after each statement closed, and each statement's repayment estimates (worked out when shown:
+// the engine runs the card forward from there, 12 CFR 1026.7(b)(12), Appendix M1).
+const closeStates = new Map(), repayCache = new Map();
+function repaymentOf(x) {
+  if (!repayCache.has(x.closedOn)) { const st = closeStates.get(x.closedOn); repayCache.set(x.closedOn, st ? { r: E.repayment(G.terms, st) } : null); }
+  return repayCache.get(x.closedOn);
+}
+const yearsOrMonths = (n) => n < 24 ? `${n} months` : `${E.shownYears(n)} years`;
+function repaymentBox(x) {
+  const c = repaymentOf(x);
+  if (c === null) return '<p class="sub" style="margin:6px 0">Payoff estimates: not available for a statement made before this page was loaded.</p>';
+  const r = c.r;
+  if (r === null) return '<p class="sub" style="margin:6px 0">No minimum payment warning on this statement: nothing is owed, the minimum pays the whole balance, or the two periods before were paid in full (1026.7(b)(12)(v)).</p>';
+  const head = '<thead><tr><th>If you make no additional charges using this card and each month you pay…</th><th>You will pay off the balance shown on this statement in about…</th><th class="n">And you will end up paying an estimated total of…</th></tr></thead>';
+  if (r.months === null) return `<div class="warn"><p><b>Minimum Payment Warning:</b> Even if you make no more charges using this card, if you make only the minimum payment each month we estimate you will never pay off the balance shown on this statement because your payment will be less than the interest charged each month.</p>
+    <p>If you make more than the minimum payment each period, you will pay less in interest and pay off your balance sooner.</p>
+    ${r.three ? `<table>${head}<tbody><tr><td>${money(r.three[0])}</td><td>3 years</td><td class="n">${money(r.three[1])}</td></tr></tbody></table>` : ''}</div>`;
+  return `<div class="warn"><p><b>Minimum Payment Warning:</b> If you make only the minimum payment each period, you will pay more in interest and it will take you longer to pay off your balance. For example:</p>
+    <table>${head}<tbody><tr><td>Only the minimum payment</td><td>${yearsOrMonths(r.months)}</td><td class="n">${money(r.total)}</td></tr>
+    ${r.three ? `<tr><td>${money(r.three[0])}</td><td>3 years</td><td class="n">${money(r.three[1])} (Savings = ${money(r.total - r.three[1])})</td></tr>` : ''}</tbody></table></div>`;
+}
 // Which tab is open: the card (figures and actions), its statements, or its rows.
 let tab = 'card';
 const stmtSel = () => { const n = G.state.statements.length; if (stmtPick === null || stmtPick.count !== n) stmtPick = { k: 0, count: n }; return Math.min(stmtPick.k, n - 1); };
@@ -741,8 +766,10 @@ function statementView(x) {
     <div><h4>Account summary</h4><table>${line('Previous balance', amt(x.opening))}${line('Payments', '− ' + money(x.payments))}${line('Purchases and transfers', '+ ' + money(x.purchases))}${line('Fees charged', '+ ' + money(fees))}${line('Interest charged', '+ ' + money(x.interest))}${line('<b>New balance</b>', `<b>${amt(x.closing)}</b>`, 'tot')}${line('Credit limit', money(t.limit))}</table></div>
     <div><h4>Payment information</h4><table>${line('New balance', amt(x.closing))}${x.closing < 0 ? `<tr><td colspan="2" class="sub">Nothing to pay: the credit is yours. It pays new purchases and charges first, and the bank must refund it if you ask (12 CFR 1026.11).</td></tr>` : ''}${line('<b>Minimum payment due</b>', `<b>${money(x.minimum)}</b>`)}${x.pastDue ? line('of which past due', money(x.pastDue), 'red') : ''}${line('Payment due date', shortY(x.due))}</table>
       <p class="sub" style="margin:6px 0"><b>Late payment warning:</b> if the minimum isn't received by the due date, a late fee of up to ${money(Math.max(t.lateFeeFirst, t.lateFeeRepeat))} may be charged${t.penaltyRate !== null ? ` and the rates may rise to the penalty rate of ${t.penaltyRate}%` : ''}.</p>${payBy}
-      <p class="sub" style="margin:6px 0">Minimum payment warning and payoff estimates: not built yet.</p></div>
+</div>
     </div>
+    ${repaymentBox(x)}
+    <p class="sub" style="margin:4px 0 0">Worked out by running the card forward from this statement: no new purchases, the minimum (or the payment shown) paid on each due date, under the card's own terms, future annual fees included. The credit counseling number a real statement gives is left out.</p>
     <h4>Fees and interest charged</h4><table>${feeRows || line('Fees', money(0))}${line('<b>Total fees for this period</b>', `<b>${money(fees)}</b>`, 'tot')}${intRows}${line('<b>Total interest for this period</b>', `<b>${money(x.interest)}</b>`, 'tot')}</table>
     <h4>${yr} totals year to date</h4><table>${line('Total fees charged in ' + yr, money(x.feesYear ?? 0))}${line('Total interest charged in ' + yr, money(x.interestYear ?? 0))}</table>
     <h4>Interest charge calculation</h4><div class="scroll" style="border:0"><table><thead><tr><th>Type of balance</th><th class="n">Annual rate</th><th class="n">Balance subject to interest rate</th><th class="n">Interest charge</th></tr></thead><tbody>${calc}</tbody></table></div>

@@ -947,5 +947,19 @@ let () =
   let pi i = (List.nth st.parts i).part_interest in
   check "after the penalty ends mid-cycle, a $1 credit pays A's interest (20 % on the statement day) before P1's (0 % on the statement day), though P1's was built at the penalty rate"
     (Date.compare st.closed_on close = 0 && rate_of tpr q4 1 = 0. && pi 1 > 0 && pi 0 > 100 && amt 0 = pi 0 - 100 && amt 1 = pi 1);
+  section "repayment disclosures (1026.7(b)(12)): the card run forward";
+  let rp ?(pct = 1.) ?(af = 0) rate bal =
+    let t = ok (Terms.make ~annual_fee:af ~limit:1000000 ~rate ~due_day:(day 20) ~minimum:{ default_minimum with percent = pct } ()) in
+    let rec close s = let s', _, _, st = run_day t s [] in if st = None then close s' else s' in
+    let s = close (ok (open_card t ~on_:jan1 ~balance:bal)) in (List.hd s.State.statements, repayment t s) in
+  let x, r = rp 24. 100000 in
+  check "$1,000 at 24%: paid off by the minimum in more than 3 years; it costs more than the balance; the 3-year payment is at least the minimum and costs less"
+    (match r with Some { months = Some n; total; three = Some (p, tot3) } -> n > 36 && total > x.closing && p >= x.minimum && tot3 < total && tot3 <= 36 * p && tot3 > 35 * p - p | _ -> false);
+  check "... shown as years, rounded to the nearest (46 payments: 4 years); under 2 years in months" (shown_years 46 = 4 && shown_years 41 = 3 && shown_years 42 = 4);
+  check "$1,000 at 0%: paid off in under 3 years, so no 3-year row" (match snd (rp 0. 100000) with Some { months = Some n; three = None; _ } -> n <= 36 | _ -> false);
+  check "a minimum of only the interest (percent 0) never pays it off" (match snd (rp ~pct:0. 24. 500000) with Some { months = None; three = Some _; _ } -> true | _ -> false);
+  check "a $550 annual fee on $2,000 is never paid off by the minimum" (match snd (rp ~af:55000 24. 200000) with Some { months = None; _ } -> true | _ -> false);
+  check "a minimum that pays the whole balance: no box (1026.7(b)(12)(v)(C))" (snd (rp 24. 3000) = None);
+
   Printf.printf "%d passed, %d failed\n" !passed !failed;
   if !failed > 0 then exit 1

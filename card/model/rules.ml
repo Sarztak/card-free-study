@@ -685,3 +685,63 @@ let run_day (t : terms) (s : state) (actions : action list) =
     | Error why -> (s, rows, (a, why) :: refused)) (s, [], []) actions in
   let s', later, st = end_of_day t s in
   (s', List.rev rows @ later, List.rev refused, st)
+
+(* ---------- repayment disclosures (12 CFR 1026.7(b)(12); Appendix M1) ----------
+   Worked out by running the card forward from a statement's close under its own terms (decided 9 Dec, DEFAULTS.md): no new
+   purchases or transfers; on each statement's due date, at noon, one payment (the minimum due, or a fixed amount but never
+   less than the minimum due, never more than the balance), until a statement closes owing nothing. Annual fees, deferred
+   end dates and the penalty's rules all apply as they would. *)
+type payoff = Paid_off of int * money   (* the number of payments, and all that was paid *)
+            | Never                     (* for 12 payments in a row the balance was not lower than 12 payments before (a
+                                           one-off rise, such as held deferred interest charged, doesn't count); or the limit was passed *)
+
+let pay_off (t : terms) (s : state) ~fixed ~limit =
+  let last_day = add_days s.State.today (100 * 366) in
+  let rec go s n total hist stuck =
+    if Date.compare s.State.today last_day > 0 || n > limit then Never else
+    let due_today = match s.State.statements with x :: _ -> Date.compare x.due s.State.today = 0 | [] -> false in
+    let owed = List.fold_left (fun a (d : due) -> a + d.left) 0 s.State.dues in
+    let amount = if due_today && s.State.balance > 0 then min s.State.balance (max fixed owed) else 0 in
+    let s, n, total, hist, stuck = if amount > 0 then
+        let up s' hist = n >= 12 && (match List.nth_opt hist 11 with Some b -> s'.State.balance >= b | None -> false) in
+        (match pay t s ~at:noon amount with Ok (s', _) -> (s', n + 1, total + amount, s'.State.balance :: hist, if up s' hist then stuck + 1 else 0) | Error _ -> (s, n, total, hist, stuck))
+      else (s, n, total, hist, stuck) in
+    if stuck >= 12 then Never else
+    let s', _, _, st = run_day t s [] in
+    match st with
+    | Some x when x.closing <= 0 -> Paid_off (n, total)
+    | _ -> go s' n total hist stuck in
+  go s 0 0 [] 0
+
+(* What the statement's box shows. months None: never paid off by the minimum. three: the 3-year payment and its total,
+   when shown. *)
+type repayment = { months : int option; total : money; three : (money * money) option }
+
+(* The estimate as shown: months under 2 years, otherwise years rounded to the nearest whole year (1026.7(b)(12)(i)(B)). *)
+let shown_years months = (months + 6) / 12
+
+(* s: the state just after a statement closed. None: no box (1026.7(b)(12)(v)): nothing owed; the minimum pays the whole
+   balance; or the two periods before were each paid in full (payments at least the balance they started with) or owed
+   nothing. *)
+let repayment (t : terms) (s : state) = match s.State.statements with
+  | [] -> None
+  | x :: prev ->
+    let paid_in_full (y : statement) = y.payments >= y.opening in
+    let exempt = x.closing <= 0 || x.minimum >= x.closing
+                 || (match prev with a :: b :: _ -> paid_in_full a && paid_in_full b | _ -> false) in
+    if exempt then None else
+    let mins = pay_off t s ~fixed:0 ~limit:max_int in
+    (* the smallest fixed payment, to the cent, that clears the balance within 36 payments (M1(d)) *)
+    let rec search lo hi = if lo >= hi then lo else
+        let mid = (lo + hi) / 2 in
+        match pay_off t s ~fixed:mid ~limit:36 with Paid_off _ -> search lo mid | Never -> search (mid + 1) hi in
+    let three_year () =
+      let p = search 1 (2 * x.closing) in
+      match pay_off t s ~fixed:p ~limit:36 with Paid_off (_, tot) -> Some (p, tot) | Never -> None in
+    match mins with
+    | Never -> Some { months = None; total = 0; three = three_year () }
+    | Paid_off (n, tot) ->
+      (* the 3-year row only when the minimum takes more than 3 years, as shown, and that payment is not below this minimum *)
+      let three = if n >= 24 && shown_years n > 3 then
+          (match three_year () with Some (p, tot3) when p >= x.minimum -> Some (p, tot3) | _ -> None) else None in
+      Some { months = Some n; total = tot; three }

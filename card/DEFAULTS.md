@@ -234,7 +234,7 @@ A card may run several deferred plans, promotional plans and transfer offers sid
 
 **Left out of level 4 on purpose (8 Dec):** fixed-payment plans, hardship plans.
 
-## Statement: repayment disclosures (decided 9 Dec; not built yet)
+## Statement: repayment disclosures (decided 9 Dec; built 9 Dec)
 
 What the box near the minimum must show ([12 CFR 1026.7(b)(12)](https://www.consumerfinance.gov/rules-policy/regulations/1026/7/)), and how the engine will work it out ([Appendix M1](https://www.consumerfinance.gov/rules-policy/regulations/1026/m1/)).
 
@@ -249,9 +249,10 @@ What the box near the minimum must show ([12 CFR 1026.7(b)(12)](https://www.cons
 | Rounding | To the cent, like every other amount | Law lets the issuer choose the dollar or the cent; cent chosen to match the rest of the engine |
 | How the figures are worked out | The engine itself runs forward from the statement under the card's actual terms (M1 allows them instead of its simplified assumptions): no new purchases or transfers; the minimum due paid on each due date, before the cut-off; payments placed by the card's own settings; a deferred balance's end date and held interest; a penalty rate already running ends as the rules say (six on time), and paying on time never starts one | Choice (M1(b)(4): the assumptions or the actual terms). The simplified formula could disagree with what the engine charges; plan balances, the floor and the payment order make the cards too complex for it |
 | Future annual fees | Charged in the run on each anniversary | Choice: the card's actual terms, and the costlier figure. M1 assumes "no additional extensions of credit" but doesn't say whether the card's own recurring fee is one |
-| Deciding "never" | The balance is not lower than it was 12 months earlier in the run (possible when a balance's percent is 0 %, or a large annual fee adds more each year than the minimums pay off) | Choice |
+| Deciding "never" | For 12 payments in a row, the balance after the payment is not lower than it was 12 payments before (possible when a balance's percent is 0 %, or a large annual fee adds more each year than the minimums pay off); or not paid off within 100 years | Choice. Was (same day): not lower than 12 payments before, once; a deferred plan's held interest charged at its end date made a balance that was being paid down look stuck for a few months |
 | The 3-year payment | The smallest fixed amount, to the cent, that brings the balance to $0 within 36 payments made on the due dates; any month whose minimum is higher is paid the minimum | Choice (M1(d): equal payments; a month's minimum can rise, for example when a deferred plan ends) |
 | Credit counseling number | Left out: the engine has no real organisations to list | Left out (1026.7(b)(12)(i)(E), (iv)) |
+| Where it lives | Rules.repayment (model) and repayment (game engine), from the card just after a statement closes; the two are compared on ten cards (tests/repay.ml, game/repay.js). The game works it out when a statement is shown | |
 
 ## Statement: balance subject to each rate (decided 9 Dec)
 
