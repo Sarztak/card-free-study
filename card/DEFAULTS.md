@@ -103,6 +103,14 @@ Not consumer law: bank regulator policy, the [Uniform Retail Credit Classificati
 - **Re-aging** (the bank marks an overdue account current after at least three on-time minimums; at most once in 12 months, twice in five years, account at least 9 months old): the same policy limits it, but whether to offer it is the bank's choice. It belongs with hardship programs (level 4).
 - **Freezing or closing the card earlier:** real agreements make one missed minimum a default and let the bank close or suspend the card "at any time for any reason ... without prior notice" (Citibank: The Home Depot and My Best Buy agreements). There is no fixed number of misses, so no rule here; at most a later "the bank closes the card" event.
 
+**Not modelled yet, to come (from the Chase agreements, decided 10 Dec):**
+- **Returned payments and their fees:** a payment that comes back unpaid (Chase's Return Payment fee, up to $40; a returned payment is also one of Chase's penalty rate triggers). How the engine should undo a payment is to be decided.
+- **Military Lending Act:** a 36 % cap on the rate for service members and their dependents; a possible setting.
+- **Variable rates:** Chase's APRs follow the Prime Rate, a new rate applying from the first day of the billing cycle in which Prime changed; the engine's rates are fixed.
+- **Available credit after a payment:** Chase may take up to 15 days to restore it.
+
+**Not modelled, decided 10 Dec:** what happens after default (closing the card, demanding the whole balance, collection costs), and changes to the agreement's terms during the card's life (the law requires notice for significant changes, 12 CFR 1026.9(c)).
+
 ## Level 2: grace period (decided 6 Dec)
 **Law** ([12 CFR 1026.54](https://www.consumerfinance.gov/rules-policy/regulations/1026/54/) and its commentary): no card has to offer a grace period. If one does: the statement goes out at least 21 days before it ends (1026.5(b)(2)(ii)(A)(2)); when it is lost, no interest for days in billing cycles before the most recent one (54(a)(1)(i)), and none on any part of the statement repaid by the due date (54(a)(1)(ii)); the official example charges interest only on the part left unpaid, and on new purchases from their date (comment 54(a)(1)-6).
 

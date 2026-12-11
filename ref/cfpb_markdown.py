@@ -10,6 +10,33 @@ import argparse, csv, os, re
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "cfpb")
 
+# Left out of the Markdown (decided 10 Dec 2026): what can't set or change how balances, interest, fees, the minimum,
+# payments, dates or rates work (rights, procedures, disputes, legal terms, how to use the card), and what happens after
+# delinquency (not modelled). The full text stays in <name>_quotes.csv and the .txt files.
+DROP_TABLE = {"Credit Card Tips from the Consumer Financial Protection Bureau", "Billing Rights", "MILITARY LENDING ACT NOTICE"}
+DROP_SECTIONS = {"Welcome to Your Account", "What Happens If...?", "About Our Relationship", "Your Billing Rights",
+                 "Arbitration Agreement"}
+DROP_HEADINGS = {("Getting Started: Your Account", "(section introduction)"), ("Getting Started: Your Account", "Authorized Users"),
+                 ("Getting Started: Your Account", "Amendments"), ("Important Definitions", "Default"),
+                 ("Using Your Card", "Purchases"), ("Using Your Card", "Balance Transfers"), ("Using Your Card", "Checks"),
+                 ("Using Your Card", "Automatic Charges"), ("Using Your Card", "Promotions"),
+                 ("Using Your Card", "Authorization of Transactions / Closing Your Account"), ("How to Avoid", "Collections")}
+LEFT_OUT = ("Left out here (the full text is in the quotes table): from the rates and fees table, the CFPB tips, the Billing "
+            "Rights pointer and the Military Lending Act notice; from the agreement text, the sections Welcome, What Happens "
+            "If...?, About Our Relationship, Your Billing Rights and Arbitration Agreement, and the headings Authorized Users, "
+            "Amendments, Default, Purchases, Balance Transfers, Checks, Automatic Charges, Promotions, Authorization of "
+            "Transactions / Closing Your Account and Collections. Kept: what can set or change how balances, interest, fees, "
+            "the minimum, payments, dates or rates work.")
+
+
+def dropped(r):
+    bits = r["Item"].split(" > ")
+    if r["Part"].startswith("Rates"):
+        return bits[-1] in DROP_TABLE
+    if r["Part"].startswith("Agreement"):
+        return bits[0] in DROP_SECTIONS or (bits[0], bits[1] if len(bits) > 1 else "") in DROP_HEADINGS
+    return False
+
 
 def cell(t):
     # inside a Markdown table: a list reads "a; b" (no CSV here), a literal | is escaped, no line breaks
@@ -34,6 +61,7 @@ def main():
     for r in rows:
         by_code.setdefault(r["Code"], []).append(r)
     for code, items in by_code.items():
+        items = [r for r in items if not dropped(r)]
         product = items[0]["Product"]
         m = next((v for (c, q, _), v in man.items() if c == code and q == quarter and v["file"] == files[code]), None)
         lines = ["# %s (%s)" % (product, code), ""]
@@ -45,7 +73,7 @@ def main():
                   "| Pages | %s |" % (m["pages"] if m else ""), ""]
         lines += ["Pages 1-2 and page 3 on: the agreement's text word for word, under its own headings; "
                   "then numbers a script read from pages 1-2. "
-                  "\"none: not in this agreement\" marks an item other Chase agreements have and this one doesn't.", ""]
+                  "\"none: not in this agreement\" marks an item other Chase agreements have and this one doesn't.", "", LEFT_OUT, ""]
         lines += ["## Rates and fees table (pages 1-2)", "",
                   "Every box of the table and every note and footnote under it, word for word.", ""]
         cur = None
