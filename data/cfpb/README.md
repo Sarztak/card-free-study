@@ -15,6 +15,7 @@ Which agreements are read, and which are left out for later: `DECISIONS.md`.
 | `capitalone_2026Q2_engine.md` | The same for Capital One's 17 and Discover's 2 agreements usable anywhere |
 | `amex_2026Q2_engine.md` | The same for American Express's 27 agreements (the 7 charge cards described, left out of the engine) |
 | `boa_2026Q2_engine.md` | The same for Bank of America's 21 English agreements |
+| `wf_2026Q2_engine.md` | The same for Wells Fargo's 13 English agreements |
 | `chase_2026Q2_quotes.csv` | Every value with the words it comes from and its page |
 
 An item with no value reads one of:
