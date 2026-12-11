@@ -14,7 +14,7 @@
 
 A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 
-Left out here: 36 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_2026_Q2.csv).
+Left out here: 38 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_2026_Q2.csv).
 
 ## Pricing (page 1)
 
@@ -108,17 +108,9 @@ We may accept and process payments without losing any of our rights. We may dela
 
 Your Account may have balances with different Annual Percentage Rates (APR). If your Account has balances with different APRs, here is how we apply payments in a Billing Cycle: (1) We generally apply payments up to your minimum payment first to the Pay in Full balance shown on your Statement then to your Pay Over Time balance with the lowest APR and then to your Pay Over Time balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. We apply payments to billed balances before applying them to new transactions posted after the Statement closing date. (page 5)
 
-#### Items with Restrictive Words, Conditions, or Instructions
-
-You must mail all Items bearing restrictive words, conditions, limitations, or special instructions to: Capital One PO (PO) Box 1330 Charlotte, North Carolina 28201-1330 This includes Items marked “Paid in Full” or similar language. This also includes all accompanying communications. If you make such a payment or send any accompanying communications to any other address, we may reject it and return it to you. We may also accept it and process it without losing any of our rights. (page 5)
-
 #### Credit Balances
 
 We may reject and return any payment that creates or adds to a credit balance on your Account. Any credit balance we allow will not be available until we confirm that your payment has cleared. We may reduce the amount of any credit balance by any new charges. You may write to the address provided on your Statement or call Customer Service to request a refund of any available credit balance. (page 5)
-
-#### Account Default
-
-You will be in default if: (1) you do not make any payment when it is due; (2) any payment you make is rejected, not paid or cannot be processed; (3) you file or become the subject of a bankruptcy or insolvency proceeding; (4) you are unable or unwilling to repay your obligations, including upon death or legally declared incapacity; (5) we determine that you made a false, incomplete or misleading statement to us, or you otherwise tried to defraud us; (6) you do not comply with any term of this Agreement or any other agreement with us; or (7) you permanently reside outside the United States. If you are in default, we may take certain actions with respect to your Account. For example, depending on the default, we may take the following actions, without notifying you, unless the law says that we must give you notice: (1) charge you Fees, or change the APRs and Fees on your Account, if provided in your Truth-in-Lending Disclosures; (2) close or suspend your Account; (3) lower your Pay Over Time Limit or otherwise limit your charging privileges; (4) demand that you immediately pay the total balance owing on your Account; (5) continue to charge you Interest Charges and Fees as long as your balance remains outstanding; and/or (6) file a lawsuit against you, or pursue another action that is not prohibited by law. If we file a lawsuit, you agree to pay our court costs, expenses and attorney fees, unless the law does not allow us to collect these amounts. (page 5)
 
 #### Glossary
 

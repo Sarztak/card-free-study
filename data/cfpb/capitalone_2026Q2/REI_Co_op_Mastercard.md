@@ -14,7 +14,7 @@
 
 A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 
-Left out here: 38 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_2026_Q2.csv).
+Left out here: 39 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_2026_Q2.csv).
 
 ## Pricing (page 1)
 
@@ -113,10 +113,6 @@ Your Account may have Credit Plans with different Annual Percentage Rates (APR).
 #### Credit Balances
 
 We may reject and return any payment that creates or adds to a credit balance on your Account. Any credit balance we allow will not be available until we confirm that your payment has cleared. We may reduce the amount of any credit balance by any new charges. You may write to the address provided on your Statement or call Customer Service to request a refund of any available credit balance. (page 4)
-
-#### Access Checks
-
-We may provide you with Access Checks. If we do, we will tell you at the time if we consider them purchases, Cash Advances or Special Transfers. Only the person we designate may use Access Checks. You may not use them to pay any amount you owe us or any other company in the Capital One organization. We may reject and not pay any Access Check if: (1) your Account is past due, charged off, bankrupt, lost/ stolen or closed; (2) we suspect fraud; (3) your Account is over the revolving credit line; or (4) the check has expired, is damaged or cannot otherwise be processed. Our liability if we do not pay an Access Check will never be more than (1) your actual damages or (2) the amount of the Access Check, whichever is less. Use of an Access Check is not the same as using your Card. When you use an Access Check, you will have fewer rights to dispute merchant transactions than with uses of your Card. Please see the “Billing Rights Summary” on your Statement and your other Truth-in-Lending Disclosures for more information. (page 5)
 
 #### Cash Advance Fee
 

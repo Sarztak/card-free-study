@@ -71,7 +71,7 @@ Where every card says the same, it says "all 14". Cards are named where they dif
    - Citi Flex Pay: eligible purchases moved into a plan. Interest "from the start of the Billing Period following the Billing Period when you created the Citi Flex Pay".
    - Citi Flex Loan: "Funds provided to you by check or by direct deposit", repaid in the plan, interest from the day posted, no grace.
    - Charged either an APR or a Plan Fee: "A monthly fee of up to 1.72% of each Transaction moved to a Citi Flex Plan".
-   - Monthly payment: with an APR, an amortized amount ("B x (IPAPR/12) / (1-(1+IPAPR/12)-N)"); with a Plan Fee, "dividing the initial Citi Flex Plan balance by the selected repayment period", plus the fee.
+   - Monthly payment: with an APR, an amortized amount ("B x (IPAPR/12) / (1-(1+IPAPR/12)^-N)"); with a Plan Fee, "dividing the initial Citi Flex Plan balance by the selected repayment period", plus the fee.
    - Left out of the Adjusted New Balance (the 1% and the grace amount); its payment added to the minimum.
    - Paid early by the rule above the minimum when its APR is the highest.
    - Cancelled after three unpaid minimums: "add the balance of any canceled Citi Flex Plan to the Purchase balance, retaining the Citi Flex Plan APR".
@@ -160,7 +160,7 @@ Best Buy Visa, Bloomingdale's American Express, Dillard's Mastercard, L.L.Bean M
 ### Fixed-installment plans (new setting, as for Citi Flex)
 
 - **Best Buy, "Reduced Rate Credit Plan":** a promotional APR (0%, 7.99%, 11.99%, 8.99%, 12.99% or 11.90%) for 24, 36 or 48 months. Payment = "The repayment percentage times the Reduced Rate Credit Plan’s highest balance", rounded up to the nearest dollar, never more than the balance; e.g. "4.1667% for the 24-month Reduced Rate Credit Plan with an APR of 0%".
-- **Tractor Supply and Wayfair, "Major Purchase Plan":** 3.99% for 36 months (Tractor Supply) or 9.99% (Wayfair). Payment = "the Purchase amount, multiplied by • (APR / 12 ) / (1-(1 + APR / 12 )-N), rounded up to the nearest dollar".
+- **Tractor Supply and Wayfair, "Major Purchase Plan":** 3.99% for 36 months (Tractor Supply) or 9.99% (Wayfair). Payment = "the Purchase amount, multiplied by • (APR / 12 ) / (1-(1 + APR / 12 )^-N), rounded up to the nearest dollar".
 - **Dillard's, "Major Purchase Plan":** payment = the plan's balance at the end of its first cycle divided "by the number of months of the Major Purchase Plan. (The result is rounded up to the nearest dollar.)"
 - All of them: interest from "the start of the Billing Cycle following the Billing Cycle in which" the purchase was made; left out of the Adjusted New Balance and of the grace amount, its payment added to the minimum.
 

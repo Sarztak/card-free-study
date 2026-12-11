@@ -69,7 +69,7 @@ Where every agreement says the same, it says "all 24". Codes are named where the
 3. **Fixed-installment plans** (Flexible Financing Offers):
    - Chase Pay Over Time: equal monthly payments over a set period; "subject to either interest not to exceed the Purchase APR … or a fixed monthly Chase Pay Over Time Fee, but not both". A fixed monthly fee instead of interest is new.
    - My Chase Loan: cash deposited to a bank account, at its own APR, repaid over a set number of billing periods; "not Cash Advances or Balance Transfers".
-   - Amazon Equal Pay: 0% "divided equally over [6 to 48] billing cycles and added to your minimum payment due each month".
+   - Amazon Equal Pay: 0% "divided equally over" 6 to 48 "billing cycles and added to your minimum payment due each month".
 
    Common to all three: the monthly obligation is part of the minimum and is paid first; the balance is left out of the 1% and of the Interest Saving Balance. The engine's plans (deferred, promotional, transfer) are paid by a percent, not a fixed installment.
 4. **Promotional plans longer than the engine allows.** Amazon Special Financing: "0% APR on Amazon.com purchases for 6 … 48 months. After that, your standard Purchase APR … will apply." This is the engine's promotional plan (waived, not deferred: "any remaining amount after the promotion ends will accrue interest at your standard Purchase APR"), but the engine's plan length is 6 to 24 months. Also: not on purchases under $50. Disney: 0% for 6 months on qualifying packages, "Provided that no payment on your account is past due at the time of purchase".
@@ -80,7 +80,7 @@ Where every agreement says the same, it says "all 24". Codes are named where the
 
 **Payments and credit**
 7. **Available credit after a payment.** "it may take up to 15 days to restore available credit on your account."
-8. **Credit balance refunds.** "If a credit balance remains on your account for 6 months and the amount is $1 or more, we will automatically refund it to you. If your credit balance is less than $1, it will be removed from your account."
+8. **Credit balance refunds.** "If a credit balance remains on your account for 6 months and the amount is $1 or more, we will automatically refund it to you. If your credit balance is less than $1, it will be removed from your account but we will send the credit balance to you if you ask us to do so."
 
 **Fees**
 9. **Foreign transaction fee:** none (16), up to 3% (5), 3% (3); "a percentage of the U.S. Dollar amount of the transaction".
@@ -114,7 +114,7 @@ The question is not whether Chase uses the engine's defaults, but whether a card
 - **Variable rates:** each rate as Prime plus a margin, a change applying from the first day of the cycle in which Prime changed.
 - **When a fee starts earning interest:** the transaction date, the posting date, or the last day of the cycle (Chase: "whichever we may choose"); the engine starts it on the day charged.
 - **Available credit after a payment:** restored up to 15 days later; the engine restores it at once.
-- **Credit balance refunds:** refunded after 6 months if $1 or more; under $1, removed.
+- **Credit balance refunds:** refunded after 6 months if $1 or more; under $1, removed but sent on request.
 - **Foreign transaction fee:** a percent on transactions in another currency (needs transactions marked as foreign).
 
 **Unknown from the agreements, so the setting stays a guess:** where a transaction fee goes; equal rates; rounding; how the penalty and the Interest Saving Balance treat plan balances; whether an amount over the limit is part of the minimum.
