@@ -14,7 +14,7 @@
 
 A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 
-Left out here: 31 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_2026_Q2.csv).
+Left out here: 39 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_2026_Q2.csv).
 
 ## Pricing (page 1)
 
@@ -132,18 +132,6 @@ If you make a transaction in a foreign currency, the Payment Card Network will c
 
 #### Glossary
 
-**“Access Check”**
-
-“Access Check” means any check we send to you to access credit from your Account. We may also refer to an Access Check as a “convenience check” or a “purchase check”. (page 6)
-
-**“Account”**
-
-“Account” means your Card Account with us. (page 6)
-
-**“Authorized User”**
-
-“Authorized User” means a person who may use the Card, but is not responsible for the repayment of the Account. (page 6)
-
 **“Balance Transfer”**
 
 “Balance Transfer” means a Transfer posted to the purchase Credit Plan of your Account unless otherwise described in your Truth-in-Lending Disclosures. (page 6)
@@ -151,10 +139,6 @@ If you make a transaction in a foreign currency, the Payment Card Network will c
 **“Billing Cycle”**
 
 “Billing Cycle” means the period of time reflected on a Statement. This period may vary in length, but is approximately 30 days. You will have a Billing Cycle even if a Statement is not required. We will often specify a Billing Cycle by the month in which its closing date occurs. For example, a “March Billing Cycle” will have a closing date in March. We may also refer to a Billing Cycle as a “Billing Period”. If your Account balance has charged off, we may switch to quarterly Billing Cycles for your Account. (page 6)
-
-**“Card”**
-
-“Card” means any Capital One credit card associated with your Account. This includes all renewals and substitutions. It also means any other access device for your Account we give you that allows you to obtain credit, including any Account number. (page 6)
 
 **“Cash Advance”**
 
@@ -172,26 +156,10 @@ If you make a transaction in a foreign currency, the Payment Card Network will c
 
 “Interest Charges” means any charges to your Account based on the application of Annual Percentage Rates. (page 6)
 
-**“Item”**
-
-“Item” means a check, draft, money order or other negotiable instrument you use to pay your Account. This includes any image of these instruments. This does not include an Access Check. (page 6)
-
-**“Payment Card Network”**
-
-“Payment Card Network” means the network provider displayed on your Card. This may be Visa Incorporated, Mastercard International Incorporated, or any other network provider. (page 6)
-
 **“Special Transfer”**
 
 “Special Transfer” means a Transfer posted to a Credit Plan of your Account that is not a purchase or Cash Advance Credit Plan. (page 6)
 
-**“Statement”**
-
-“Statement” means a document showing important Account information, including all transactions billed to your Account during a Billing Cycle and information about what you must pay. We may also refer to your Statement as a “Periodic Statement” or a “Billing Statement”. (page 6)
-
 **“Transfers”**
 
 “Transfers” means amounts transferred from other accounts to this Account and includes Balance Transfers and Special Transfers. (page 6)
-
-**“Truth-in-Lending Disclosures”**
-
-“Truth-in-Lending Disclosures” means disclosures that the federal Truth in Lending Act and Regulation Z require for any Account. This includes your application and solicitation disclosures, Account opening disclosures, subsequent disclosures, Statements, and change in terms notices. (page 6)

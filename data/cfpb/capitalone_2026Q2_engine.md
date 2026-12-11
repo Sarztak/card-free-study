@@ -77,7 +77,7 @@ All variable: "We calculate variable rates by adding a percentage to the Prime R
 
 ### The minimum
 
-- **Prime:** "The Minimum Payment Due will be any amount past due plus the greater of: • $35; or • 2% of the New Balance shown on your billing statement; or • • $20, plus any of the following charges as shown on your billing statement: fees for any debt protection product that you enrolled in on or after 2/1/2015; Interest Charges; and Late Fees."
+- **Prime:** "The Minimum Payment Due will be any amount past due plus the greater of: • $35; or • 2% of the New Balance shown on your billing statement; or • $20, plus any of the following charges as shown on your billing statement: fees for any debt protection product that you enrolled in on or after 2/1/2015; Interest Charges; and Late Fees."
 - **Near Prime:** "The Minimum Payment Due will be any amount past due plus the greater of: • $20; or • any past due amount plus the greater of: – 3% of the New Balance shown on your billing statement (excluding any Interest Charges and Late Fee shown on your billing statement); or – $15, plus any of the following charges as shown on your billing statement: fees for any debt protection product that you enrolled in on or after 2/1/2015; Interest Charges, and Late Fees (not to exceed 4% of the New Balance)."
 - Both: "The Minimum Payment Due may also include amounts by which you exceed your Account credit line."; "When we calculate the Minimum Payment Due, we may subtract from the New Balance certain fees added to your Account during the billing period."; "The Minimum Payment Due is rounded up to the nearest dollar."
 
