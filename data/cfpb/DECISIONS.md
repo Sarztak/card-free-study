@@ -2,6 +2,24 @@
 
 What was decided about which agreements to read, newest first. Each entry: the decision, what it covers, and when to come back to it.
 
+## 11 Dec 2026: Capital One and Discover: cards usable anywhere are read; store-only cards left out for now
+
+**Principle** (as for Citi). A card usable anywhere on a payment network is read; a card usable only at a store is left out for now and read later.
+
+**Files** (2026 Q2, downloaded from the issuer pages): Capital One, N.A., 20 agreements; Discover Bank, 2 agreements ("Prime" and "Near Prime" Cardmember Agreements). Discover belongs to Capital One but files separately; Capital One also files a "Discover by Capital One" agreement.
+
+**How each card was placed: by what its agreement says.** A Capital One network card's agreement defines a "Payment Card Network" ("Visa Inc., Mastercard International Incorporated, or any other network provider") and gives terms for cash advances and balance transfers. A store card's agreement has none of these. The Discover agreements give cash advance and balance transfer terms and refer to a payment network and to merchants that may refuse the card: Discover's own network, so Visa and Mastercard aren't named.
+
+**Read: usable anywhere, 19 agreements.**
+- Capital One's own cards, 5: Consumer Cards; Consumer No Preset Spending Limit Cards; Consumer Secured Cards; Visa Signature and World Mastercard Cards; Discover by Capital One.
+- Union and affinity cards, 2: Teamster Privilege; Union Plus.
+- Store and brand co-branded network cards, 10: BJ's Mastercard; Bass Pro Shops CLUB; Cabela's CLUB; Kohl's Rewards Visa; REI Co-op Mastercard; T-Mobile Visa; Key Rewards Visa, Pottery Barn Key Rewards Visa, West Elm Key Rewards Visa, Williams Sonoma Key Rewards Visa (these four are the same text word for word: one card program filed under four names).
+- Discover Bank, 2: Prime; Near Prime.
+
+**Left out for now: store only, 3.** Kohl's (its one mention of a cash advance is a stock phrase in the promise to pay; no cash advance fee or rate, no network); Menards BIG; Neiman Marcus / Bergdorf Goodman. Downloaded, nothing extracted.
+
+**When to come back:** with Citi's store-only cards, after the general-purpose cards of the other large issuers.
+
 ## 10 Dec 2026: Citi: cards usable anywhere are read; store-only cards left out for now
 
 **Principle.** A card that can be used anywhere (on a card network: Visa, Mastercard, American Express) is read, whether it is Citi's own or co-branded with a store. A card that can only be used at a store or with participating merchants is left out for now and will be read later.
