@@ -35,7 +35,8 @@ def is_bold(span):
 
 
 def clean(t):
-    t = t.replace(" ", " ").replace("­", "").replace("\u0007", "•")
+    # a soft hyphen marks a word broken at a line end ("unwill\u00ad" + "ing"): the word joins up, no space
+    t = re.sub("\u00ad\\s*", "", t.replace(" ", " ")).replace("\u0007", "•")
     t = re.sub(r"\s+", " ", t).strip()
     t = re.sub(r"\s*—\s*", "—", t)  # 'Calculation— Daily' (a line break after the dash)
     t = re.sub(r"•(?=\S)", "• ", t)  # a bullet and its text are separate pieces in the PDF
@@ -100,6 +101,12 @@ def grid(page):
     return out
 
 
+def margin_mark(page, x0, text):
+    """A one- or two-digit number alone in the right margin ('2' beside 'Flexible Financing Offers' in 14 agreements,
+    '8' in one): a layout mark in smaller type, not agreement text."""
+    return text.strip().isdigit() and len(text.strip()) <= 2 and x0 > page.rect.width - 20
+
+
 def lines_of(page):
     """Every text line: (x0, y0, x1, y1, text, bold, size, frame number)."""
     out = []
@@ -108,6 +115,8 @@ def lines_of(page):
             continue
         for l in b["lines"]:
             sp = [s for s in l["spans"] if s["text"].strip()]
+            if sp and margin_mark(page, l["bbox"][0], "".join(s["text"] for s in sp)):
+                continue
             if sp:
                 out.append((*l["bbox"], "".join(s["text"] for s in l["spans"]), all(is_bold(s) for s in sp),
                             max(s["size"] for s in sp), bi))
@@ -120,6 +129,8 @@ def words_with_style(page):
              for l in b["lines"] for s in l["spans"] if s["text"].strip()]
     out = []
     for w in page.get_text("words"):
+        if margin_mark(page, w[0], w[4]):
+            continue
         cx, cy = (w[0] + w[2]) / 2, (w[1] + w[3]) / 2
         st = next(((bd, sz) for (x0, y0, x1, y1), bd, sz in spans if x0 - .5 <= cx <= x1 + .5 and y0 - .5 <= cy <= y1 + .5),
                   (False, 0))
@@ -141,7 +152,7 @@ def cell_texts(page, y0, y1, cells):
                             parts[k].append(sp["text"])
                     continue
                 cx, cy = (sp["bbox"][0] + sp["bbox"][2]) / 2, (sp["bbox"][1] + sp["bbox"][3]) / 2
-                if not (y0 <= cy <= y1):
+                if not (y0 <= cy <= y1) or margin_mark(page, sp["bbox"][0], sp["text"]):
                     continue
                 for k, (x0, x1) in enumerate(cells):
                     if x0 <= cx <= x1:

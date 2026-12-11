@@ -73,7 +73,8 @@ def parse(doc):
     m, q, p = doc.find(r"My Chase Loan\S* APR\s*(.*?%[^.]*?)\.\s")
     if m:
         r = re.findall(PCT, m.group(1))
-        put("my_chase_loan_apr", " to ".join([r[0], r[-1]]) if len(r) > 1 else (r[0] if r else None), q, p)
+        put("my_chase_loan_apr_low", r[0] if r else None, q, p)
+        put("my_chase_loan_apr_high", r[-1] if r else None, q, p)
     m, q, p = doc.find(r"Balance Transfer APR\s*(.*?)(?:\.\s|\n)")
     if m:
         r = re.findall(PCT, m.group(1))

@@ -28,7 +28,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "c
 TABLE = [
     ("purchase_apr_low", "Purchase APR, low"),
     ("purchase_apr_high", "Purchase APR, high"),
-    ("my_chase_loan_apr", "My Chase Loan APR"),
+    ("my_chase_loan_apr_low", "My Chase Loan APR, low"),
+    ("my_chase_loan_apr_high", "My Chase Loan APR, high"),
     ("transfer_apr_low", "Balance transfer APR, low"),
     ("transfer_apr_high", "Balance transfer APR, high"),
     ("cash_apr", "Cash advance APR"),
@@ -177,6 +178,19 @@ def main():
         _, head, part = max(set(ls), key=ls.count)
         sec = min({l[0] for l in ls}, key=len)  # the shorter title where the layouts word it differently
         label[key] = "Text p3+: " + " > ".join(x for x in (sec, head, part) if x)
+    # a section whose printed title is longer than the column's (the layouts word it differently) keeps its printed
+    # title at the start of its introduction, so no printed words are lost
+    short = {key[0]: min({l[0] for l in ls}, key=len) for key, ls in labels.items()}
+    titled = set()
+    for r in secs:
+        sk = section_key(r["section"])
+        wordsof = lambda t: re.findall(r"[a-z0-9]+", (t or "").lower())
+        if (r["file"], sk) in titled or wordsof(r["section"]) == wordsof(short.get(sk)):
+            continue
+        titled.add((r["file"], sk))
+        v = vals.get((r["file"], (sk, "(section introduction)", "")))
+        if v:
+            v["text"][0] = "(Title as printed: %s) %s" % (r["section"], v["text"][0])
 
     wide, long_rows = [], []
     for r in sorted(ids, key=lambda r: r["col_code"]):

@@ -89,7 +89,8 @@ Read by a script from the printed text above; check each against the box or note
 |---|---|---|---|
 | Purchase APR, low | 17.74 | Purchase Annual Percentage Rate (APR) | 1 |
 | Purchase APR, high | 27.49 | Purchase Annual Percentage Rate (APR) | 1 |
-| My Chase Loan APR | 17.74 to 27.49 | My Chase Loan APR | 1 |
+| My Chase Loan APR, low | 17.74 | My Chase Loan APR | 1 |
+| My Chase Loan APR, high | 27.49 | My Chase Loan APR | 1 |
 | Balance transfer APR, low | 17.74 | Balance Transfer APR | 1 |
 | Balance transfer APR, high | 27.49 | Balance Transfer APR | 1 |
 | Cash advance APR | 28.49 | Cash Advance APR | 1 |
@@ -155,7 +156,7 @@ Every section and heading the agreement prints, with its text word for word.
 
 **Flexible Financing Offers**
 
-*What It Means:* When you take advantage of Flexible Financing Offers, like those available with My Chase Loan and Chase Pay Over Time, you can pay those balances over time based on their offer terms and still avoid additional interest charges on new purchases. 2 (page 5)
+*What It Means:* When you take advantage of Flexible Financing Offers, like those available with My Chase Loan and Chase Pay Over Time, you can pay those balances over time based on their offer terms and still avoid additional interest charges on new purchases. (page 5)
 
 ### Using Your Card
 

@@ -7,7 +7,7 @@ Usage: .venv/bin/python -I ref/cfpb_sections_check.py [--quarter 2026_Q2] [--iss
 import argparse, collections, csv, os, re, sys
 import pymupdf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cfpb_sections import ROOT, FOOTER, clean
+from cfpb_sections import ROOT, FOOTER, clean, margin_mark
 
 def words(t):
     return [w for w in re.findall(r"[a-z0-9]+", clean(t).lower())]
@@ -32,9 +32,15 @@ for f in sorted({r["file"] for r in rows}):
     for p in (range(0, first[f] - 1) if a.tables else range(first[f] - 1, len(doc))):
         ws = doc[p].get_text("words")
         per_line = collections.Counter((w[5], w[6]) for w in ws)
+        carry = ""  # a word broken at a line end by a soft hyphen joins the next word, as the reader joins it
         for w in ws:
+            if margin_mark(doc[p], w[0], w[4]):
+                continue
             if not (FOOTER.match(w[4]) and per_line[(w[5], w[6])] == 1):  # a page number or code alone on its line
-                src.update(words(w[4]))
+                if w[4].endswith("\u00ad"):
+                    carry += w[4][:-1]
+                    continue
+                src.update(words(carry + w[4])); carry = ""
     out = collections.Counter()
     mine = [r for r in rows if r["file"] == f]
     for s in {r["section"] for r in mine}:

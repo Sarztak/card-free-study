@@ -83,7 +83,8 @@ Read by a script from the printed text above; check each against the box or note
 |---|---|---|---|
 | Purchase APR, low | 18.24 | Purchase Annual Percentage Rate (APR) | 1 |
 | Purchase APR, high | 28.99 | Purchase Annual Percentage Rate (APR) | 1 |
-| My Chase Loan APR | 18.24 to 28.99 | My Chase Loan APR | 1 |
+| My Chase Loan APR, low | 18.24 | My Chase Loan APR | 1 |
+| My Chase Loan APR, high | 28.99 | My Chase Loan APR | 1 |
 | Balance transfer APR, low | 18.24 | Balance Transfer APR | 1 |
 | Balance transfer APR, high | 28.99 | Balance Transfer APR | 1 |
 | Cash advance APR | 28.49 | Cash Advance APR | 1 |
@@ -194,7 +195,7 @@ You will receive a billing statement, if one is required, each month. It will sh
 
 *What It Means to You:* You agree to pay at least the minimum payment when due. You also agree to pay overlimit amounts when billed to your monthly statements or sooner if we ask. Minimum payments may include specific fixed payments that are part of special promotions. You can pay down balances faster by paying more than the minimum payment or the total unpaid balance on your account. (page 10)
 
-*Our Responsibility:* We will calculate your minimum payment based on the method described below the Rates and Fees Table. The minimum pay ment will appear on your monthly statement and includes any past due amounts. (page 10)
+*Our Responsibility:* We will calculate your minimum payment based on the method described below the Rates and Fees Table. The minimum payment will appear on your monthly statement and includes any past due amounts. (page 10)
 
 **Interest-Free Period (also called Grace Period) on Purchases**
 

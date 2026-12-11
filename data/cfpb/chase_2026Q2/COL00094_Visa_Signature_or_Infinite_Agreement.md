@@ -81,7 +81,8 @@ Read by a script from the printed text above; check each against the box or note
 |---|---|---|---|
 | Purchase APR, low | 18.24 | Purchase Annual Percentage Rate (APR) | 1 |
 | Purchase APR, high | 27.99 | Purchase Annual Percentage Rate (APR) | 1 |
-| My Chase Loan APR | 18.24 to 27.99 | My Chase Loan APR | 1 |
+| My Chase Loan APR, low | 18.24 | My Chase Loan APR | 1 |
+| My Chase Loan APR, high | 27.99 | My Chase Loan APR | 1 |
 | Balance transfer APR, low | 18.24 | Balance Transfer APR | 1 |
 | Balance transfer APR, high | 27.99 | Balance Transfer APR | 1 |
 | Cash advance APR | 28.49 | Cash Advance APR | 1 |
@@ -155,7 +156,7 @@ You can use your account in the following ways. Your account is to be used only 
 
 **Cash Advances**
 
-*What It Means to You:* You may obtain cash from automatic teller machines, at banks or by using cash advance checks. Unless we say otherwise, balance transfer checks or promotional checks made pay able to cash or yourself will be treated as cash advances. (page 7)
+*What It Means to You:* You may obtain cash from automatic teller machines, at banks or by using cash advance checks. Unless we say otherwise, balance transfer checks or promotional checks made payable to cash or yourself will be treated as cash advances. (page 7)
 
 *Our Responsibility:* We treat certain other transactions as cash advances. See the Cash-like Transactions section under Important Definitions above. (page 7)
 

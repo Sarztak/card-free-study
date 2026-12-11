@@ -83,7 +83,8 @@ Read by a script from the printed text above; check each against the box or note
 |---|---|---|---|
 | Purchase APR, low | 19.74 | Purchase Annual Percentage Rate (APR) | 1 |
 | Purchase APR, high | 28.24 | Purchase Annual Percentage Rate (APR) | 1 |
-| My Chase Loan APR | 19.74 to 28.24 | My Chase Loan APR | 1 |
+| My Chase Loan APR, low | 19.74 | My Chase Loan APR | 1 |
+| My Chase Loan APR, high | 28.24 | My Chase Loan APR | 1 |
 | Balance transfer APR, low | 19.74 | Balance Transfer APR | 1 |
 | Balance transfer APR, high | 28.24 | Balance Transfer APR | 1 |
 | Cash advance APR | 28.49 | Cash Advance APR | 1 |
