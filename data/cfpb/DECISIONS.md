@@ -2,6 +2,14 @@
 
 What was decided about which agreements to read, newest first. Each entry: the decision, what it covers, and when to come back to it.
 
+## 11 Dec 2026: Barclays: Barclaycard and Gap Cobrand read; Gap Private Label left out for now
+
+**Files** (2026 Q2, from the bulk zip, folder "BARCLAYS BANK DELAWARE"): 9 documents, three products of three documents each, a Cardmember Agreement ("SCA"), its Pricing Supplement and its Addendum: Barclaycard (Barclays' standard agreement), Gap Cobrand, Gap Private Label.
+
+**Read: Barclaycard and Gap Cobrand**, Visa or Mastercard cards usable anywhere the network is taken (the agreement converts foreign transactions "For Mastercard Cards" and "For Visa Cards"; cash advances and balance transfers priced). Each read as one product: agreement, pricing supplement, addendum.
+
+**Left out for now: store only, 1.** Gap Private Label: its Pricing Supplement gives "Not Applicable" for balance transfers and cash advances and its documents name no card network. Downloaded, nothing extracted; to be read with the other banks' store-only cards.
+
 ## 11 Dec 2026: U.S. Bank: all 6 agreements read
 
 **Files** (2026 Q2, from the bulk zip, folder "U.S. BANK NATIONAL ASSOCIATION"): 6 agreements, each covering a group of Visa and Mastercard cards rather than one card, named here by the form code printed at their end:

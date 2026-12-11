@@ -124,4 +124,14 @@ All 6 agreements (`DECISIONS.md`), read with `.venv/bin/python -I ref/cfpb_usb.p
 - the form code alone at the end
 Check: every word of all 6 in the output, none missing or extra.
 
+
+## Barclays (2026 Q2)
+
+Barclaycard and Gap Cobrand (`DECISIONS.md`), read with `.venv/bin/python -I ref/cfpb_barclays.py` (`--check`, `--markdown`); one file per product in `barclays_2026Q2/`, its three documents in order (Cardmember Agreement, Pricing Supplement, Addendum), what was read in `barclays_text_2026_Q2.csv`. Each document is a web page printed to PDF, one column, landscape:
+- the title, bold and centred (a centred line ending the paragraph above it is not the title); what is printed above it is a passage of its own; the introduction set in bold is text
+- headings: a short bold line standing alone ("Introduction.", "Interest Rates and Interest Charges", "OPTION 1:"; longer without a closing stop); where two kinds follow each other ("OPTION 1:" over "Daily Balance (Including New Transactions) Method."), the kind met first is the outer one. A bold line ending in ":" with plain text under it is that paragraph's title ("How We Will Calculate Your Balance:", its ":" in regular weight in Gap Cobrand); after the pricing table such notes are "Under the table". Sub-items: a short bold run-in ending in "." or ":" ("Grace Period on Purchases."); a bold opening sentence is text
+- ruled tables: a bold label and its text; a label with nothing beside it heads the dashed rows under it ("Transaction Fees:" > "- Balance Transfer"); the web page breaks words in the narrow label boxes with no hyphen ("Annual Percentage Rate (APR) Pu" / "rchases"), joined
+- page furniture: the print date and page title (head), the web address (foot) recorded; "n/N" and the "GiveFeedback" tab printed sideways at the right edge left out
+Check: every word of all 6 documents in the output, none missing or extra (a word broken at a box's edge counted joined).
+
 Shared clean-up fixed 11 Dec 2026: the rule joining letter-spaced words ("W e" -> "We") joined any capital standing alone with the next word ("Where B is" -> "Bis", "Regulation Z require" -> "Zrequire"). It now joins only the letter-spaced words seen ("W e", "T he", "W hile", "W ithin", "D escription", "A ny"). Rebuilt: Citi's own-card agreements (the Flex Plan formula, 14 cards: "B x", "B is", "D is", "N is" restored); nothing else changed.
