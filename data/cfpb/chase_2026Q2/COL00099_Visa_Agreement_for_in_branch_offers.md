@@ -9,7 +9,7 @@
 | Pages | 22 |
 
 Pages 1-2 and page 3 on: the agreement's text word for word, under its own headings; then numbers a script read from pages 1-2. 
-Left out here (the full text is in the quotes table): from the rates and fees table, the CFPB tips, the Billing Rights pointer and the Military Lending Act notice; from the agreement text, the sections Welcome, What Happens If...?, About Our Relationship, Your Billing Rights and Arbitration Agreement, and the headings Authorized Users, Amendments, Default, Purchases, Balance Transfers, Checks, Automatic Charges, Promotions, Authorization of Transactions / Closing Your Account and Collections. Kept: what can set or change how balances, interest, fees, the minimum, payments, dates or rates work.
+Left out here: 56 passages reviewed as unable to set or change how balances, interest, fees, the minimum, payments, dates or rates work, matched by their exact text; each is listed with its reason in data/cfpb/rules/dropped_passages.csv, and the full text is in the quotes table.
 
 ## Rates and fees table (pages 1-2)
 
