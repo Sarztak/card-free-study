@@ -87,7 +87,36 @@ Where every agreement says the same, it says "all 24". Codes are named where the
 10. **Return Payment fee** (up to $40; on the future list) and **Return Check fee** (none in all 24 tables).
 11. **Over-the-credit-limit fee:** only in the six "Credit Limit" agreements, and "None" in all six.
 
-## 3. Summary
-- **Different from the engine's defaults, and stated:** day basis 365; minimum floor $40 (Amazon $35); percent taken from the whole balance; payments judged on the statement's balances first; late fees $29 / $40 (Amazon $28 / $39).
-- **Not stated** (stay settings or open questions): the cut-off time, the gap between statement and due date, rounding, equal rates, where transaction fees go, whether the amount over the limit is part of the minimum, how plan balances are treated by the penalty and the Interest Saving Balance.
-- **New to the engine:** penalty on new transactions after one late payment; variable rates; fixed-installment plans (with a fixed fee option); promotional plans up to 48 months; trailing interest; interest start dates; available credit delay; credit balance refunds; foreign transaction and return fees.
+## 3. Can the engine represent a Chase card?
+
+The question is not whether Chase uses the engine's defaults, but whether a card under these agreements can be set up in the engine, within what the engine models (not delinquency beyond the penalty and charge-off, not returned payments, not changes to the terms).
+
+**Set up with the existing settings and options** (a different value or option, nothing new):
+- day basis 365; daily compounding; minimum interest charge $0;
+- statement and due dates, cut-off: the setting, with the values from the account's statements;
+- grace regained after 1 statement; no grace on cash advances and transfers;
+- minimum: floor $40 or $35 ("or total amount you owe if less" is the engine's rule), 1%, taken from the whole balance, interest added in full, past due added, no amount over the limit;
+- payments: the minimum part to the lowest rate, the rest to the highest, judged on the statement's balances first;
+- credits used on new charges;
+- late fee $29 / $40 (or $28 / $39, or none), repeat within six periods, capped at the minimum;
+- annual fee into the purchase balance; cash advance and transfer fees as per-balance fees;
+- penalty rate 29.99% (or none) after 60 days, ending after six on time or a review;
+- Amazon Special Financing as a promotional plan (0% then the purchase rate, nothing charged back);
+- trailing interest: the engine already charges interest from the cycle's start to the payment day when grace comes back, and none on new purchases after it (to confirm with a test).
+
+**Needs a new option in an existing setting:**
+- **Promotional plan length:** Amazon offers up to 48 months; the engine allows 6 to 24.
+- **Late fee added to the minimum:** Chase adds "late fees we have billed you on the statement"; the engine adds only the part still unpaid (decided 9 Dec, from Bank of America's wording). A Chase card whose late fee was paid before the statement may still have it added. Needs an option: the unpaid part, or every late fee charged in the period. (Not certain: the wording allows either reading.)
+
+**Needs a new setting:**
+- **Penalty rate on new transactions after one late payment** (or a returned payment), with what was owed before kept at the old rate.
+- **Fixed-installment plans** (Chase Pay Over Time, My Chase Loan, Amazon Equal Pay): a balance repaid in a fixed number of equal monthly payments, its monthly obligation added to the minimum and paid first, left out of the 1% and of the amount that keeps grace; charged interest at its own rate, or a fixed monthly fee instead of interest.
+- **Variable rates:** each rate as Prime plus a margin, a change applying from the first day of the cycle in which Prime changed.
+- **When a fee starts earning interest:** the transaction date, the posting date, or the last day of the cycle (Chase: "whichever we may choose"); the engine starts it on the day charged.
+- **Available credit after a payment:** restored up to 15 days later; the engine restores it at once.
+- **Credit balance refunds:** refunded after 6 months if $1 or more; under $1, removed.
+- **Foreign transaction fee:** a percent on transactions in another currency (needs transactions marked as foreign).
+
+**Unknown from the agreements, so the setting stays a guess:** where a transaction fee goes; equal rates; rounding; how the penalty and the Interest Saving Balance treat plan balances; whether an amount over the limit is part of the minimum.
+
+**Outside what the engine models:** default and its consequences, returned payments and their fees, the over-limit fee (None where printed), offer eligibility (Amazon's $50 minimum, Disney's no-past-due condition: whether a purchase gets the plan is an input, not a rule).
