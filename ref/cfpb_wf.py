@@ -42,7 +42,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "c
 ISSUER = "WELLS_FARGO_BANK_NATIONAL_ASSOCIATION"
 LINK = 0x2C3F64
 COUNTER = re.compile(r"\d+/\d+")
-BACK = "back to the top"
+BACK = re.compile(r"back to (?:the )?top\s*▲?", re.I)  # 'back to the top'; 'Back to top ▲' in two
 ONE_BLANK = {}  # documents whose fonts store the digit 1 as a blank (blank_ones in cfpb_capone)
 
 
@@ -83,10 +83,35 @@ class Line:
         self.strong_rest = bool(rest) and all("SemiBold" in s[1] or "Bold" in s[1] for s in rest)
 
 
+def bullets(page):
+    """The list bullets, drawn as small shapes, not stored as text: an outlined circle '◦', a filled circle '•', a
+    filled square '▪'. [(x0, y0, x1, y1, mark)]"""
+    out = []
+    for g in page.get_drawings():
+        r = g["rect"]
+        if 1.5 < r.width < 6 and abs(r.width - r.height) < 0.5:
+            kinds = {it[0] for it in g["items"]}
+            if kinds == {"c"}:
+                out.append((r.x0, r.y0, r.x1, r.y1, "•" if g.get("fill") is not None else "◦"))
+            elif kinds == {"re"} and g.get("fill") is not None:
+                out.append((r.x0, r.y0, r.x1, r.y1, "▪"))
+    return out
+
+
 def lines(page, clip=None, sp=None):
+    """The page's lines, top to bottom, each list item opening with its drawn bullet."""
     sp = spans(page) if sp is None else sp
-    return sorted((Line(l, sp) for l in page_lines(page, clip, fi_ligature=True, one_blank=ONE_BLANK.get(id(page.parent), False)) if l[4].strip()),
-                  key=lambda l: (round(l.y0), l.x0))
+    ls = sorted((Line(l, sp) for l in page_lines(page, clip, fi_ligature=True, one_blank=ONE_BLANK.get(id(page.parent), False)) if l[4].strip()),
+                key=lambda l: (round(l.y0), l.x0))
+    for x0, y0, x1, y1, mark in bullets(page):
+        if clip and not (clip[0] <= x0 and x1 <= clip[2] and clip[1] <= y0 and y1 <= clip[3]):
+            continue
+        cy = (y0 + y1) / 2
+        right = [l for l in ls if l.y0 - 1 <= cy <= l.y1 + 1 and 0 <= l.x0 - x1 < 20]
+        if right:
+            l = min(right, key=lambda l: l.x0)
+            l.text = mark + " " + l.text
+    return ls
 
 
 class Out:
@@ -119,6 +144,10 @@ class Reader:
         return " > ".join(x for x in (self.q, self.h2) if x)
 
     def small(self, style, text):
+        text = re.sub(r"^[◦•▪]\s+", "", text)  # a heading printed as a bulleted item: its name without the bullet
+        # a gap after the Vietnamese 'ậ' reads as a space ('Xác Nhậ n Về Người Thông Dịch' stored, 'Xác Nhận Về
+        # Người Thông Dịch' printed); stored decomposed ('a' + two combining marks), matched either way, kept so
+        text = re.sub("Nh(ậ|a\u0323\u0302|a\u0302\u0323) n", r"Nh\1n", text)
         """A smaller heading inside a question. Two styles are used, the heading font set small and a bold line in
         the text face, and neither always ranks above the other: within a question, the style met first is the
         outer heading ('Introductory and Promotional Rates' (bold) > 'Introductory Rates' (heading font);
@@ -142,7 +171,7 @@ class Reader:
             elif l.y0 > h - 30:
                 if not COUNTER.fullmatch(l.text):
                     self.out.add(pno, "(footer)", "", "", l.text, new=True)
-            elif clean(l.text).lower() == BACK:
+            elif BACK.fullmatch(clean(l.text)):
                 continue  # a link back to the table of contents
             else:
                 ls.append(l)
@@ -205,7 +234,10 @@ class Reader:
             prv = ls[i - 1] if i else None
             nxt = ls[i + 1] if i + 1 < len(ls) else None
             if self.body and l.strong and not l.head and len(t) < 70 and not in_table(l) \
-                    and (prv is None or not prv.strong or prv.head) and (nxt is None or not nxt.strong or nxt.head):
+                    and (prv is None or not prv.strong or prv.head) \
+                    and (nxt is None or not nxt.strong or nxt.head or l.size > nxt.size * 1.015):
+                # (or set a little larger than the bold paragraph after it: 'Certificación de Intérprete',
+                # 'Sertipikasyon ng Tagapagsaling-wika' over their bold first sentences)
                 # a bold line standing alone, set in the bold text face: a smaller heading ('Third-Party Fees',
                 # 'Making Payments that Do Not Follow Our Instructions', 'Step 1: Calculate the daily balance.',
                 # 'Certificación de Intérprete'); a bold paragraph's lines follow one another and stay text
@@ -342,7 +374,7 @@ def check(quarter):
         for page in pymupdf.open(f):
             for l in page_lines(page, fi_ligature=True, one_blank="Private_Bank_Visa_Infinite" in name):
                 t = clean(l[4])
-                if (COUNTER.fullmatch(t) and l[1] > page.rect.height - 30) or t.lower() == BACK:
+                if (COUNTER.fullmatch(t) and l[1] > page.rect.height - 30) or BACK.fullmatch(t):
                     continue
                 src.update(words(t))
         out, seen, last = collections.Counter(), set(), None

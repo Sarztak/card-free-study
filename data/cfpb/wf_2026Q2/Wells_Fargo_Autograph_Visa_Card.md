@@ -54,9 +54,9 @@ To our California customers who have discussed Credit Card terms and conditions 
 
 ### 1. What is this contract?
 
-This contract is for your Credit Card account (Account) and is between Wells Fargo Bank, N.A. and each Account holder. The contract includes the following information: Credit Card Agreement (Agreement) (page 2)
+This contract is for your Credit Card account (Account) and is between Wells Fargo Bank, N.A. and each Account holder. The contract includes the following information: ◦ Credit Card Agreement (Agreement) (page 2)
 
-Important Terms of Your Credit Card Account Future amendments to this contract By using or confirming your Account, you and any joint Account holder accept this Agreement's terms. Please carefully read this Agreement and keep it for your records. This Agreement contains dispute resolution provisions – including an arbitration agreement, class action waiver, and jury trial waiver – that affect your legal rights. In arbitration, there may be less discovery and appellate review than in court. Please review these provisions carefully. (page 3)
+◦ Important Terms of Your Credit Card Account ◦ Future amendments to this contract By using or confirming your Account, you and any joint Account holder accept this Agreement's terms. Please carefully read this Agreement and keep it for your records. This Agreement contains dispute resolution provisions – including an arbitration agreement, class action waiver, and jury trial waiver – that affect your legal rights. In arbitration, there may be less discovery and appellate review than in court. Please review these provisions carefully. (page 3)
 
 ### 2. How can you use this Account?
 
@@ -70,7 +70,7 @@ When you transfer a credit balance from another financial institution’s credit
 
 **Cash Advances**
 
-When you use your Credit Card to get cash. These transactions include: Credit Card use at: ATM Bank teller Wells Fargo Online (Wellsfargo.com) or through the Wells Fargo mobile app Cash-like transactions, such as: Casino chips Foreign currency Lottery tickets Money orders Off-track wagers Other wagers Traveler checks Online gambling Sports gambling Wire transfers Digital currencies (to the extent accepted) Person-to-person money transfer Vouchers you can redeem for cash or similar items Overdraft protection advances (page 3)
+When you use your Credit Card to get cash. These transactions include: ◦ Credit Card use at: • ATM • Bank teller • Wells Fargo Online (Wellsfargo.com) or through the Wells Fargo mobile app ◦ Cash-like transactions, such as: • Casino chips • Foreign currency • Lottery tickets • Money orders • Off-track wagers • Other wagers • Traveler checks • Online gambling • Sports gambling • Wire transfers • Digital currencies (to the extent accepted) • Person-to-person money transfer • Vouchers you can redeem for cash or similar items ◦ Overdraft protection advances (page 3)
 
 **Purchases**
 
@@ -104,11 +104,11 @@ Yes. To add an authorized user, contact us with the name of the person for whom 
 
 #### Providing Personal Information about Authorized Users
 
-You agree to give us certain personal information about each authorized user. They must give you permission to give us this information. The details you provide us may include: Name Individual Taxpayer Identification Number Address Date of birth Social security number Citizenship details (page 4)
+You agree to give us certain personal information about each authorized user. They must give you permission to give us this information. The details you provide us may include: ◦ Name ◦ Individual Taxpayer Identification Number ◦ Address ◦ Date of birth ◦ Social security number ◦ Citizenship details (page 4)
 
 #### Managing Credit Card Responsibilities with Authorized Users
 
-You are not required to have an authorized user on this Account. By adding one, this person is not liable for any Outstanding Balance or any other charges that you or any other authorized user makes. "Outstanding Balance" means the total of all unpaid amounts, including: Purchases Interest Cash Advances Fees Balance Transfers Any other amounts that you may owe us (page 4)
+You are not required to have an authorized user on this Account. By adding one, this person is not liable for any Outstanding Balance or any other charges that you or any other authorized user makes. "Outstanding Balance" means the total of all unpaid amounts, including: ◦ Purchases ◦ Interest ◦ Cash Advances ◦ Fees ◦ Balance Transfers ◦ Any other amounts that you may owe us (page 4)
 
 Should all liable cardholders die, all authorized users’ privileges automatically end. After that, any person who uses the Credit Card agrees to pay us all amounts they owe us. We can choose to pursue the person to pay any Outstanding Balance or other charges they allow. You agree to inform each authorized user that all applicable sections of this Agreement also apply to them. (page 5)
 
@@ -122,7 +122,7 @@ We will send you a billing statement when your Account has a balance. (page 5)
 
 ### 9. What can cause your Account to be in default?
 
-Your Account is in default if any of the following happen: You do not make a Minimum Payment by the Payment Due Date. Your payment returns to Wells Fargo unpaid. You do not honor this Agreement’s terms. Your application includes a false statement. You file for bankruptcy. In any of these scenarios, we will require you to immediately pay your Account total. We also may: Not allow future transactions on your Account Close your Account Close your other Wells Fargo accounts (page 5)
+Your Account is in default if any of the following happen: ◦ You do not make a Minimum Payment by the Payment Due Date. ◦ Your payment returns to Wells Fargo unpaid. ◦ You do not honor this Agreement’s terms. ◦ Your application includes a false statement. ◦ You file for bankruptcy. In any of these scenarios, we will require you to immediately pay your Account total. We also may: ◦ Not allow future transactions on your Account ◦ Close your Account ◦ Close your other Wells Fargo accounts (page 5)
 
 #### Paying Our Costs When Your Account Is in Default
 
@@ -134,7 +134,7 @@ We consider a default by one Account holder to be a default by all of them. (pag
 
 ### 10. What should you do if your Credit Card is lost or stolen, or Account is compromised?
 
-Notify us immediately if: Your Credit Card or Account information is lost or stolen, or You believe someone is using it without your permission. (page 5)
+Notify us immediately if: ◦ Your Credit Card or Account information is lost or stolen, or ◦ You believe someone is using it without your permission. (page 5)
 
 Contact us at: (page 6)
 
@@ -174,17 +174,17 @@ When your Account closes, you must still pay the balance that you owe us accordi
 
 ### 1. How can you get Cash Advances?
 
-Cash Advances from ATMs You may have limits on how much and how frequently you can use your Credit Card for Cash Advances from ATMs. If you have a Cash Advance limit, it will be on your monthly statement. The ATM owner may also restrict how you can use it. Your Cash Advance amount will include any fees that the ATM owner charges you. (page 6)
+◦ Cash Advances from ATMs You may have limits on how much and how frequently you can use your Credit Card for Cash Advances from ATMs. If you have a Cash Advance limit, it will be on your monthly statement. The ATM owner may also restrict how you can use it. Your Cash Advance amount will include any fees that the ATM owner charges you. (page 6)
 
 #### Cash Advances for Overdraft Protection
 
-You may choose to use your Credit Card to provide an automatic Cash Advance to cover an overdraft on a linked Wells Fargo checking account. To cover this overdraft, we will advance either your overdraft amount or $25.00, whichever is greater. If your Credit Card’s available credit is less than these amounts, then we will advance the amount of your available credit. Fees and Annual Percentage Rate (APR): "APR" is a rate that we use to calculate interest on your Account’s balance and shows as a percentage. You can find overdraft protection APR and fees in Important Terms of Your Credit Card Account, which is a summary of your Account’s APRs, fees, and other important information. Please note: Overdraft protection advances, interest, and fees may cause your Account balance to exceed your Credit Limit. More than one person on checking account: If the checking account you link for overdraft protection lists more than one person (such as a joint checking account), then the following applies: You are responsible for all overdraft protection advances. This responsibility is regardless of which person writes the check or does any other transaction that causes the overdraft, such as a debit card purchase. You agree that we can disclose to any other person on your checking account that this Credit Card links to it for overdraft protection. (page 6)
+You may choose to use your Credit Card to provide an automatic Cash Advance to cover an overdraft on a linked Wells Fargo checking account. To cover this overdraft, we will advance either your overdraft amount or $25.00, whichever is greater. If your Credit Card’s available credit is less than these amounts, then we will advance the amount of your available credit. • Fees and Annual Percentage Rate (APR): "APR" is a rate that we use to calculate interest on your Account’s balance and shows as a percentage. You can find overdraft protection APR and fees in Important Terms of Your Credit Card Account, which is a summary of your Account’s APRs, fees, and other important information. Please note: Overdraft protection advances, interest, and fees may cause your Account balance to exceed your Credit Limit. • More than one person on checking account: If the checking account you link for overdraft protection lists more than one person (such as a joint checking account), then the following applies: ▪ You are responsible for all overdraft protection advances. This responsibility is regardless of which person writes the check or does any other transaction that causes the overdraft, such as a debit card purchase. ▪ You agree that we can disclose to any other person on your checking account that this Credit Card links to it for overdraft protection. (page 6)
 
 We can cancel, suspend, or change your overdraft protection service at any time and for any reason. (page 7)
 
 ### 2. How can you use SUPERCHECKS™ on your Account?
 
-You can access your Account with SUPERCHECKS similar to how you write a check on a deposit account. SUPERCHECKS will post as a Balance Transfer. They will include transaction fees and interest. The following restrictions apply to SUPERCHECKS: Payment on Other Wells Fargo Accounts: You cannot use SUPERCHECKS to pay on any Wells Fargo account. Allowed User: Only the person whose name is printed on the check can use them. Allowed Currency: You can only write them in U.S. dollars. Certified: SUPERCHECKS cannot be certified. Payment Disputes: If you use SUPERCHECKS to pay a merchant for property or services and a dispute between you and the merchant arises, you cannot file a claim against us as a result. We can put conditions on using SUPERCHECKS checks. We can also choose whether to reject, decline, and return unpaid any SUPERCHECKS checks or advances. (page 7)
+You can access your Account with SUPERCHECKS similar to how you write a check on a deposit account. SUPERCHECKS will post as a Balance Transfer. They will include transaction fees and interest. The following restrictions apply to SUPERCHECKS: ◦ Payment on Other Wells Fargo Accounts: You cannot use SUPERCHECKS to pay on any Wells Fargo account. ◦ Allowed User: Only the person whose name is printed on the check can use them. ◦ Allowed Currency: You can only write them in U.S. dollars. ◦ Certified: SUPERCHECKS cannot be certified. ◦ Payment Disputes: If you use SUPERCHECKS to pay a merchant for property or services and a dispute between you and the merchant arises, you cannot file a claim against us as a result. We can put conditions on using SUPERCHECKS checks. We can also choose whether to reject, decline, and return unpaid any SUPERCHECKS checks or advances. (page 7)
 
 ### 3. Can you use your Credit Card in a mobile app?
 
@@ -208,11 +208,11 @@ No. You cannot use your Credit Card to pay any other Wells Fargo credit account.
 
 ### 5. Can we deny transactions on your Credit Card?
 
-Yes. We may decline any transaction at any time for any reason, such as: Account default Suspected fraudulent or unlawful activity Internet gambling Any indication of a transaction’s increased risk We may also limit the number of authorizations we allow during a period of time. In addition, we can deny authorizations from merchants who may be engaging in the internet gambling business. (page 7)
+Yes. We may decline any transaction at any time for any reason, such as: ◦ Account default ◦ Suspected fraudulent or unlawful activity ◦ Internet gambling ◦ Any indication of a transaction’s increased risk We may also limit the number of authorizations we allow during a period of time. In addition, we can deny authorizations from merchants who may be engaging in the internet gambling business. (page 7)
 
 ### 6. How do we manage temporary authorizations?
 
-We may allow temporary authorizations that are greater than your actual Purchase amount for transactions at some merchants, such as: Car rental companies Hotels Gas stations Restaurants This temporary authorization may make less credit available on your Account for several days. This step usually happens until the date when the merchant provides the actual Purchase amount. (page 8)
+We may allow temporary authorizations that are greater than your actual Purchase amount for transactions at some merchants, such as: ◦ Car rental companies ◦ Hotels ◦ Gas stations ◦ Restaurants This temporary authorization may make less credit available on your Account for several days. This step usually happens until the date when the merchant provides the actual Purchase amount. (page 8)
 
 ### 7. What happens if you misuse your Account in order to earn or use Rewards?
 
@@ -220,7 +220,7 @@ If you abuse, misuse, or game your Account in order to earn or use Rewards, or t
 
 ### 8. How does an international transaction in foreign currency convert to U.S. dollars?
 
-When you use your Visa Credit Card to make a transaction in a currency other than U.S. dollars, Visa International (Visa) converts the charge into a U.S. dollar amount. Visa uses one of the following steps to determine the exchange rate between the transaction currency and the billing currency: Select a rate from the range available in wholesale currency markets for the applicable central processing date. This rate may vary from the rate Visa receives. Or, Use the government-mandated rate in effect for the applicable central processing date. The processing date’s currency conversion rate may differ from the rate in effect on the transaction date or the date when the transaction posts to your Account. (page 8)
+When you use your Visa Credit Card to make a transaction in a currency other than U.S. dollars, Visa International (Visa) converts the charge into a U.S. dollar amount. Visa uses one of the following steps to determine the exchange rate between the transaction currency and the billing currency: ◦ Select a rate from the range available in wholesale currency markets for the applicable central processing date. This rate may vary from the rate Visa receives. Or, ◦ Use the government-mandated rate in effect for the applicable central processing date. The processing date’s currency conversion rate may differ from the rate in effect on the transaction date or the date when the transaction posts to your Account. (page 8)
 
 #### Using Merchant Conversions
 
@@ -262,7 +262,7 @@ We may charge additional fees if you and we agree to them. We add all fees to yo
 
 ### 2. When do we charge interest to your Account?
 
-For most transactions: We charge interest beginning on the date you make the transaction on your Account. For fees: We charge interest beginning on the Billing Cycle’s first day after the previous Billing Cycle in which the fee posted to your Account. (page 9)
+◦ For most transactions: We charge interest beginning on the date you make the transaction on your Account. ◦ For fees: We charge interest beginning on the Billing Cycle’s first day after the previous Billing Cycle in which the fee posted to your Account. (page 9)
 
 ### 3. Does your Account have a Minimum Interest Charge?
 
@@ -378,11 +378,11 @@ You can avoid paying interest on new Purchases by paying your entire New Balance
 
 #### Transactions
 
-Purchases and Balance Transfers: We add these amounts to the Purchase balance on the transaction date that your statement shows. Cash Advance: We add this amount to the Cash Advance balance on the transaction date that your statement shows. Overdraft Protection Advance: We add this amount to the Cash Advance balance on the transaction date that your statement shows. (page 11)
+◦ Purchases and Balance Transfers: We add these amounts to the Purchase balance on the transaction date that your statement shows. ◦ Cash Advance: We add this amount to the Cash Advance balance on the transaction date that your statement shows. ◦ Overdraft Protection Advance: We add this amount to the Cash Advance balance on the transaction date that your statement shows. (page 11)
 
 #### Fees
 
-Balance Transfer Fee: We add this fee to your Purchase balance on the transaction date that your statement shows. Cash Advance Fee: We add this fee to your Cash Advance balance on the transaction date that your statement shows. (page 11)
+◦ Balance Transfer Fee: We add this fee to your Purchase balance on the transaction date that your statement shows. ◦ Cash Advance Fee: We add this fee to your Cash Advance balance on the transaction date that your statement shows. (page 11)
 
 ## Part 4: Making and Processing Payments
 
@@ -394,7 +394,7 @@ You can pay all or part of your Account balance at any time. (page 11)
 
 #### Amount You Must Pay By the Payment Due Date
 
-You must pay your Minimum Payment by the Payment Due Date. You can find this amount and the date on your billing statement. Your Minimum Payment includes any amount past due plus whichever of the following amounts are greater: 1% of the New Balance on your billing statement plus the total we bill you during the Billing Cycle for interest and any of these fees: Annual Late Rush plastic We round your Minimum Payment amount up to the next highest whole dollar amount. $25.00 or the Account’s entire balance if the New Balance is less than $25.00 In addition, you must pay any amount that is over your Account’s Credit Limit. However, we do not include this amount in your Minimum Payment. (page 12)
+You must pay your Minimum Payment by the Payment Due Date. You can find this amount and the date on your billing statement. Your Minimum Payment includes any amount past due plus whichever of the following amounts are greater: ◦ 1% of the New Balance on your billing statement plus the total we bill you during the Billing Cycle for interest and any of these fees: • Annual • Late • Rush plastic We round your Minimum Payment amount up to the next highest whole dollar amount. ◦ $25.00 or the Account’s entire balance if the New Balance is less than $25.00 In addition, you must pay any amount that is over your Account’s Credit Limit. However, we do not include this amount in your Minimum Payment. (page 12)
 
 ### 2. How can you make a payment?
 
@@ -410,7 +410,7 @@ Yes. You can use a personal loan to make a payment to your Account. (page 12)
 
 ### 4. What methods do we not accept for payments?
 
-You cannot use the following methods to pay this Account: A Wells Fargo Bank, N.A. credit or loan account, excluding personal loans Any Wells Fargo–affiliated company credit or loan account, excluding personal loans SUPERCHECKS™ Please note: Do not mail cash. In addition, you cannot pay your Minimum Payment with credits, such as refunds for returned Purchases. (page 12)
+You cannot use the following methods to pay this Account: ◦ A Wells Fargo Bank, N.A. credit or loan account, excluding personal loans ◦ Any Wells Fargo–affiliated company credit or loan account, excluding personal loans ◦ SUPERCHECKS™ Please note: Do not mail cash. In addition, you cannot pay your Minimum Payment with credits, such as refunds for returned Purchases. (page 12)
 
 ### 5. When do we process payments?
 
@@ -452,7 +452,7 @@ You agree that we have your consent to contact you at any phone number, email ad
 
 ### 2. Can we verify your credit information more than once?
 
-Yes. At any time, we can review any information you provided on your credit application. This review may include: Requesting credit bureau reports Verifying your current credit standing Verifying your employment, assets, and income records (page 13)
+Yes. At any time, we can review any information you provided on your credit application. This review may include: ◦ Requesting credit bureau reports ◦ Verifying your current credit standing ◦ Verifying your employment, assets, and income records (page 13)
 
 ### 3. What additional information can we gather for California residents?
 
@@ -464,13 +464,13 @@ Yes. We may monitor and record any phone calls that you have with us. In additio
 
 ### 5. What information can we report about you to consumer reporting agencies?
 
-We may report the following information about you and any additional authorized user to consumer reporting agencies: Account history Account violations Account performance Agreement terms violations Account status (page 14)
+We may report the following information about you and any additional authorized user to consumer reporting agencies: ◦ Account history ◦ Account violations ◦ Account performance ◦ Agreement terms violations ◦ Account status (page 14)
 
 #### Disputing Reported Information
 
 ##### By Mail
 
-You can dispute the accuracy of the information that we report to consumer reporting agencies by writing to us at: Wells Fargo Bank, N.A P.O. Box 14517 Des Moines, IA 50306-3517 When contacting us, do the following: Describe in detail the information that you believe is not accurate. Provide any supporting documents with your dispute. Provide us with an identity theft report if you are disputing identity theft. (page 14)
+You can dispute the accuracy of the information that we report to consumer reporting agencies by writing to us at: Wells Fargo Bank, N.A P.O. Box 14517 Des Moines, IA 50306-3517 When contacting us, do the following: ◦ Describe in detail the information that you believe is not accurate. ◦ Provide any supporting documents with your dispute. ◦ Provide us with an identity theft report if you are disputing identity theft. (page 14)
 
 ##### By Phone
 
@@ -478,7 +478,7 @@ You can also contact us at the phone number that lists on the back of your card.
 
 ### 6. What should you do if your contact information changes?
 
-You must promptly contact us if you change any of the contact information you provided us. This information includes your: Name Email addresses Mailing address Phone numbers If you have a joint Account, a notice to one of you serves as a notice to both of you. (page 14)
+You must promptly contact us if you change any of the contact information you provided us. This information includes your: ◦ Name ◦ Email addresses ◦ Mailing address ◦ Phone numbers If you have a joint Account, a notice to one of you serves as a notice to both of you. (page 14)
 
 ### 7. When should you inform a merchant about changes to your Credit Card information?
 
@@ -516,11 +516,11 @@ following information: (i) the claimant’s name, address, telephone number, and
 
 Keep This Notice For Future Use. This notice tells you about your rights and our responsibilities under the Fair Credit Billing Act. What To Do If You Find a Mistake on Your Statement. If you think there is an error on your statement, write to us at: Wells Fargo Bank, N.A. (page 16)
 
-P.O. Box 522 Des Moines, IA 50306-0522 In your letter, give us the following information: Your name and Account number; The date and dollar amount of the suspected error. If you think there is an error on your bill, describe what you believe is wrong and why you believe it is a mistake. You can also contact us at the phone number that lists on the back of your card. You must contact us: Within 60 days after the error appeared on your statement. At least 3 business days before an automated payment is scheduled, if you want to stop payment on the amount you think is wrong. You must notify us of any potential errors in writing at the address above. You may notify using other ways (including calling us at the telephone number listed on the front of your statement), but if you do we are not required to investigate any potential errors and you may have to pay the amount in question. (page 17)
+P.O. Box 522 Des Moines, IA 50306-0522 In your letter, give us the following information: ◦ Your name and Account number; ◦ The date and dollar amount of the suspected error. ◦ If you think there is an error on your bill, describe what you believe is wrong and why you believe it is a mistake. You can also contact us at the phone number that lists on the back of your card. You must contact us: ◦ Within 60 days after the error appeared on your statement. ◦ At least 3 business days before an automated payment is scheduled, if you want to stop payment on the amount you think is wrong. You must notify us of any potential errors in writing at the address above. You may notify using other ways (including calling us at the telephone number listed on the front of your statement), but if you do we are not required to investigate any potential errors and you may have to pay the amount in question. (page 17)
 
 #### What Will Happen After We Receive Your Letter.
 
-When we receive your letter, we must do two things: a. Within 30 days of receiving your letter, we must tell you that we received your letter. We will also tell you if we have already corrected the error. b. Within 90 days of receiving your letter, we must either correct the error or explain to you why we believe the bill is correct. While we investigate whether or not there has been an error: We cannot try to collect the amount in question or report you as delinquent on that amount. The charge in question may remain on your statement, and we may continue to charge you interest on that amount. While you do not have to pay the amount in question, you are responsible for the remainder of your balance. We can apply any unpaid amount against your Credit Limit. After we finish our investigation, one of two things will happen: If we made a mistake: You will not have to pay the amount in question or any interest or other fees related to that amount. If we do not believe there was a mistake: You will have to pay the amount in question, along with applicable interest and fees. We will send you a statement of the amount you owe and the date payment is due. We may then report you as delinquent if you do not pay the amount we think you owe. If you receive our explanation but still believe your bill is wrong, you must write to us within 10 days telling us that you still refuse to pay. If you do so, we cannot report you as delinquent without also reporting that you are questioning your bill. We must tell you the name of anyone to whom we reported you as delinquent, and we must let those organizations know when the matter has been settled between us. If we do not follow all of the rules above, you do not have to pay the amount you question even if your bill is correct. Your Rights If You Are Dissatisfied With Your Credit Card Purchases. If you are dissatisfied with the goods or services that you have purchased with your credit card and you have tried in good faith to correct the problem with the merchant, you may have the right not to pay the remaining amount due on the Purchase. To use this right, all of the following must be true: a. The Purchase must have been made in your home state or within 100 miles of your current mailing address, and the Purchase price must have been more than $50. (Note: Neither of these are necessary if your Purchase was based on an advertisement we mailed to you, or if we own the company that sold you the goods or services.) b. You must have used your credit card for the Purchase. Purchases made with Cash Advances from an ATM or with a check that accesses your credit card Account do not qualify. c. You must not yet have fully paid for the Purchase. (page 17)
+When we receive your letter, we must do two things: a. Within 30 days of receiving your letter, we must tell you that we received your letter. We will also tell you if we have already corrected the error. b. Within 90 days of receiving your letter, we must either correct the error or explain to you why we believe the bill is correct. While we investigate whether or not there has been an error: ◦ We cannot try to collect the amount in question or report you as delinquent on that amount. ◦ The charge in question may remain on your statement, and we may continue to charge you interest on that amount. ◦ While you do not have to pay the amount in question, you are responsible for the remainder of your balance. ◦ We can apply any unpaid amount against your Credit Limit. After we finish our investigation, one of two things will happen: ◦ If we made a mistake: You will not have to pay the amount in question or any interest or other fees related to that amount. ◦ If we do not believe there was a mistake: You will have to pay the amount in question, along with applicable interest and fees. We will send you a statement of the amount you owe and the date payment is due. We may then report you as delinquent if you do not pay the amount we think you owe. If you receive our explanation but still believe your bill is wrong, you must write to us within 10 days telling us that you still refuse to pay. If you do so, we cannot report you as delinquent without also reporting that you are questioning your bill. We must tell you the name of anyone to whom we reported you as delinquent, and we must let those organizations know when the matter has been settled between us. If we do not follow all of the rules above, you do not have to pay the amount you question even if your bill is correct. Your Rights If You Are Dissatisfied With Your Credit Card Purchases. If you are dissatisfied with the goods or services that you have purchased with your credit card and you have tried in good faith to correct the problem with the merchant, you may have the right not to pay the remaining amount due on the Purchase. To use this right, all of the following must be true: a. The Purchase must have been made in your home state or within 100 miles of your current mailing address, and the Purchase price must have been more than $50. (Note: Neither of these are necessary if your Purchase was based on an advertisement we mailed to you, or if we own the company that sold you the goods or services.) b. You must have used your credit card for the Purchase. Purchases made with Cash Advances from an ATM or with a check that accesses your credit card Account do not qualify. c. You must not yet have fully paid for the Purchase. (page 17)
 
 If all of the criteria above are met and you are still dissatisfied with the Purchase, contact us in writing at: Wells Fargo Bank, N.A. P.O. Box 522 Des Moines, IA 50306-0522 While we investigate, the same rules apply to the disputed amount as discussed above. After we finish our investigation, we will tell you our decision. At that point, if we think you owe an amount and you do not pay, we may report you as delinquent. (page 18)
 
@@ -530,19 +530,27 @@ The Military Lending Act Notice: Federal Law provides important protections to m
 
 ### 9. Interpreter Certification
 
-Interpreter Certification. If you choose to discuss your credit card account with us in Spanish, Chinese, Korean, Vietnamese, or Tagalog, please read the following. By signing, using or confirming the credit card issued to you, you certify to us that: You have discussed the Customer Agreement and Disclosure Statement with your interpreter and have been given the opportunity to discuss and negotiate with us the terms and conditions contained in these documents. Your interpreter is at least 18 years old and is fluent in both English and in the language in which you chose to discuss with us the terms and conditions of your credit card Account. You understand and agree to the terms and conditions contained in these enclosed documents. Certificación de Intérprete Certificación de Intérprete. Si usted opta por conversar sobre su cuenta de tarjeta de crédito con nosotros en español, chino, coreano, vietnamita o tagalo, lea lo siguiente. Al firmar, utilizar o confirmar la tarjeta de crédito emitida a su nombre, usted certifica ante nosotros que: Usted ha analizado el Contrato del Cliente y Declaración de Divulgación con su intérprete, y que usted y su intérprete han tenido la oportunidad de analizar y negociar con nosotros los términos y condiciones contenidos en estos documentos. Su intérprete tiene por lo menos 18 años de edad y habla con fluidez tanto en inglés como en el idioma que usted haya elegido para conversar con nosotros sobre los términos y condiciones de su Cuenta de tarjeta de crédito. Usted entiende y está de acuerdo con los términos y condiciones contenidos en estos documentos adjuntos. (page 18)
+◦ Interpreter Certification. If you choose to discuss your credit card account with us in Spanish, Chinese, Korean, Vietnamese, or Tagalog, please read the following. By signing, using or confirming the credit card issued to you, you certify to us that: ◦ You have discussed the Customer Agreement and Disclosure Statement with your interpreter and have been given the opportunity to discuss and negotiate with us the terms and conditions contained in these documents. ◦ Your interpreter is at least 18 years old and is fluent in both English and in the language in which you chose to discuss with us the terms and conditions of your credit card Account. ◦ You understand and agree to the terms and conditions contained in these enclosed documents. (page 18)
+
+#### Certificación de Intérprete
+
+◦ Certificación de Intérprete. Si usted opta por conversar sobre su cuenta de tarjeta de crédito con nosotros en español, chino, coreano, vietnamita o tagalo, lea lo siguiente. Al firmar, utilizar o confirmar la tarjeta de crédito emitida a su nombre, usted certifica ante nosotros que: ◦ Usted ha analizado el Contrato del Cliente y Declaración de Divulgación con su intérprete, y que usted y su intérprete han tenido la oportunidad de analizar y negociar con nosotros los términos y condiciones contenidos en estos documentos. ◦ Su intérprete tiene por lo menos 18 años de edad y habla con fluidez tanto en inglés como en el idioma que usted haya elegido para conversar con nosotros sobre los términos y condiciones de su Cuenta de tarjeta de crédito. ◦ Usted entiende y está de acuerdo con los términos y condiciones contenidos en estos documentos adjuntos. (page 18)
 
 #### 口譯員認證
 
-口譯員認證。如果您選擇以西班牙語、中文、韓語、越南語或菲律賓語與我們討論信用卡帳戶相關事宜，請閱讀以下內容。 一旦您簽署、使用或確認核發給您的信用卡，即表示您向我們證明： 您已經與您的口譯員討論過《客戶協議》與《披露聲明》，並且有機會與我們討論和協商這些文件中的條款和條件。 您的口譯員至少年滿 18 歲，並具有流利的英語能力且深諳您所選與我們討論您的信用卡帳戶條款和條件的語言。 您理解並同意遵守所附這些文件中的條款和條件。 (page 18)
+◦ 口譯員認證。如果您選擇以西班牙語、中文、韓語、越南語或菲律賓語與我們討論信用卡帳戶相關事宜，請閱讀以下內容。 一旦您簽署、使用或確認核發給您的信用卡，即表示您向我們證明： ◦ 您已經與您的口譯員討論過《客戶協議》與《披露聲明》，並且有機會與我們討論和協商這些文件中的條款和條件。 ◦ 您的口譯員至少年滿 18 歲，並具有流利的英語能力且深諳您所選與我們討論您的信用卡帳戶條款和條件的語言。 ◦ 您理解並同意遵守所附這些文件中的條款和條件。 (page 18)
 
 #### 통역사 인증
 
-통역사 인증. 통역사 인증. 귀하의 신용카드 계좌에 관한 사항을 스페인어, 중국어, 한국어, 한국어, 베트남어 또는 타갈로그어 로 저희와 논의하기로 하신 경우, 다음 사항을 읽어 주십시오 귀하에게 발급된 신용카드에 서명하거나 사용 또는 확인함으로써, 귀하는 저희에게 다음 사항을 증명하게 됩니다. 귀하는 귀하의 통역사와 함께 고객 동의서 및 공개 진술서에 관해 논의하였으며 이러한 문서에 포함된 약관을 저희와 논의 하고 협상할 기회를 가졌습니다 귀하의 통역사는 18세 이상이며 영어뿐만 아니라 귀하가 신용카드 계좌 약관에 관해 저희와 논의할 때 사용하시기로 선택 하신 언어에 모두 능통합니다 귀하는 첨부된 이러한 문서에 포함된 약관을 이해하였으며 이에 동의합니다 (page 19)
+◦ 통역사 인증. 통역사 인증. 귀하의 신용카드 계좌에 관한 사항을 스페인어, 중국어, 한국어, 한국어, 베트남어 또는 타갈로그어 로 저희와 논의하기로 하신 경우, 다음 사항을 읽어 주십시오 귀하에게 발급된 신용카드에 서명하거나 사용 또는 확인함으로써, 귀하는 저희에게 다음 사항을 증명하게 됩니다. ◦ 귀하는 귀하의 통역사와 함께 고객 동의서 및 공개 진술서에 관해 논의하였으며 이러한 문서에 포함된 약관을 저희와 논의 하고 협상할 기회를 가졌습니다 ◦ 귀하의 통역사는 18세 이상이며 영어뿐만 아니라 귀하가 신용카드 계좌 약관에 관해 저희와 논의할 때 사용하시기로 선택 하신 언어에 모두 능통합니다 ◦ 귀하는 첨부된 이러한 문서에 포함된 약관을 이해하였으며 이에 동의합니다 (page 19)
 
-#### Xác Nhậ n Về Người Thông Dịch
+#### Xác Nhận Về Người Thông Dịch
 
-Xác Nhận về Thông Dịch Viên. Nếu quý khách chọn thảo luận trương mục thẻ tín dụng của mình với chúng tôi bằng tiếng Tây Ban Nha, tiếng Trung, tiếng Hàn, tiếng Việt hoặc tiếng Tagalog, vui lòng đọc phần sau đây. Bằng việc ký, sử dụng hoặc xác nhận thẻ tín dụng đã cấp cho quý vị, quý vị chứng nhận với chúng tôi rằng: Quý vị đã thảo luận với thông dịch viên của mình về Thỏa Thuận Khách Hàng và Tuyên Bố Tiết Lộ Thông Tin và đã có cơ hội trao đổi và thương lượng với chúng tôi về các điều khoản và điều kiện nêu trong những tài liệu này. Thông dịch viên của quý vị tối thiểu 18 tuổi và thông thạo cả tiếng Anh lẫn ngôn ngữ mà quý vị đã chọn sử dụng để thảo luận với chúng tôi về các điều khoản và điều kiện liên quan đến trương mục thẻ tín dụng của quý vị. Quý vị hiểu và đồng ý với các điều khoản và điều kiện được nêu trong những tài liệu đính kèm này. Sertipikasyon ng Tagapagsaling-wika Sertipikasyon ng Tagapagsaling-wika. Kung pipiliin mong talakayin ang iyong credit card account sa amin sa wikang Spanish, Chinese, Korean, Vietnamese, o Tagalog, pakibasa ang sumusunod. Sa pamamagitan ng paglagda, paggamit o pagkumpirma sa credit card na ibinigay sa iyo, pinatototohanan mo sa amin na: Tinalakay mo ang Kasunduan ng Kostumer at ang Pahayag ng Pagsisiwalat sa iyong tagapagsaling-wika at nabigyan ka ng pagkakataong talakayin at makipagkasundo sa amin sa mga tuntunin at kundisyong nilalaman ng mga dokumentong ito. Ang iyong tagasaling-wika ay wala pang 18 taong gulang at lubos na marunong sa Ingles at sa wika na napili mo para talakayin sa amin ng mga tuntunin at kundisyon ng iyong credit card Account. Nauunawaan at sinasang-ayunan mo ang mga tuntunin at kundisyong nakasaad sa mga nakalakip na dokumentong ito. Wells Fargo Bank, N.A., P.O. Box 10347, Des Moines, IA 50306-0347 • 1-800-642-4720 We accept all relay calls, including 711 (page 19)
+◦ Xác Nhận về Thông Dịch Viên. Nếu quý khách chọn thảo luận trương mục thẻ tín dụng của mình với chúng tôi bằng tiếng Tây Ban Nha, tiếng Trung, tiếng Hàn, tiếng Việt hoặc tiếng Tagalog, vui lòng đọc phần sau đây. Bằng việc ký, sử dụng hoặc xác nhận thẻ tín dụng đã cấp cho quý vị, quý vị chứng nhận với chúng tôi rằng: ◦ Quý vị đã thảo luận với thông dịch viên của mình về Thỏa Thuận Khách Hàng và Tuyên Bố Tiết Lộ Thông Tin và đã có cơ hội trao đổi và thương lượng với chúng tôi về các điều khoản và điều kiện nêu trong những tài liệu này. ◦ Thông dịch viên của quý vị tối thiểu 18 tuổi và thông thạo cả tiếng Anh lẫn ngôn ngữ mà quý vị đã chọn sử dụng để thảo luận với chúng tôi về các điều khoản và điều kiện liên quan đến trương mục thẻ tín dụng của quý vị. ◦ Quý vị hiểu và đồng ý với các điều khoản và điều kiện được nêu trong những tài liệu đính kèm này. (page 19)
+
+#### Sertipikasyon ng Tagapagsaling-wika
+
+◦ Sertipikasyon ng Tagapagsaling-wika. Kung pipiliin mong talakayin ang iyong credit card account sa amin sa wikang Spanish, Chinese, Korean, Vietnamese, o Tagalog, pakibasa ang sumusunod. Sa pamamagitan ng paglagda, paggamit o pagkumpirma sa credit card na ibinigay sa iyo, pinatototohanan mo sa amin na: ◦ Tinalakay mo ang Kasunduan ng Kostumer at ang Pahayag ng Pagsisiwalat sa iyong tagapagsaling-wika at nabigyan ka ng pagkakataong talakayin at makipagkasundo sa amin sa mga tuntunin at kundisyong nilalaman ng mga dokumentong ito. ◦ Ang iyong tagasaling-wika ay wala pang 18 taong gulang at lubos na marunong sa Ingles at sa wika na napili mo para talakayin sa amin ng mga tuntunin at kundisyon ng iyong credit card Account. ◦ Nauunawaan at sinasang-ayunan mo ang mga tuntunin at kundisyong nakasaad sa mga nakalakip na dokumentong ito. Wells Fargo Bank, N.A., P.O. Box 10347, Des Moines, IA 50306-0347 • 1-800-642-4720 We accept all relay calls, including 711 (page 19)
 
 ## Important Terms of Your Credit Card Account
 
