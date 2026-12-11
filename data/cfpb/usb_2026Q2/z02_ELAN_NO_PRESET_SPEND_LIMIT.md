@@ -105,7 +105,9 @@ Up to $41 (page 2)
 
 **How We Will Calculate Your Balance**
 
-We use a method called “average daily balance (including new purchases)”. See the Agreement for more details. P. O. Box 6352 Fargo, ND 58125 (page 2)
+We use a method called “average daily balance (including new purchases)”. See the Agreement for more details. (page 2)
+
+P. O. Box 6352 Fargo, ND 58125 (page 2)
 
 ## Cardmember Agreement
 

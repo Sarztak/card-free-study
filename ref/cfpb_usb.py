@@ -49,7 +49,18 @@ def form_code(pdf):
 
 
 def lines(page, clip=None):
-    return sorted((l for l in page_lines(page, clip) if l[4].strip()), key=lambda l: (round(l[1]), l[0]))
+    """The page's lines, top to bottom; a bullet stored apart from its line (set a little lower than 'ExtendPay
+    Plans provide ...') joined to the text on its line."""
+    ls = [l for l in page_lines(page, clip) if l[4].strip()]
+    mid = lambda l: (l[1] + l[3]) / 2
+    for m in sorted([l for l in ls if l[4].strip() in ("•", "●")], key=lambda l: -l[0]):
+        nxt = [l for l in ls if l is not m and abs(mid(l) - mid(m)) < 3 and 0 <= l[0] - m[2] + 1 < 30]
+        if nxt:
+            l = min(nxt, key=lambda l: l[0])
+            ls.remove(l)
+            ls[ls.index(m)] = (m[0], min(m[1], l[1]), l[2], max(m[3], l[3]), m[4].strip() + " " + l[4],
+                               m[5] + [(" ", False)] + l[5], max(m[6], l[6]))
+    return sorted(ls, key=lambda l: (round(l[1]), l[0]))
 
 
 class Out:
@@ -120,8 +131,29 @@ class Reader:
                 self.h1, self.h2 = "", ""
                 self.group = label
                 self.add(pno, [l[4] for l in val], sub=label, new=True)
+            elif not lab:
+                # an empty left box: the row above carries on (the line of credit's purchase APR: '(DPR) 0.037671%'
+                # ruled off under 'Prime + 7.00% (APR) 13.75%')
+                self.add(pno, [l[4] for l in val], sub=self.out.rows[-1][3] if self.out.rows else "")
             else:
                 self.add(pno, [l[4] for l in lab] + [l[4] for l in val], sub="", new=True)  # text, left then right
+
+    def notes(self, pno, ls):
+        """Under the table, before the agreement: a paragraph each (a bold run-in opens a note; the footnote '* U.S.
+        Bank ExtendPay® Fees ...' and the address are their own)."""
+        prev = None
+        for l in ls:
+            para = prev is None or l[1] - prev[1] > l[6] * 1.45
+            ld = lead_in(l) if para else None
+            if ld and ld[1]:
+                self.sub = clean(ld[0])
+                self.add(pno, ld[1], new=True)
+            elif para:
+                self.sub = ""
+                self.add(pno, l[4], new=True)
+            else:
+                self.add(pno, l[4])
+            prev = l
 
     # -- running text ------------------------------------------------------------------------------------------
     def flow(self, pno, ls):
@@ -193,6 +225,12 @@ class Reader:
                 self.h1, self.h2, self.sub = "Under the table", "", ""  # the notes after the table's end
         elif ls and not self.agreement and self.part:
             self.h1, self.h2, self.sub = "Under the table", "", ""  # the table ended on the page before
+        if not self.agreement:
+            title = [l for l in ls if re.fullmatch(r"(?:Cardmember|Account) Agreement", clean(l[4]))]
+            cut = title[0][1] if title else 1e9
+            above = sorted([l for l in ls if l[1] < cut - 1], key=lambda l: (round(l[1]), l[0]))
+            self.notes(pno, above)  # the notes under the table: one column, top to bottom
+            ls = [l for l in ls if l[1] >= cut - 1]
         mid = w / 2
         across = [l for l in ls if l[0] < mid - 10 and l[2] > mid + 10]
         left = [l for l in ls if l not in across and l[0] < mid - 10]

@@ -25,9 +25,7 @@ Actual pricing will vary from one Cardmember to another. (page 1)
 
 ### Annual Percentage Rates for Purchases
 
-This APR will vary with the Market based on the Prime Rate. Prime + 6.74% to 21.49% (APR) 13.49% to 28.24% (page 1)
-
-(DPR) 0.036959% to 0.077370% (page 1)
+This APR will vary with the Market based on the Prime Rate. Prime + 6.74% to 21.49% (APR) 13.49% to 28.24% (DPR) 0.036959% to 0.077370% (page 1)
 
 ### Annual Percentage Rates for Balance Transfers
 
@@ -85,7 +83,9 @@ Return Payment Fee $0 to $41 (page 2)
 
 **How We Will Calculate Your Balance**
 
-We use a method called “average daily balance (including new purchases)”. See the Agreement for more details. P. O. Box 6352 Fargo, ND 58125 (page 2)
+We use a method called “average daily balance (including new purchases)”. See the Agreement for more details. (page 2)
+
+P. O. Box 6352 Fargo, ND 58125 (page 2)
 
 ## Cardmember Agreement
 

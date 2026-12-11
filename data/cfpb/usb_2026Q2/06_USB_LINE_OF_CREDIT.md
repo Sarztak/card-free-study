@@ -25,9 +25,7 @@ Actual pricing will vary from one Cardmember to another (page 1)
 
 ### Annual Percentage Rates for Purchases
 
-This APR will vary with the Market based on the Prime Rate. Prime + 7.00% (APR) 13.75% (page 1)
-
-(DPR) 0.037671% (page 1)
+This APR will vary with the Market based on the Prime Rate. Prime + 7.00% (APR) 13.75% (DPR) 0.037671% (page 1)
 
 ### Annual Percentage Rates for Balance Transfers
 
@@ -101,7 +99,9 @@ Up to $35 (page 1)
 
 **How We Will Calculate Your Balance**
 
-We use a method called “average daily balance (including new purchases)”. See the Agreement for more details. U.S. BANK NATIONAL ASSOCIATION P. O. Box 6352 Fargo, ND 58125 (page 2)
+We use a method called “average daily balance (including new purchases)”. See the Agreement for more details. (page 2)
+
+U.S. BANK NATIONAL ASSOCIATION P. O. Box 6352 Fargo, ND 58125 (page 2)
 
 ## Account Agreement
 

@@ -91,7 +91,9 @@ Either $5 to $10 or 4% to 5% of the Advance amount, whichever is greater (maximu
 
 Up to 3% of each foreign transaction amount. (page 2)
 
-U. S. Bank ExtendPay® Fees • A monthly fee not to exceed 1.60% of the original principal amount in a U.S. Bank ExtendPay® Plan or U.S. Bank ExtendPay® Loan.* This fixed fee is disclosed upon enrollment and charged each month that you owe the applicable U.S. Bank ExtendPay® balance. (page 2)
+**U. S. Bank ExtendPay® Fees**
+
+A monthly fee not to exceed 1.60% of the original principal amount in a U.S. Bank ExtendPay® Plan or U.S. Bank ExtendPay® Loan.* This fixed fee is disclosed upon enrollment and charged each month that you owe the applicable U.S. Bank ExtendPay® balance. (page 2)
 
 ### Account Fees
 
@@ -107,7 +109,11 @@ Up to $41 (page 2)
 
 **How We Will Calculate Your Balance**
 
-We use a method called “average daily balance (including new purchases)”. See * U.S. Bank ExtendPay® Fees are calculated based upon the original principal amount, Purchase APR, and other factors. the Agreement for more details. P. O. Box 6352 Fargo, ND 58125 (page 2)
+We use a method called “average daily balance (including new purchases)”. See the Agreement for more details. (page 2)
+
+* U.S. Bank ExtendPay® Fees are calculated based upon the original principal amount, Purchase APR, and other factors. (page 2)
+
+P. O. Box 6352 Fargo, ND 58125 (page 2)
 
 ## Cardmember Agreement
 
@@ -145,7 +151,7 @@ We may permit you to transfer balances and obligations that you owe other compan
 
 **8. Fixed Payment Programs**
 
-From time to time we may offer to you the benefit of our Fixed Payment Programs, including ExtendPay Plans and ExtendPay Loans, which allow you to pay off balances in fixed monthly payments over time and still avoid paying INTEREST CHARGES on new Purchases, as long as you pay the Plan Adjusted Balance in full each month. Fixed Payment Program(s) may not be available based on Account activity after an offer was made. You may pay Fixed Payment Program balance(s) off early by paying your current balance in full, which includes activity on your Account since the previous statement. Plan Adjusted Balance: If you have a Fixed Payment Program balance, the “Plan Adjusted Balance” is the amount you must pay on your Account each month to avoid paying interest on new Purchases. It is the amount you owe that is not part of any Fixed Payment Program plus the total monthly payment obligation for your Fixed Payment Program(s), not including any disputed amounts. • ExtendPay Plans provide you the ability to designate eligible Purchases you have made and pay them off over a specified number of payments with a fixed monthly fee and no interest. The eligible Purchases, pay-back period options and monthly payment obligation including applicable ExtendPay Fees will be disclosed to you when you enroll in an ExtendPay Plan through online banking , our mobile app, or other methods we may make available to you. Advances, Balance Transfers and Convenience Checks; Purchases subject to a promotional interest rate; and fees and interest may not be paid through an ExtendPay Plan. ExtendPay Loans provide you the ability to request cash from your Account • and pay it back over a specified number of payments with a fixed monthly fee and no interest. The pay-back period options and monthly payment obligation including applicable ExtendPay Fees will be disclosed to you when you enroll in an ExtendPay Loan through online banking, our mobile app, or other methods we may make available to you. The requested funds may only be deposited to an eligible deposit account at a financial institution in the United States. (page 3)
+From time to time we may offer to you the benefit of our Fixed Payment Programs, including ExtendPay Plans and ExtendPay Loans, which allow you to pay off balances in fixed monthly payments over time and still avoid paying INTEREST CHARGES on new Purchases, as long as you pay the Plan Adjusted Balance in full each month. Fixed Payment Program(s) may not be available based on Account activity after an offer was made. You may pay Fixed Payment Program balance(s) off early by paying your current balance in full, which includes activity on your Account since the previous statement. Plan Adjusted Balance: If you have a Fixed Payment Program balance, the “Plan Adjusted Balance” is the amount you must pay on your Account each month to avoid paying interest on new Purchases. It is the amount you owe that is not part of any Fixed Payment Program plus the total monthly payment obligation for your Fixed Payment Program(s), not including any disputed amounts. • ExtendPay Plans provide you the ability to designate eligible Purchases you have made and pay them off over a specified number of payments with a fixed monthly fee and no interest. The eligible Purchases, pay-back period options and monthly payment obligation including applicable ExtendPay Fees will be disclosed to you when you enroll in an ExtendPay Plan through online banking , our mobile app, or other methods we may make available to you. Advances, Balance Transfers and Convenience Checks; Purchases subject to a promotional interest rate; and fees and interest may not be paid through an ExtendPay Plan. • ExtendPay Loans provide you the ability to request cash from your Account and pay it back over a specified number of payments with a fixed monthly fee and no interest. The pay-back period options and monthly payment obligation including applicable ExtendPay Fees will be disclosed to you when you enroll in an ExtendPay Loan through online banking, our mobile app, or other methods we may make available to you. The requested funds may only be deposited to an eligible deposit account at a financial institution in the United States. (page 3)
 
 **9. U.S. Bank Overdraft Protection**
 
