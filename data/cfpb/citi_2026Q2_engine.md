@@ -1,6 +1,6 @@
 # Citi 2026 Q2 agreements against the card engine
 
-Source: Citi's 14 own cards in `citi_2026Q2/` (filed 2026 Q2), each a Pricing and Information Table and a Cardmember Agreement. For each engine setting (card/DEFAULTS.md): what Citi's documents say, with the passage it comes from, and whether it matches the engine's default. Then what they contain that the engine has no setting for. First pass, 10 Dec 2026; quotes are word for word from the Markdown files.
+Source: Citi's 14 own cards in `citi_2026Q2/` (filed 2026 Q2), each a Pricing and Information Table and a Cardmember Agreement. For each engine setting (card/DEFAULTS.md): what Citi's documents say, with the passage it comes from, and whether it matches the engine's default. Then what they contain that the engine has no setting for. Sections 1–3: the 14 own cards (10 Dec 2026). Section 4: the 8 store co-branded cards usable anywhere (11 Dec 2026). Quotes are word for word from the Markdown files.
 
 Where every card says the same, it says "all 14". Cards are named where they differ.
 
@@ -120,3 +120,58 @@ Where every card says the same, it says "all 14". Cards are named where they dif
 **Unknown from the agreements, so the setting stays a guess:** payment cut-off; whether payments are judged on the statement's balances or on the day; equal rates; which balance gets "other fees" and the minimum interest top-up ("of our choice"); which balance a refund reduces ("We’ll choose how to apply the credit"); the penalty on Flex Plan balances.
 
 **Outside what the engine models:** default and its consequences, returned payments and their fee, authorized users and their fees, offer eligibility ("Balance Transfers and Flex Plans are made available at our discretion").
+
+## 4. The 8 store co-branded cards
+
+Best Buy Visa, Bloomingdale's American Express, Dillard's Mastercard, L.L.Bean Mastercard, Macy's American Express, Meijer Mastercard, Tractor Supply Visa, Wayfair Mastercard: each a pricing table ("Credit Card Disclosures") and a Card Agreement. They differ from Citi's own cards in the minimum, the promotions and the penalty; everything else is as in sections 1–3 unless listed here.
+
+### Differences from Citi's own cards
+
+| Setting | Store co-branded cards | Status |
+|---|---|---|
+| Statement and due dates | "Your due date is at least 25 days after the close of each billing cycle" (all 8) | From the statements |
+| Minimum interest charge | "If you are charged interest, the charge will be no less than $2" (all 8) | Existing setting: $2 |
+| Grace: regained after | "until you pay the New Balance in full by the payment due date shown on your billing statement for two Billing Cycles in a row" (all 8) | Existing option: 2 |
+| Floor | $30 (Best Buy, Bloomingdale's, Dillard's, Macy's, Tractor Supply); $29 (L.L.Bean, Meijer, Wayfair) | Existing setting |
+| Percent and base | "1% of the Adjusted New Balance, plus any late fee, plus any billed interest or minimum interest charges"; Adjusted New Balance: "The New Balance, minus any balance subject to the Promotion Calculation." (and minus plan balances where the card has them) | Existing option: whole balance |
+| Held interest in the minimum | "minus any interest charges that accrued during prior Billing Cycles on a Deferred Interest Promotion that ended during the Billing Cycle covered by the billing statement" | Matches the engine's reading |
+| Rounding | "(the result is rounded up to the nearest dollar)": the whole third term, rounded up | **Differs**: Citi's own cards round the 1% part to the nearest dollar; the engine rounds to the cent |
+| Amount over the limit | "Any Overlimit Amount" added; late only below "the Minimum Payment Due, minus any Overlimit Amount" | As for Citi's own cards |
+| Penalty rate | none: no penalty APR in any of the 8 | Existing option: none |
+| Transfer fee | "Either $10 or 5%" (7); "Either $15 or 5%" (Best Buy); into "the same balance as the Transaction" | Existing setting; matches the engine's default placement |
+| Cash advance fee | "Either $10 or 5%" (6); "Either $5 or 4%" (Bloomingdale's, Macy's) | Existing setting |
+| Foreign transaction fee | "3% of each purchase transaction in US dollars" (7); none listed (Best Buy) | New setting (section 3) |
+| Annual fee | None (7); "None–$59" (Best Buy: "If you are approved for the My Best Buy Visa Gold") | Existing setting |
+| Rates | Purchase APR 30.74%–33.49% (L.L.Bean 19.49%, 25.49% or 30.49%), variable; cash APR capped at 29.99% only on Best Buy | Per account |
+| Cash advance limit | "Your cash advance limit may be as low as $0; it is a portion of your credit limit" | New setting (section 3) |
+
+### Deferred interest (Best Buy, Dillard's, L.L.Bean, Meijer, Tractor Supply, Wayfair; "Special Event Promotion" at Bloomingdale's and Macy's, same words)
+
+| Rule | Citi | Engine | Status |
+|---|---|---|---|
+| Interest if not paid in full | "If you do not pay the Deferred Interest Promotion Purchase in full before the end of the promotional period, we will impose interest on that Purchase from the date the Purchase was made. Interest charges on a Deferred Interest Promotion Purchase are based upon the APR for regular Purchases." | Held, charged in full if not paid by the end date; plan rate default A's | Matches |
+| Its share of the minimum | "the Promotion Calculation will equal 1% of this balance during the promotion period. (The result is rounded up to the nearest cent.)" | Its percent of its balance, outside the floor | Matches, with one condition below |
+| When it is outside the floor | "The Promotion Calculation will apply if, based on the amount of the Transaction as shown on the first billing statement that displays the Transaction and the dollar amount in the Minimum Payment Due calculation in effect at the time of the Transaction, we determined that paying such dollar amount each Billing Cycle would result in repayment of the promotional balance before the end of the promotion period." | Always outside the floor (default) | **New option**: only some deferred purchases get the separate 1%; the rest stay in the Adjusted New Balance. Which ones is unclear from the wording |
+| After the end | "After the promotional period, any such remaining promotional balance will be included in the Adjusted New Balance." | An ordinary balance from the next day | Matches |
+| Grace amount | a deferred balance whose promotion "does not expire before the payment due date" is an "excluded balance"; "you must still pay any separately required payment on the excluded balance" | Left out, its share counted (default) | Matches |
+| Payments above the minimum | "applied to the Deferred Interest Promotion balance first in the last two Billing Cycles of the promotional period or in the last three Billing Cycles of the promotional period if the expiration date for the Deferred Interest Promotion is before the payment due date in the Billing Cycle in which the promotion expires" | From the start of the period holding the last due date on or before the end date, and the one before it, to the end date | Same rule in substance (the law's); to confirm with a test that the three-cycle case gives the same days |
+| The minimum part | "we may apply such payments and credits first to balances with lower APRs" | Counts as 0% (default) | Matches |
+
+### Fixed-installment plans (new setting, as for Citi Flex)
+
+- **Best Buy, "Reduced Rate Credit Plan":** a promotional APR (0%, 7.99%, 11.99%, 8.99%, 12.99% or 11.90%) for 24, 36 or 48 months. Payment = "The repayment percentage times the Reduced Rate Credit Plan’s highest balance", rounded up to the nearest dollar, never more than the balance; e.g. "4.1667% for the 24-month Reduced Rate Credit Plan with an APR of 0%".
+- **Tractor Supply and Wayfair, "Major Purchase Plan":** 3.99% for 36 months (Tractor Supply) or 9.99% (Wayfair). Payment = "the Purchase amount, multiplied by • (APR / 12 ) / (1-(1 + APR / 12 )-N), rounded up to the nearest dollar".
+- **Dillard's, "Major Purchase Plan":** payment = the plan's balance at the end of its first cycle divided "by the number of months of the Major Purchase Plan. (The result is rounded up to the nearest dollar.)"
+- All of them: interest from "the start of the Billing Cycle following the Billing Cycle in which" the purchase was made; left out of the Adjusted New Balance and of the grace amount, its payment added to the minimum.
+
+The engine's promotional-purchase plan takes a percent of the current balance, so these need the fixed-installment setting. Its payment is fixed when the plan starts (a percent of the highest balance, an amortized amount, or the balance divided by the months).
+
+### Can the engine represent these cards?
+
+**With existing settings:** due date, $2 minimum interest, grace after 2, $30 / $29 floor, 1% of the whole balance, interest and late fee added, amount over the limit added, no penalty rate, deferred interest at the purchase rate from the purchase date, outside the grace amount, its 1% outside the floor, paid first at the end.
+
+**New options:** rounding of the minimum (the third term rounded up to the dollar); which deferred purchases get their own 1% (the Promotion Calculation condition); what counts as late (as for Citi's own cards).
+
+**New settings:** fixed-installment plans (three payment methods); foreign transaction fee; cash advance limit; variable rates (as in section 3).
+
+**Unknown:** what "such dollar amount" is in the Promotion Calculation condition; whether a deferred purchase that fails it stays in the Adjusted New Balance until its end date (the wording implies so); payment cut-off; equal rates.
