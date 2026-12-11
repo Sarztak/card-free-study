@@ -2,6 +2,14 @@
 
 What was decided about which agreements to read, newest first. Each entry: the decision, what it covers, and when to come back to it.
 
+## 11 Dec 2026: U.S. Bank: all 6 agreements read
+
+**Files** (2026 Q2, from the bulk zip, folder "U.S. BANK NATIONAL ASSOCIATION"): 6 agreements, each covering a group of Visa and Mastercard cards rather than one card, named here by the form code printed at their end:
+- U.S. Bank's own: 03_USB_CLASSIC_GOLD_PLAT (Visa and Mastercard Classic, Gold and Platinum), 04_USB_NO_PRESET_SPEND_LIMIT (Visa Signature and World Mastercard), 06_USB_LINE_OF_CREDIT (Visa Personal Line of Credit, an "Account Agreement")
+- Elan Financial Services (U.S. Bank's card issuer for partner institutions): z01_ELAN_CLASSIC_GOLD_PLAT, z02_ELAN_NO_PRESET_SPEND_LIMIT (Visa Signature, Visa Infinite, World and World Elite Mastercard), z16-ELAN FIDELITY (Visa Signature and Visa Signature Elite)
+
+**All read:** every one is a Visa or Mastercard card usable anywhere the network is taken; there is no store card and no Spanish version. The downloader's saved names ("FR006213482-255572.pdf") drop the archive's descriptive part ("FR006213482_03_USB_2Q2026"); the manifest keeps the full name in its source address.
+
 ## 11 Dec 2026: Wells Fargo: the 13 English cards usable anywhere read; the store card, the Spanish versions and a 2022 copy left out
 
 **Files** (2026 Q2, from the bulk zip): Wells Fargo Bank, N.A., 28 agreements (14 in English, 14 Spanish versions, "Tarjeta ..."); Wells Fargo & Company, the "Wells Fargo Active Cash Card" agreement filed twice (identical copies, "-357807.pdf" and "-357807_1_0688200000086tCAAQ.pdf").
