@@ -29,6 +29,30 @@ LEFT_OUT = ("Left out here (the full text is in the quotes table): from the rate
             "the minimum, payments, dates or rates work.")
 
 
+NONE = "none: not in this agreement"
+# The box or note each number is read from (pages 1-2), shown instead of the matched lines
+FROM = [("Purchase APR margin", "Footnote (a)"), ("Cash advance APR margin", "Footnote (b)"), ("Penalty APR margin", "Footnote (c)"),
+        ("Maximum APR", "Footnotes"), ("Purchase APR", "Purchase Annual Percentage Rate (APR)"), ("My Chase Loan APR", "My Chase Loan APR"),
+        ("Balance transfer APR", "Balance Transfer APR"), ("Cash advance APR", "Cash Advance APR"),
+        ("Penalty APR", "Penalty APR and When It Applies"), ("Due date", "Paying Interest"), ("Minimum interest", "Minimum Interest Charge"),
+        ("Annual membership", "Annual Membership Fee"), ("Chase Pay Over Time", "Chase Pay Over Time Fee"),
+        ("Balance transfer fee", "Balance Transfers"), ("Cash advance fee", "Cash Advances"), ("Foreign transaction", "Foreign Transactions"),
+        ("Late payment", "Late Payment"), ("Return payment", "Return Payment"), ("Return check", "Return Check"),
+        ("Over-the-credit-limit", "Over-the-Credit-Limit"), ("Penalty fee", "Penalty Fees (note)"), ("Higher fee", "Penalty Fees (note)"),
+        ("Prime Rate", "Prime Rate (note)")]
+
+
+def source_of(item):
+    return next((b for k, b in FROM if item.startswith(k)), "")
+
+
+def tidy(t):
+    """Extraction marks only: repeated empty bullets ("• •") read as one; a footnote letter stuck to the end of a
+    sentence ("Prime Rate.a") set apart as "(a)"."""
+    t = re.sub(r"•(\s*•)+", "•", t)
+    return re.sub(r"\.([a-e])(?=\s|$)", r". (\1)", t)
+
+
 def dropped(r):
     bits = r["Item"].split(" > ")
     if r["Part"].startswith("Rates"):
@@ -73,25 +97,36 @@ def main():
                   "| Pages | %s |" % (m["pages"] if m else ""), ""]
         lines += ["Pages 1-2 and page 3 on: the agreement's text word for word, under its own headings; "
                   "then numbers a script read from pages 1-2. "
-                  "\"none: not in this agreement\" marks an item other Chase agreements have and this one doesn't.", "", LEFT_OUT, ""]
+                  "Items other Chase agreements have and this one doesn't are listed at the end.", "", LEFT_OUT, ""]
         lines += ["## Rates and fees table (pages 1-2)", "",
                   "Every box of the table and every note and footnote under it, word for word.", ""]
+        def label(r):
+            bits = r["Item"].split(" > ")
+            if bits[-1] == "(section introduction)":
+                return bits[0] + " (section)"
+            return bits[1] if r["Part"].startswith("Agreement") and len(bits) == 3 else bits[-1]
+        absent = [label(r) for r in items if r["Value"].startswith(NONE)]
+        items = [r for r in items if not r["Value"].startswith(NONE)]
+        # each group's items together, groups in the order they first appear
+        table = [r for r in items if r["Part"].startswith("Rates")]
+        firsts = {}
+        for i, r in enumerate(table):
+            firsts.setdefault(" > ".join(r["Item"].split(" > ")[:-1]), i)
+        table.sort(key=lambda r: firsts[" > ".join(r["Item"].split(" > ")[:-1])])
         cur = None
-        for r in items:
-            if not r["Part"].startswith("Rates"):
-                continue
+        for r in table:
             bits = r["Item"].split(" > ")
             where = " > ".join(bits[:-1])
             if where != cur:
                 lines += ["### " + where.replace("Rates and Fees Table > ", ""), ""]; cur = where
             page = " (page %s)" % r["Page"] if r["Page"] else ""
-            lines += ["**%s:** %s%s" % (bits[-1], r["Value"], page), ""]
+            lines += ["**%s:** %s%s" % (bits[-1], tidy(r["Value"]), page), ""]
         lines += ["## Numbers read from pages 1-2", "",
-                  "Read by a script from the printed text above; the words each comes from are beside it.", "",
-                  "| Item | Value | Words in the agreement | Page |", "|---|---|---|---|"]
+                  "Read by a script from the printed text above; check each against the box or note it comes from.", "",
+                  "| Item | Value | From | Page |", "|---|---|---|---|"]
         for r in items:
             if r["Part"].startswith("Numbers"):
-                lines.append("| %s | %s | %s | %s |" % (cell(r["Item"]), cell(r["Value"]), cell(r["Words in the agreement"]), r["Page"]))
+                lines.append("| %s | %s | %s | %s |" % (cell(r["Item"]), cell(r["Value"]), cell(source_of(r["Item"])), r["Page"]))
         lines += ["", "## Agreement text (page 3 on)", "",
                   "Every section and heading the agreement prints, with its text word for word.", ""]
         cur_sec = cur_head = None
@@ -107,7 +142,10 @@ def main():
                     lines += ["**%s**" % head, ""]
                 cur_head = head
             page = " (page %s)" % r["Page"] if r["Page"] else ""
-            lines += [("*%s:* " % part if part else "") + r["Value"] + page, ""]
+            lines += [("*%s:* " % part if part else "") + tidy(r["Value"]) + page, ""]
+        if absent:
+            lines += ["## Not in this agreement", "", "Other Chase agreements have these; this one doesn't: " +
+                      "; ".join(dict.fromkeys(absent)) + ".", ""]
         fname = "%s_%s.md" % (code, re.sub(r"[^A-Za-z0-9]+", "_", product).strip("_"))
         with open(os.path.join(out, fname), "w", encoding="utf-8") as f:
             f.write("\n".join(lines))

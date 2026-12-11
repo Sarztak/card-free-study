@@ -8,7 +8,7 @@
 | Source | https://files.consumerfinance.gov/a/assets/credit-card-agreements/pdf/Q22026/JPMORGAN_CHASE_BANK_NATIONAL_ASSOCIATION/COL00092-271338.pdf |
 | Pages | 22 |
 
-Pages 1-2 and page 3 on: the agreement's text word for word, under its own headings; then numbers a script read from pages 1-2. "none: not in this agreement" marks an item other Chase agreements have and this one doesn't.
+Pages 1-2 and page 3 on: the agreement's text word for word, under its own headings; then numbers a script read from pages 1-2. Items other Chase agreements have and this one doesn't are listed at the end.
 
 Left out here (the full text is in the quotes table): from the rates and fees table, the CFPB tips, the Billing Rights pointer and the Military Lending Act notice; from the agreement text, the sections Welcome, What Happens If...?, About Our Relationship, Your Billing Rights and Arbitration Agreement, and the headings Authorized Users, Amendments, Default, Purchases, Balance Transfers, Checks, Automatic Charges, Promotions, Authorization of Transactions / Closing Your Account and Collections. Kept: what can set or change how balances, interest, fees, the minimum, payments, dates or rates work.
 
@@ -18,15 +18,15 @@ Every box of the table and every note and footnote under it, word for word.
 
 ### Interest Rates and Interest Charges
 
-**Purchase Annual Percentage Rate (APR):** 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate.a (page 1)
+**Purchase Annual Percentage Rate (APR):** 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate. (a) (page 1)
 
-**My Chase Loan APR:** 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate.a Promotional offers with fixed APRs and varying durations may be available from time to time on some accounts. (page 1)
+**My Chase Loan APR:** 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate. (a) Promotional offers with fixed APRs and varying durations may be available from time to time on some accounts. (page 1)
 
-**Balance Transfer APR:** 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate.a (page 1)
+**Balance Transfer APR:** 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate. (a) (page 1)
 
-**Cash Advance APR:** 28.49%. This APR will vary with the market based on the Prime Rate.b (page 1)
+**Cash Advance APR:** 28.49%. This APR will vary with the market based on the Prime Rate. (b) (page 1)
 
-**Penalty APR and When It Applies:** Up to 29.99%. This APR will vary with the market based on the Prime Rate.c We may apply the Penalty APR to your account if you: • fail to make a Minimum Payment by the date and time that it is due; or • make a payment to us that is returned unpaid. How Long Will the Penalty APR Apply?: If we apply the Penalty APR for either of these reasons, the Penalty APR could potentially remain in effect indefinitely. (page 1)
+**Penalty APR and When It Applies:** Up to 29.99%. This APR will vary with the market based on the Prime Rate. (c) We may apply the Penalty APR to your account if you: • fail to make a Minimum Payment by the date and time that it is due; or • make a payment to us that is returned unpaid. How Long Will the Penalty APR Apply?: If we apply the Penalty APR for either of these reasons, the Penalty APR could potentially remain in effect indefinitely. (page 1)
 
 **Paying Interest:** Your due date will be a minimum of 21 days after the close of each billing cycle. We will not charge you interest on new purchases if you pay your entire balance or Interest Saving Balance by the due date each month. We will begin charging interest on balance transfers and cash advances on the transaction date. (page 1)
 
@@ -36,7 +36,7 @@ Every box of the table and every note and footnote under it, word for word.
 
 **Annual Membership Fee:** $95 (page 1)
 
-**Chase Pay Over Time Fee (formerly My Chase Plan Fee; a fixed finance charge):** Monthly fee of up to 1.72% of the amount of each eligible purchase transaction or amount you select to pay over time with no interest, just a fixed monthly fee. Promotional offers with lower monthly Chase Pay Over Time fees may be available from time to time on some accounts. The monthly Chase Pay Over Time fee will be determined each time a fee-based plan is created and will remain the same until the plan balance is paid in full.d (page 1)
+**Chase Pay Over Time Fee (formerly My Chase Plan Fee; a fixed finance charge):** Monthly fee of up to 1.72% of the amount of each eligible purchase transaction or amount you select to pay over time with no interest, just a fixed monthly fee. Promotional offers with lower monthly Chase Pay Over Time fees may be available from time to time on some accounts. The monthly Chase Pay Over Time fee will be determined each time a fee-based plan is created and will remain the same until the plan balance is paid in full. (d) (page 1)
 
 ### Fees > Transaction Fees
 
@@ -49,8 +49,6 @@ Every box of the table and every note and footnote under it, word for word.
 ### Fees > Penalty Fees
 
 **Late Payment:** Up to $40. (page 1)
-
-**Over-the-Credit-Limit:** none: not in this agreement
 
 **Return Payment:** Up to $40. (page 1)
 
@@ -68,78 +66,55 @@ Every box of the table and every note and footnote under it, word for word.
 
 **Prime Rate:** Variable APRs are based on the 6.75% Prime Rate as of June 30, 2026. (page 1)
 
-**Footnote: The daily periodic rate for your Promo APR is …:** none: not in this agreement
-
 **Footnote: We add … to the Prime Rate to determine the Purchase/My Chase Loan/Balance Transfer APR:** (a) We add 12.49% to 20.99% to the Prime Rate to determine the Purchase/My Chase Loan/Balance Transfer APR (daily periodic rate currently 0.05272% to 0.07600%). Maximum APR 29.99% (daily periodic rate 0.08217%). (page 1)
 
 **Footnote: We add … to the Prime Rate to determine the Cash Advance APR:** (b) We add 21.74% to the Prime Rate to determine the Cash Advance APR (daily periodic rate currently 0.07806%). Maximum APR 29.99% (daily periodic rate 0.08217%). (page 1)
 
 **Footnote: We add up to … to the Prime Rate to determine the Penalty APR:** (c) We add up to 26.99% to the Prime Rate to determine the Penalty APR. Maximum APR 29.99% (daily periodic rate 0.08217%). (page 1)
 
-**Footnote: For further details, please see the Promotional Financing section of this Agreement:** none: not in this agreement
-
-### Under the table > Promotional Financing
-
-**Special Financing:** none: not in this agreement
-
-### Under the table
-
 **Footnote: Chase Pay Over Time Fee:** (d) Chase Pay Over Time Fee. The Chase Pay Over Time Fee (formerly called the My Chase Plan Fee) is calculated at the time each plan is created, and is based on the amount of each purchase transaction or account balance selected to create the plan, the number of billing periods over which you choose to pay the balance in full, and other factors. The monthly and aggregate dollar amount of your Chase Pay Over Time Fee will be disclosed during the activation of each plan. Chase Pay Over Time plan balances that have a Chase Pay Over Time Fee will not be subject to interest after plan activation. (page 1)
-
-### Under the table > Promotional Financing
-
-**Equal Pay:** none: not in this agreement
-
-**Promotional Financing Terms for Special Financing and Equal Pay:** none: not in this agreement
 
 ## Numbers read from pages 1-2
 
-Read by a script from the printed text above; the words each comes from are beside it.
+Read by a script from the printed text above; check each against the box or note it comes from.
 
-| Item | Value | Words in the agreement | Page |
+| Item | Value | From | Page |
 |---|---|---|---|
-| Purchase APR, low | 19.24 | Purchase Annual / Percentage Rate (APR) / 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate.a | 1 |
-| Purchase APR, high | 27.74 | Purchase Annual / Percentage Rate (APR) / 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate.a | 1 |
-| My Chase Loan APR | 19.24 to 27.74 | My Chase LoanSM APR 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate.a | 1 |
-| Balance transfer APR, low | 19.24 | Balance Transfer APR 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate.a | 1 |
-| Balance transfer APR, high | 27.74 | Balance Transfer APR 19.24% to 27.74%. This APR will vary with the market based on the Prime Rate.a | 1 |
-| Cash advance APR | 28.49 | Cash Advance APR 28.49%. This APR will vary with the market based on the Prime Rate.b | 1 |
-| Penalty APR (up to) | 29.99 | Penalty APR and When It Up to 29.99%. This APR will vary with the market based on the Prime Rate.c | 1 |
-| Due date: at least this many days after the cycle closes | 21 | Paying Interest Your due date will be a minimum of 21 days after the close of each billing cycle. We will not charge you | 1 |
-| Minimum interest charge ($) | 0 | Minimum Interest Charge None | 1 |
-| Annual membership fee ($) | 95 | Annual Membership Fee $95 | 1 |
-| Chase Pay Over Time fee, monthly, up to (%) | 1.72 | Chase Pay Over TimeSM Monthly fee of up to 1.72% of the amount of each eligible purchase transaction or amount you select to | 1 |
-| Balance transfer fee, at least ($) | 5 | Transaction Fees / Balance Transfers Either $5 or 5% of the amount of each transfer, whichever is greater. | 1 |
-| Balance transfer fee (%) | 5 | Transaction Fees / Balance Transfers Either $5 or 5% of the amount of each transfer, whichever is greater. | 1 |
-| Cash advance fee, at least ($) | 10 | Balance Transfers Either $5 or 5% of the amount of each transfer, whichever is greater. / Cash Advances Either $10 or 5% of the amount of each transaction, whichever is greater. | 1 |
-| Cash advance fee (%) | 5 | Balance Transfers Either $5 or 5% of the amount of each transfer, whichever is greater. / Cash Advances Either $10 or 5% of the amount of each transaction, whichever is greater. | 1 |
-| Foreign transaction fee (%) | 0 | Cash Advances Either $10 or 5% of the amount of each transaction, whichever is greater. / Foreign Transactions None | 1 |
-| Late payment fee, up to ($) | 40 | Penalty Fees / Late Payment Up to $40. | 1 |
-| Return payment fee, up to ($) | 40 | Late Payment Up to $40. / Return Payment Up to $40. | 1 |
-| Return check fee ($) | 0 | Return Payment Up to $40. / Return Check None | 1 |
-| Over-the-credit-limit fee ($) | none: not in this agreement |  |  |
-| Penalty fee, first time, at most ($) | 29 | Penalty Fees: A single violation of each type will not exceed $29. However, if another violation of the same type occurs within six monthly billing periods we will charge up | 1 |
-| Higher fee if repeated within (billing periods) | 6 | Penalty Fees: A single violation of each type will not exceed $29. However, if another violation of the same type occurs within six monthly billing periods we will charge up | 1 |
-| Prime Rate (%) | 6.75 | Prime Rate: Variable APRs are based on the 6.75% Prime Rate as of June 30, 2026. | 1 |
-| Prime Rate as of | June 30, 2026 | Prime Rate: Variable APRs are based on the 6.75% Prime Rate as of June 30, 2026. | 1 |
-| Purchase APR margin over Prime, low | 12.49 | a We add 12.49% to 20.99% to the Prime Rate to determine the Purchase/My Chase Loan/Balance Transfer APR (daily periodic rate currently 0.05272% to 0.07600%). | 1 |
-| Purchase APR margin over Prime, high | 20.99 | a We add 12.49% to 20.99% to the Prime Rate to determine the Purchase/My Chase Loan/Balance Transfer APR (daily periodic rate currently 0.05272% to 0.07600%). | 1 |
-| Cash advance APR margin over Prime | 21.74 | b We add 21.74% to the Prime Rate to determine the Cash Advance APR (daily periodic rate currently 0.07806%). Maximum APR 29.99% (daily periodic rate 0.08217%). | 1 |
-| Penalty APR margin over Prime, up to | 26.99 | c We add up to 26.99% to the Prime Rate to determine the Penalty APR. Maximum APR 29.99% (daily periodic rate 0.08217%). | 1 |
-| Maximum APR | 29.99 | Maximum APR 29.99% (daily periodic rate 0.08217%). | 1 |
-| Maximum APR: daily periodic rate (%) | 0.08217 | Maximum APR 29.99% (daily periodic rate 0.08217%). | 1 |
+| Purchase APR, low | 19.24 | Purchase Annual Percentage Rate (APR) | 1 |
+| Purchase APR, high | 27.74 | Purchase Annual Percentage Rate (APR) | 1 |
+| My Chase Loan APR | 19.24 to 27.74 | My Chase Loan APR | 1 |
+| Balance transfer APR, low | 19.24 | Balance Transfer APR | 1 |
+| Balance transfer APR, high | 27.74 | Balance Transfer APR | 1 |
+| Cash advance APR | 28.49 | Cash Advance APR | 1 |
+| Penalty APR (up to) | 29.99 | Penalty APR and When It Applies | 1 |
+| Due date: at least this many days after the cycle closes | 21 | Paying Interest | 1 |
+| Minimum interest charge ($) | 0 | Minimum Interest Charge | 1 |
+| Annual membership fee ($) | 95 | Annual Membership Fee | 1 |
+| Chase Pay Over Time fee, monthly, up to (%) | 1.72 | Chase Pay Over Time Fee | 1 |
+| Balance transfer fee, at least ($) | 5 | Balance Transfers | 1 |
+| Balance transfer fee (%) | 5 | Balance Transfers | 1 |
+| Cash advance fee, at least ($) | 10 | Cash Advances | 1 |
+| Cash advance fee (%) | 5 | Cash Advances | 1 |
+| Foreign transaction fee (%) | 0 | Foreign Transactions | 1 |
+| Late payment fee, up to ($) | 40 | Late Payment | 1 |
+| Return payment fee, up to ($) | 40 | Return Payment | 1 |
+| Return check fee ($) | 0 | Return Check | 1 |
+| Penalty fee, first time, at most ($) | 29 | Penalty Fees (note) | 1 |
+| Higher fee if repeated within (billing periods) | 6 | Penalty Fees (note) | 1 |
+| Prime Rate (%) | 6.75 | Prime Rate (note) | 1 |
+| Prime Rate as of | June 30, 2026 | Prime Rate (note) | 1 |
+| Purchase APR margin over Prime, low | 12.49 | Footnote (a) | 1 |
+| Purchase APR margin over Prime, high | 20.99 | Footnote (a) | 1 |
+| Cash advance APR margin over Prime | 21.74 | Footnote (b) | 1 |
+| Penalty APR margin over Prime, up to | 26.99 | Footnote (c) | 1 |
+| Maximum APR | 29.99 | Footnotes | 1 |
+| Maximum APR: daily periodic rate (%) | 0.08217 | Footnotes | 1 |
 
 ## Agreement text (page 3 on)
 
 Every section and heading the agreement prints, with its text word for word.
 
 ### Getting Started: Your Account
-
-**Credit Limit**
-
-*What It Means to You:* none: not in this agreement
-
-*Our Responsibility:* none: not in this agreement
 
 **Credit Access Line**
 
@@ -189,7 +164,7 @@ You can use your account in the following ways. Your account is to be used only 
 
 *What It Means to You:* There is a fee, unless “None” is stated in the Rates and Fees Table, for transactions that are made in a currency other than U.S. Dollars. Our fee is a percentage of the U.S. Dollar amount of the transaction. Please see the Rates and Fees Table for the amount of this fee, if any. (page 7)
 
-*Our Responsibility:* • • If a transaction is in a foreign currency, Visa International or Mastercard International will convert the transaction into U.S. dollars using their own currency conversion procedures, and then will send us the transaction amount. The exchange rate will be determined using either the range of rates available in the wholesale currency markets for the processing date (which may be different from the rate the card association receives) or a government- mandated rate in effect on that date. The exchange rate used by Visa or Mastercard may differ from the rate on the date of your transaction. • • In the case of returned or exchanged merchandise that was purchased in a foreign currency, the exchange rate is determined on the date of the return. (page 7)
+*Our Responsibility:* • If a transaction is in a foreign currency, Visa International or Mastercard International will convert the transaction into U.S. dollars using their own currency conversion procedures, and then will send us the transaction amount. The exchange rate will be determined using either the range of rates available in the wholesale currency markets for the processing date (which may be different from the rate the card association receives) or a government- mandated rate in effect on that date. The exchange rate used by Visa or Mastercard may differ from the rate on the date of your transaction. • In the case of returned or exchanged merchandise that was purchased in a foreign currency, the exchange rate is determined on the date of the return. (page 7)
 
 **My Chase Loan**
 
@@ -221,13 +196,13 @@ You will receive a billing statement, if one is required, each month. It will sh
 
 **Interest-Free Period (also called Grace Period) on Purchases**
 
-*What It Means to You:* • • When your account is in an interest-free period, interest is not charged on new purchases. • • Your account is in an interest-free period when you have paid the New Balance or Interest Saving Balance shown on your most recent billing statement by the due date and time. • • If you do not pay the New Balance or Interest Saving Balance shown on your most recent billing statement by the due date and time, you will lose your interest-free period and we will charge interest on your purchases. • • You can regain the benefit of the interest-free period by paying your New Balance or Interest Saving Balance by the due date and time. • • After you enter an interest-free period again, interest charges on purchases may still appear on your next billing statement. This reflects interest charged from the beginning of that billing cycle through the date that your payment for the prior billing statement was received. • • Balance Transfers, Checks and Cash Advances do not have an interest-free period and if these balances are not paid in full by paying your New Balance or Interest Saving Balance by the due date and time, you will lose your interest-free period on new purchases. (page 9-10)
+*What It Means to You:* • When your account is in an interest-free period, interest is not charged on new purchases. • Your account is in an interest-free period when you have paid the New Balance or Interest Saving Balance shown on your most recent billing statement by the due date and time. • If you do not pay the New Balance or Interest Saving Balance shown on your most recent billing statement by the due date and time, you will lose your interest-free period and we will charge interest on your purchases. • You can regain the benefit of the interest-free period by paying your New Balance or Interest Saving Balance by the due date and time. • After you enter an interest-free period again, interest charges on purchases may still appear on your next billing statement. This reflects interest charged from the beginning of that billing cycle through the date that your payment for the prior billing statement was received. • Balance Transfers, Checks and Cash Advances do not have an interest-free period and if these balances are not paid in full by paying your New Balance or Interest Saving Balance by the due date and time, you will lose your interest-free period on new purchases. (page 9-10)
 
-*Our Responsibility:* • • When your account is in an interest-free period, we will not charge you interest on new purchases. • • When your account is not in an interest-free period, we will charge you interest on your purchases from the date the purchases appear on your account until your New Balance or Interest Saving Balance is paid in full. • • For more details about how we calculate your interest charges, see the Interest Charges section of this agreement. (page 9)
+*Our Responsibility:* • When your account is in an interest-free period, we will not charge you interest on new purchases. • When your account is not in an interest-free period, we will charge you interest on your purchases from the date the purchases appear on your account until your New Balance or Interest Saving Balance is paid in full. • For more details about how we calculate your interest charges, see the Interest Charges section of this agreement. (page 9)
 
 **Payment Allocation**
 
-*What It Means to You:* • • When you make a payment, generally, we apply your minimum payment first to (a) the monthly obligation for any Flexible Financing Offer balances with special payment obligations which require repayment of the balance over a pre-selected number of billing periods (like Chase Pay Over Time plans), and then to (b) the balance on your monthly statement with the lowest APR. • • Any payment above your minimum payment would generally then be applied to the balance on your monthly statement with the highest APR first. (page 10)
+*What It Means to You:* • When you make a payment, generally, we apply your minimum payment first to (a) the monthly obligation for any Flexible Financing Offer balances with special payment obligations which require repayment of the balance over a pre-selected number of billing periods (like Chase Pay Over Time plans), and then to (b) the balance on your monthly statement with the lowest APR. • Any payment above your minimum payment would generally then be applied to the balance on your monthly statement with the highest APR first. (page 10)
 
 *Our Responsibility:* We apply payments to balances on your monthly statement before being applied to new transactions posted to your account after the statement date. Examples of new transactions are recent purchases you made and Chase Pay Over Time plans you created that are not yet included on your statement. (page 10)
 
@@ -247,12 +222,6 @@ Certain transactions and situations may cause your account to receive a fee or h
 
 *What It Means:* If any payment is late, we may charge you a late fee. If the fee is based on a balance, we calculate the fee using the total balance at the end of the day the fee is charged. (page 11)
 
-**Over-the-Credit-Limit Fee**
-
-*What to Do:* none: not in this agreement
-
-*What It Means:* none: not in this agreement
-
 **Return Check Fee**
 
 *What to Do:* Do not stop payment on cash advance and balance transfer checks, and do not default. (page 11)
@@ -267,13 +236,9 @@ Certain transactions and situations may cause your account to receive a fee or h
 
 **Penalty APR**
 
-*What to Do:* Do Not : • • Fail to make a Minimum Payment by the date and time that it is due; or • • Make a payment to us that is returned unpaid. (page 11)
+*What to Do:* Do Not : • Fail to make a Minimum Payment by the date and time that it is due; or • Make a payment to us that is returned unpaid. (page 11)
 
-*What It Means:* We can apply the Penalty APR, which is higher than the APR you would otherwise pay, for either of these reasons. • • Penalty APR on New Transactions: If you fail to make a Minimum Payment by the date and time that it is due, but you make the payment within 60 days of that due date, we may apply the Penalty APR. We also may apply the Penalty APR if you make a payment to us that is returned unpaid. In either instance, the Penalty APR will apply to new transactions. After we apply the Penalty APR, we will review your account from time to time to see if a reduction in the APR is appropriate. • • Penalty APR on outstanding balances and new transactions: If we do not receive the Minimum Payment within 60 days of the date and time that it is due, then we also may apply the Penalty APR. If we apply it in this instance, the Penalty APR will apply to all existing balances on your account and new transactions. If you make six consecutive minimum payments when due beginning with your first payment due after we apply the Penalty APR, then the Penalty APR will no longer apply. If you do not make six consecutive minimum payments when due beginning with your first payment due after we apply the Penalty APR, then the Penalty APR could remain in effect indefinitely. After we apply the Penalty APR, we will review your account from time to time to see if a reduction in the APR is appropriate. (page 11)
-
-### Promotional Financing
-
-none: not in this agreement
+*What It Means:* We can apply the Penalty APR, which is higher than the APR you would otherwise pay, for either of these reasons. • Penalty APR on New Transactions: If you fail to make a Minimum Payment by the date and time that it is due, but you make the payment within 60 days of that due date, we may apply the Penalty APR. We also may apply the Penalty APR if you make a payment to us that is returned unpaid. In either instance, the Penalty APR will apply to new transactions. After we apply the Penalty APR, we will review your account from time to time to see if a reduction in the APR is appropriate. • Penalty APR on outstanding balances and new transactions: If we do not receive the Minimum Payment within 60 days of the date and time that it is due, then we also may apply the Penalty APR. If we apply it in this instance, the Penalty APR will apply to all existing balances on your account and new transactions. If you make six consecutive minimum payments when due beginning with your first payment due after we apply the Penalty APR, then the Penalty APR will no longer apply. If you do not make six consecutive minimum payments when due beginning with your first payment due after we apply the Penalty APR, then the Penalty APR could remain in effect indefinitely. After we apply the Penalty APR, we will review your account from time to time to see if a reduction in the APR is appropriate. (page 11)
 
 ### Interest Charges
 
@@ -282,3 +247,7 @@ Daily Interest Rates and Annual Percentage Rates may be found on the Rates and F
 **Periodic Interest Charge Calculation—Daily balance method (Including new transactions)**
 
 We calculate a daily balance for each type of transaction and use the daily balances to determine your interest charges. We figure the “daily balance” for each transaction type as follows: • We take the beginning balance for each day and add - any interest charge from the prior day (known as compounding of interest) and - any new transactions or other debits (including Annual Membership Fees, transaction fees, Penalty Fees, any other fees and unpaid interest charges). • We subtract payments or credits, and treat any net credit balance as a zero balance. • The result is the daily balance for each type of transaction. We figure the interest charges on your account as follows: • To get the daily interest rate for each type of transaction we divide the APR by 365. We may combine different transaction types that have the same daily interest rates. • We multiply the daily interest rate by the daily balance for each transaction type for each day in the billing cycle. • We add together the interest charges for each day in the billing cycle for each transaction type. • If any interest charge is due, we will charge you at least the minimum interest charge shown on the Rates and Fees Table. We add transactions and fees to your daily balance no earlier than: • For new purchases (including Chase Pay Over Time plans created at checkout with select merchants), balance transfers, cash advances, or My Chase Loans – the date of the transaction. • For new cash advance checks or balance transfer checks – the date the payee deposits the check. • Fees – either on the date of a related transaction, the date they are posted to your account, or the last day of the billing cycle, whichever we may choose. The Balances Subject to Interest Rate for each type of transaction shown on your billing statement is the sum of the daily balances for that type of transaction divided by the number of days in the billing cycle. We may use mathematical formulas that produce equivalent results to calculate the Balance Subject to Interest Rate, interest charges and related amounts. (page 15)
+
+## Not in this agreement
+
+Other Chase agreements have these; this one doesn't: Over-the-Credit-Limit; Footnote: The daily periodic rate for your Promo APR is …; Footnote: For further details, please see the Promotional Financing section of this Agreement; Special Financing; Equal Pay; Promotional Financing Terms for Special Financing and Equal Pay; Over-the-credit-limit fee ($); Credit Limit; Over-the-Credit-Limit Fee; Promotional Financing (section).
