@@ -5,23 +5,24 @@ data/cfpb/pricing_text_<issuer>_<quarter>.csv (ref/cfpb_sections.py pricing).
   data/cfpb/<name>_pricing.csv          a row per product, the same columns for every product, text as printed
                                         ("none: not in this agreement" where a product doesn't print an item)
   data/cfpb/<name>_pricing_quotes.csv   a row per product and item: value (the printed text), page
-  data/cfpb/<name>/<Product>.md         one file per product: only what it prints, each group together in the order
-                                        printed, the page after each passage
+  data/cfpb/<name>/<Product>.md         one file per card, standing alone: its pricing table, then its Cardmember
+                                        Agreement (data/cfpb/citi_agreement_text_<quarter>.csv, ref/cfpb_citi_agreement.py),
+                                        each in the order printed under its own headings, the page after each passage
 
 Usage:
   python3 -I ref/cfpb_pricing_out.py --issuer CITIBANK_N.A. --quarter 2026_Q2 --name citi_2026Q2
 """
-import argparse, csv, os, re
+import argparse, csv, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cfpb_markdown import text_key, REVIEWED_TEXT  # passages left out by their reviewed text, as for Chase
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "cfpb")
 NONE = "none: not in this agreement"
-# Left out of the Markdown (kept in the CSV and the quotes file): what can't affect balances, interest, fees, the
-# minimum, payments, dates or rates. In Citi's pricing tables that is the active-duty protections section (the
-# Military Lending Act notice); they have no CFPB tips box and no Billing Rights pointer.
-DROP_GROUPS = ("PROTECTIONS FOR ACTIVE DUTY SERVICE MEMBERS AND THEIR DEPENDENTS",)
-LEFT_OUT = ("Left out here (the full text is in the quotes table): the section \"Protections for Active Duty Service "
-            "Members and Their Dependents\" (the Military Lending Act notice). This table has no CFPB tips box and no "
-            "Billing Rights pointer.")
+# Left out of the Markdown: only passages whose exact words were reviewed and recorded in
+# data/cfpb/rules/dropped_passages.csv (as for Chase); never by heading. The full text stays in the CSV files.
+def left_out(text):
+    return text_key(text) in REVIEWED_TEXT
 
 
 def tidy(t):
@@ -98,28 +99,45 @@ def main():
     with open(os.path.join(ROOT, a.name + "_pricing_quotes.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(quotes[0]), quoting=csv.QUOTE_ALL); w.writeheader(); w.writerows(quotes)
 
-    # Markdown: only what the product prints, groups together in the order printed
+    # Markdown: one file per card, standing alone: its pricing table, then its Cardmember Agreement, each in the
+    # order printed, under its own headings, the page after each passage
+    ag_rows = []
+    ag_csv = os.path.join(ROOT, "citi_agreement_text_%s.csv" % a.quarter)
+    if os.path.exists(ag_csv):
+        with open(ag_csv, newline="") as fh:
+            ag_rows = list(csv.DictReader(fh))
     out = os.path.join(ROOT, a.name)
     os.makedirs(out, exist_ok=True)
-    agreements = {re.sub(r"_Cardmember_Agreement.*$", "", r): r for r in man if "_Cardmember_Agreement" in r}
+    for old in os.listdir(out):
+        if old.endswith("_Pricing.md"):
+            os.remove(os.path.join(out, old))  # replaced by one file per card
+    agreements = {re.sub(r"_Cardmember_Agreement.*$", "", r): r for r in man if "_Cardmember_Agreement" in r and "_1_068" not in r}
     for f in files:
-        mine = [r for r in rows if r["file"] == f and r["part"] not in ("(document title)", "(form code)")
-                and not any(r["heading"].startswith(g) for g in DROP_GROUPS)]
-        m = man.get(f, {})
         prod = product_of(f)
         ag = agreements.get(re.sub(r"_Pricing_and_Information_Table.*$", "", f), "")
-        lines = ["# %s: Pricing and Information Table" % prod, "",
-                 "| | |", "|---|---|",
-                 "| Issuer | %s |" % a.issuer.replace("_", " "),
-                 "| Filed in | %s |" % a.quarter.replace("_", " "),
-                 "| File | %s |" % f,
-                 "| Source | %s |" % m.get("source_url", ""),
-                 "| Pages | %s |" % m.get("pages", ""),
-                 "| Title as printed | %s |" % meta[f]["title"],
-                 "| Form code | %s |" % meta[f]["form"],
-                 "| Cardmember Agreement filed with it | %s |" % (ag or "not found"), "",
-                 "The table's text word for word, under its own headings, with the page after each passage.", "",
-                 LEFT_OUT, ""]
+        mine = [r for r in rows if r["file"] == f and r["part"] not in ("(document title)", "(form code)")]
+        agr = [r for r in ag_rows if r["file"] == ag]
+        n_left = sum(left_out(r["text"]) for r in mine + agr)
+        mine = [r for r in mine if not left_out(r["text"])]
+        agr = [r for r in agr if not left_out(r["text"])]
+        m, mg = man.get(f, {}), man.get(ag, {})
+        ag_title = " / ".join(r["text"] for r in ag_rows if r["file"] == ag and r["section"] == "(title)")
+        ag_form = " ".join(r["text"] for r in ag_rows if r["file"] == ag and r["section"] == "(form code)")
+        lines = ["# %s" % prod, "",
+                 "| | Pricing and Information Table | Cardmember Agreement |", "|---|---|---|",
+                 "| Issuer | %s | %s |" % ((a.issuer.replace("_", " "),) * 2),
+                 "| Filed in | %s | %s |" % ((a.quarter.replace("_", " "),) * 2),
+                 "| File | %s | %s |" % (f, ag or "not found"),
+                 "| Source | %s | %s |" % (m.get("source_url", ""), mg.get("source_url", "")),
+                 "| Pages | %s | %s |" % (m.get("pages", ""), mg.get("pages", "")),
+                 "| Title as printed | %s | %s |" % (meta[f]["title"], ag_title),
+                 "| Form code | %s | %s |" % (meta[f]["form"], ag_form), "",
+                 "The text of both documents word for word, under their own headings, in the order printed, with the page "
+                 "after each passage.", "",
+                 ("Left out here: %d passages reviewed as not about money (each listed with its reason in "
+                  "data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files)." % n_left) if n_left else
+                 "Left out here: nothing. No passage of this card has been reviewed for leaving out yet.", "",
+                 "## Pricing and Information Table", ""]
         # groups in the order they first appear; a 3-column table as a table
         parts = []
         for r in mine:
@@ -127,7 +145,7 @@ def main():
                 parts.append(r["part"])
         for part in parts:
             items = [r for r in mine if r["part"] == part]
-            lines += ["## " + part, ""]
+            lines += ["### " + part, ""]
             if any(r["column"] for r in items):
                 colnames = []
                 for r in items:
@@ -162,7 +180,30 @@ def main():
                     lines += ["- **%s:** %s (page %s)" % (name, tidy(r["text"]), r["page"]), ""]
                 else:
                     lines += ["**%s:** %s (page %s)" % (name, tidy(r["text"]), r["page"]), ""]
-        fname = re.sub(r"[^A-Za-z0-9]+", "_", prod).strip("_") + "_Pricing.md"
+        # the Cardmember Agreement
+        lines += ["## Cardmember Agreement", ""]
+        cur = [None, None, None]
+        for r in agr:
+            if r["section"] in ("(title)", "(form code)"):
+                continue
+            sec, hd, sub = r["section"], r["heading"], r["subheading"]
+            page = " (page %s)" % r["page"]
+            if sec != cur[0]:
+                lines += ["### " + sec, ""]; cur = [sec, None, None]
+            if hd != cur[1]:
+                if hd and not hd.startswith("(") and not hd.startswith("Fees table: "):
+                    lines += ["#### " + hd, ""]
+                cur[1], cur[2] = hd, None
+            if sub != cur[2]:
+                if sub:
+                    lines += ["**%s**" % sub, ""]
+                cur[2] = sub
+            if hd.startswith("Fees table: "):
+                fee = hd[len("Fees table: "):]
+                lines += ["- **%s**, %s: %s%s" % (fee, r["part"], tidy(r["text"]), page), ""]
+            else:
+                lines += [tidy(r["text"]) + page, ""]
+        fname = re.sub(r"[^A-Za-z0-9]+", "_", prod).strip("_") + ".md"
         with open(os.path.join(out, fname), "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines))
     print("%d products x %d columns -> data/cfpb/%s_pricing.csv (+ _quotes.csv); %d Markdown files in data/cfpb/%s/"

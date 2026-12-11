@@ -54,11 +54,12 @@ An item with no value reads one of:
 
 ## Citi (2026 Q2): Pricing and Information Tables
 
-Citi files each card as two PDFs, a Cardmember Agreement and a "Pricing and Information Table" (its rates and fees table), with the same filing number. Store cards (Best Buy, Home Depot, Macy's, ...) and addenda are left out for now. Read so far: the pricing tables of Citi's 14 own cards (the agreements come next).
+Citi files each card as two PDFs, a Cardmember Agreement and a "Pricing and Information Table" (its rates and fees table), with the same filing number. Store cards (Best Buy, Home Depot, Macy's, ...) and addenda are left out for now. Read: both documents of Citi's 14 own cards.
 
 | File | What's in it |
 |---|---|
-| `citi_2026Q2/<Product>_Pricing.md` | One file per product: the table's text word for word under its own headings, page after each passage |
+| `citi_2026Q2/<Card>.md` | One file per card, standing alone: its pricing table, then its Cardmember Agreement, each word for word under its own headings in the order printed, page after each passage. Passages are left out only by the reviewed list (`rules/dropped_passages.csv`); none of Citi's is reviewed yet, so nothing is left out |
+| `citi_agreement_text_2026_Q2.csv` | The agreements as read: file, page, section, heading, sub-heading, column (fees table), text |
 | `citi_2026Q2_pricing.csv` | A row per product, the same 36 columns for each (title and form code, then 31 items as printed) |
 | `citi_2026Q2_pricing_quotes.csv` | Every value with its printed label and page |
 | `pricing_text_CITIBANK_N.A._2026_Q2.csv` | What the reader read: part, heading, column, text, page |
@@ -66,3 +67,5 @@ Citi files each card as two PDFs, a Cardmember Agreement and a "Pricing and Info
 Made with `.venv/bin/python -I ref/cfpb_sections.py pricing` (reader), `python3 -I ref/cfpb_pricing_out.py` (outputs), checked with `.venv/bin/python -I ref/cfpb_sections_check.py --pricing --issuer CITIBANK_N.A.` (every word on every page in the output: 14 of 14, none missing or extra).
 
 How the table is read: the black title bars ("Interest Rates and Interest Charges", "Fees") start a part; in the ruled tables, a row whose first box is black is a header row naming the columns ("Details About Your Interest Rates | Daily Periodic Rate | For Variable Rates: U.S. Prime Rate Plus"); a box of bullets with bold lead-ins gives one item per bullet ("Transaction Fees > Balance Transfer"); under the tables, a paragraph starts at a bold lead-in ending in ":" or ".". The title above the tables ("Fact Sheet / Pricing Information Table") and the form code at the foot ("089 v28") are kept as their own items. Labels are compared without case ("When It Applies" / "When it Applies"); the printed label is in the quotes file.
+
+The agreements (`.venv/bin/python -I ref/cfpb_citi_agreement.py`, check with `--check`): one column, read top to bottom; the agreement's numbered sections 1-14, the headings under them and the sub-headings under those; page 1's Card Agreement Guide (each section's one-line description); section 4's fees table (Fee | Amount | About the Fee) one item per fee; the page-2 paragraph before section 1 under its title bar "Card Agreement". Left out as page furniture: the running header "Section N — ... (continued)", "continued on next page", page numbers. The bar titles and the form code are kept as items. Check: for all 14, every word on every page is in the output, none missing or extra.
