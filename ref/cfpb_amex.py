@@ -379,7 +379,7 @@ class ReaderB(Reader):
         for l in [l for l in keep if (l[1] + l[3]) / 2 < top - 1]:
             if not self.title(l, body):
                 self.out.add(pno, self.part, self.heading(), "", l[4], new=True)
-        group = ""
+        group, last = "", ""
         for y0, y1, cells in rows:
             cl = [lines_b(page, clip=(x0, y0, x1, y1)) for x0, x1 in cells]
             if len(cells) > 1 and not any(cl[1:]) and cl[0] and all(all_bold(l) for l in cl[0]):
@@ -412,6 +412,13 @@ class ReaderB(Reader):
             name = clean(" ".join(name))
             if name:
                 group = ""
+            if not name and not subs and not group and last:
+                # the label's box runs down beside several ruled text boxes (Blue: 'Penalty APR and When it Applies'
+                # beside 'Prime Rate + 26.74% ... if you:', the list '1) make one or more late payments; ...', 'How
+                # Long Will the Penalty APR Apply? ...'): the text carries on the row above
+                self.out.add(pno, self.part, self.heading(), last, [l[4] for l in txt])
+                continue
+            last = name if not subs else ""
             if subs:
                 for k, (sy, st) in enumerate(subs):
                     ny = subs[k + 1][0] if k + 1 < len(subs) else 1e9

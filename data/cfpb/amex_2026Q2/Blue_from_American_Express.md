@@ -30,11 +30,7 @@ Prime Rate + 21.99% This is a variable APR. See Explanation of Variable Rates be
 
 **Penalty APR and When it Applies**
 
-Prime Rate + 26.74% This is a variable APR. See Explanation of Variable Rates below. This APR will apply to your account if you: (page 1)
-
-1) make one or more late payments; or 2) make a payment that is returned by your bank. We may also consider your creditworthiness in determining whether or not to apply the penalty APR to your Account. (page 1)
-
-How Long Will the Penalty APR Apply? If the penalty APR is applied, it will apply for at least 6 months. We will review your Account every 6 months after the penalty APR is applied. The penalty APR will continue to apply until you have made timely payments with no returned payments during the 6 months being reviewed. (page 1)
+Prime Rate + 26.74% This is a variable APR. See Explanation of Variable Rates below. This APR will apply to your account if you: 1) make one or more late payments; or 2) make a payment that is returned by your bank. We may also consider your creditworthiness in determining whether or not to apply the penalty APR to your Account. How Long Will the Penalty APR Apply? If the penalty APR is applied, it will apply for at least 6 months. We will review your Account every 6 months after the penalty APR is applied. The penalty APR will continue to apply until you have made timely payments with no returned payments during the 6 months being reviewed. (page 1)
 
 **Paying Interest**
 
