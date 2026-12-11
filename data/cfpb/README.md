@@ -8,6 +8,7 @@ What each card agreement in the [CFPB Credit Card Agreement Database](https://ww
 |---|---|
 | `chase_2026Q2/` | One Markdown file per agreement (24): pages 1-2 and page 3 on word for word under the agreement's own headings, then the numbers read from pages 1-2. Only what can set or change how balances, interest, fees, the minimum, payments, dates or rates work; rights, procedures, disputes, legal terms and after-default steps are left out here (listed at the top of each file; the full text is in the quotes table) |
 | `chase_2026Q2.csv` | A row per agreement, the same 161 columns for each: 33 printed on pages 1-2 ("Table p1-2: Part > Box or note"), 30 numbers read from them ("Number from p1-2: ..."), 98 from page 3 on ("Text p3+: Section > Heading > Column") |
+| `chase_2026Q2_engine.md` | The agreements against the card engine: each setting, what Chase says (quoted), whether it matches the engine's default; then what the engine has no setting for |
 | `chase_2026Q2_quotes.csv` | Every value with the words it comes from and its page |
 
 An item with no value reads one of:
