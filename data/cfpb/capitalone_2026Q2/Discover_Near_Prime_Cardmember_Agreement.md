@@ -74,11 +74,11 @@ We will use a method called â€œdaily balance (including current transactions).â€
 
 #### Footnote 1
 
-1The purchase and balance transfer APR is equal to the Prime Rate plus a margin of 19.74%. (page 1)
+(1) The purchase and balance transfer APR is equal to the Prime Rate plus a margin of 19.74%. (page 1)
 
 #### Footnote 2
 
-2The Cash Advance APR is equal to the Prime Rate plus a margin of 21.74%. (page 1)
+(2) The Cash Advance APR is equal to the Prime Rate plus a margin of 21.74%. (page 1)
 
 ## Agreement
 

@@ -8,11 +8,12 @@
 | Source | https://files.consumerfinance.gov/a/assets/credit-card-agreements/pdf/Q22026/CITIBANK_N.A./WF_MC_Addendum_102_0226_vf-256070.pdf | https://files.consumerfinance.gov/a/assets/credit-card-agreements/pdf/Q22026/CITIBANK_N.A./Wayfair_MC_Online_CMA_0226_vf-256070.pdf |
 | Pages | 1 | 10 |
 | Title as printed | Credit Card Disclosures Pricing Information Table | |
-| Form code | 102-0226 | |
+| Form code | 102-0226 | 100-WAY-CB-US 0226 |
+| Printed at the foot of the pages | | © 2026 Citibank, N.A. |
 
 A store co-branded card usable anywhere on its card network (data/cfpb/DECISIONS.md). The text of both documents word for word, under their own headings, in the order printed, with the page after each passage.
 
-Left out here: 59 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files).
+Left out here: 57 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files).
 
 ## Addendum: pricing table
 
@@ -211,7 +212,7 @@ You may pay all or a part of your Account balance at any time. You must pay at l
 
 #### Major Purchase Plan
 
-The Minimum Payment Due will include any amount due on a Major Purchase Plan balance. You must pay the amount due on a Major Purchase Plan balance, as described below, for so long as any portion of that balance remains in that Major Purchase Plan. However, the amount due on a Major Purchase Plan balance will never be more than the amount of that balance on the statement closing date. The amount due on each Major Purchase Plan balance each Billing Cycle is determined as follows: • The Purchase amount, plus • The estimated interest charges calculated on the daily balance from the start of the next Billing Cycle following the Billing Cycle in which your Major Purchase Plan Purchase was made through the end of the promotional period (assuming that you pay the Minimum Payment Due on your account each month on the due date), the sum of which is divided by • The number of months in the promotional period. (The result is rounded up to the nearest dollar.) The formula we use for determining the amount described directly above is: • the Purchase amount, multiplied by • (APR / 12 ) / (1-(1 + APR / 12 )-N), rounded up to the nearest dollar. “APR” equals the specific APR applicable to the Purchase amount, and “N” equals the number of months in the promotional period. (page 4)
+The Minimum Payment Due will include any amount due on a Major Purchase Plan balance. You must pay the amount due on a Major Purchase Plan balance, as described below, for so long as any portion of that balance remains in that Major Purchase Plan. However, the amount due on a Major Purchase Plan balance will never be more than the amount of that balance on the statement closing date. The amount due on each Major Purchase Plan balance each Billing Cycle is determined as follows: • The Purchase amount, plus • The estimated interest charges calculated on the daily balance from the start of the next Billing Cycle following the Billing Cycle in which your Major Purchase Plan Purchase was made through the end of the promotional period (assuming that you pay the Minimum Payment Due on your account each month on the due date), the sum of which is divided by • The number of months in the promotional period. (The result is rounded up to the nearest dollar.) The formula we use for determining the amount described directly above is: • the Purchase amount, multiplied by • (APR / 12 ) / (1-(1 + APR / 12 )^-N), rounded up to the nearest dollar. “APR” equals the specific APR applicable to the Purchase amount, and “N” equals the number of months in the promotional period. (page 4)
 
 #### Promotion Calculation
 
@@ -230,3 +231,15 @@ You must pay in U.S. dollars. You must use a check or electronic debit issued by
 #### Merchant Refunds
 
 A merchant refund to your Account will post to your Account as a credit. We don’t control when a merchant sends an Account credit. We’ll choose how to apply the credit to your existing Account balances, including, if we choose, to any existing promotional balances. Note: Merchant Surcharges. Some merchants, including merchants outside the U.S., may charge you a fee to use your Card for a Purchase. The fee will be either a percentage of the amount of your Purchase, or a flat fee, and will be added to the amount of your Purchase. Usually, a merchant will tell you about this fee before you use your Card, but not always. We don’t control these fees, and can’t prevent them. (page 6)
+
+### YOUR BILLING RIGHTS
+
+**While we investigate whether or not there has been an error:**
+
+• We cannot try to collect the amount in question, or report you as delinquent on that amount. • The transaction in question may remain on your statement, and we may continue to charge you interest on that amount. (page 9)
+
+• While you do not have to pay the amount in question, you are responsible for the remainder of your balance. • We can apply any unpaid amount against your credit limit. (page 10)
+
+**To use this right, all of the following must be true:**
+
+1. The purchase must have been made in your home state or within 100 miles of your current mailing address, and the purchase price must have been more than $50. (Note: Neither of these is necessary if your purchase was based on an advertisement we mailed to you, or if we own the company that sold you the goods or services.) 2. You must have used your credit card for the purchase. Purchases made with cash advances from an ATM or with a check that accesses your credit card account do not qualify. 3. You must not yet have fully paid for the purchase. If all of the criteria above are met and you are still dissatisfied with the purchase, contact us in writing at the address for billing inquiries and correspondence shown on the front of your statement. While we investigate, the same rules apply to the disputed amount as discussed above. After we finish our investigation, we will tell you our decision. At that point, if we think you owe an amount and you do not pay, we may report you as delinquent. For Further Information: Call the Account Inquiries number shown on the billing statement or the Customer Service number on the back of your Card if you need more information. (page 10)

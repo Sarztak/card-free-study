@@ -36,15 +36,55 @@ def is_bold(span):
 
 def clean(t):
     # a soft hyphen marks a word broken at a line end ("unwill\u00ad" + "ing"): the word joins up, no space
-    t = re.sub("\u00ad\\s*", "", t.replace(" ", " ")).replace("\u0007", "•")
+    t = re.sub("\u00ad\\s*", "", t.replace("\u00a0", " "))
+    # a bullet followed by invisible marks (\u0007): the marks are not more bullets ('• \u0007' read as '• •');
+    # a mark alone is the bullet (Citi prints its bullets that way)
+    t = re.sub("([•\u0007])(?:\\s*\u0007)+", r"\1", t).replace("\u0007", "•")
     t = re.sub(r"\s+", " ", t).strip()
     t = re.sub(r"\s*—\s*", "—", t)  # 'Calculation— Daily' (a line break after the dash)
     t = re.sub(r"•(?=\S)", "• ", t)  # a bullet and its text are separate pieces in the PDF
+    # a hyphenated word broken at a line end ('government-' / 'mandated'): joined, the hyphen kept; not before
+    # 'and' or 'or', where the hyphen is a suspended one ('pre- and post-')
+    t = re.sub(r"(?<=[A-Za-z])- (?=[a-z])(?!(?:and|or)\b)", "-", t)
+    t = re.sub(r"(?<=[A-Za-z]-[a-z]{2})- (?=[A-Z])", "-", t)  # inside a hyphenated chain: 'Truth-in- Lending'
+    t = re.sub(r"(?<=[A-Za-z]-[a-z]{1})- (?=[A-Z])", "-", t)
     # letter-spaced words in some PDFs: 'W e', 'T he', 'W hile', 'W ithin', 'D escription', 'A ny'. Only these are
     # joined: a capital standing alone is often a letter in its own right ('Regulation Z require', 'Where B is the
     # Citi Flex Plan balance', 'I think'), which an open-ended rule wrongly joined ('Zrequire', 'Bis')
     return re.sub(r"\b(W) (e|hile|ithin|hen|here|hat|ith)\b|\b(T) (he|his|hese|hey|hen|here|hat)\b|\b(D) (escription)\b|\b(A) (ny)\b",
                   lambda m: "".join(g for g in m.groups() if g), t)
+
+
+def raised(text, at_start):
+    """Raised text (set smaller, above the line): a single digit or a letter a-e is a footnote mark, set apart as
+    '(1)'; anything else is an exponent, marked '^' ('(1+IPAPR/12)^-N', '(1+APR/365)^(365/12)')."""
+    r = text.strip()
+    if not r:
+        return text
+    if re.fullmatch(r"[®™℠]|SM|TM", r):  # a trademark sign set raised ('Visa®'): as printed
+        return r
+    if re.fullmatch(r"\d|[a-e]", r):
+        return "(%s) " % r if at_start else " (%s)" % r
+    return "^" + r
+
+
+def group_raised(chars):
+    """chars: [(ch, bbox, bold, size, baseline y)] of one line. Each run of raised characters (set at under 80 % of
+    the line's type size, with its baseline above the line's) becomes one item: [(text, bbox, bold, size, raised)]."""
+    vis = [c for c in chars if c[0].strip()]
+    if not vis:
+        return [(c[0], c[1], c[2], c[3], False) for c in chars]
+    big = max(c[3] for c in vis)
+    base = max(c[4] for c in vis if c[3] >= big - 0.1)
+    out = []
+    for c in chars:
+        up = bool(c[0].strip()) and c[3] < big * 0.8 and c[4] < base - 0.8
+        if up and out and out[-1][4]:
+            t, bb, b, sz, _ = out[-1]
+            out[-1] = (t + c[0], (bb[0], bb[1], c[1][2], bb[3]), b, sz, True)
+        else:
+            out.append((c[0], c[1], c[2], c[3], up))
+    return out
 
 
 def heading_name(t):
@@ -225,6 +265,11 @@ def read_agreement(pdf, first_page):
             buf = []
             for u in units:
                 t, bold, size, x0, y0 = u["text"], u["bold"], u["size"], u["x0"], u["y0"]
+                if re.match(r"^Copyright ©", t.strip()):  # 'Copyright ©2024 JPMorgan Chase & Co. ...': foot text
+                    if buf:
+                        add(state["heading"], "", " ".join(buf), pno); buf = []
+                    items.append(["(footer)", "", "", clean(t), pno])
+                    continue
                 if (bold and size >= body + 1.5) or size >= body + 4:  # section title
                     if buf:
                         add(state["heading"], "", " ".join(buf), pno); buf = []

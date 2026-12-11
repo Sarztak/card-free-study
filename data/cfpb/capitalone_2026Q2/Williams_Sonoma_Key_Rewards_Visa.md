@@ -9,8 +9,8 @@
 | Pages | 6 |
 | Title as printed | Credit Card Agreement for Williams Sonoma Key Rewards Visa®, Pottery Barn Key Rewards Visa®, West Elm Key Rewards Visa®, Key Rewards Visa®, in Capital One, N.A. |
 | Agreement title as printed | Capital One Customer Agreement |
-| Form codes | BR428597 M-140866 |
-| Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / ©2025 Capital One Capital One is a federally registered service mark. All rights reserved. / C O F Customer Agreement 442 |
+| Form codes | BR428597 M-140866 COF Customer Agreement 442 |
+| Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / ©2025 Capital One Capital One is a federally registered service mark. All rights reserved. |
 
 A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 

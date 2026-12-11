@@ -21,7 +21,7 @@ import argparse, collections, csv, glob, os, re, sys
 import pymupdf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cfpb_sections import clean, is_bold
+from cfpb_sections import clean, is_bold, group_raised, raised
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "cfpb")
 ISSUER = "CITIBANK_N.A."
@@ -37,7 +37,12 @@ def lines_of(page):
         for l in b.get("lines", []):
             sp = [s for s in l["spans"] if s["text"].strip()]
             if sp:
-                text = "".join(s["text"] for s in l["spans"]).strip()
+                # raised text (an exponent in the Flex Plan formula, '(1+IPAPR/12)' + raised '-N') marked with '^'
+                items = group_raised([(s["text"], s["bbox"], False, s["size"], s["origin"][1]) for s in l["spans"]])
+                text = ""
+                for t_, _, _, _, up in items:
+                    text += raised(t_, at_start=not text.strip()) if up else t_
+                text = text.strip()
                 text = re.sub(r"^æ\s*", "◦ ", text)
                 out.append((*l["bbox"], text,
                             all(is_bold(s) for s in sp), max(s["size"] for s in sp), sp[0]["color"]))

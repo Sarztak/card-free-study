@@ -8,11 +8,12 @@
 | Source | https://files.consumerfinance.gov/a/assets/credit-card-agreements/pdf/Q22026/CITIBANK_N.A./Bloomingdales_Amex_Addendum_107_EN_0126_vf-321045.pdf | https://files.consumerfinance.gov/a/assets/credit-card-agreements/pdf/Q22026/CITIBANK_N.A./Bloomingdales_Amex_Online_CMA_0625_vf-321045.pdf |
 | Pages | 1 | 10 |
 | Title as printed | Credit Card Disclosures Pricing Information Table | |
-| Form code | 107-0126 | |
+| Form code | 107-0126 | BLMBA922TCSL-0625 |
+| Printed at the foot of the pages | | © 2025 Citibank, N.A. |
 
 A store co-branded card usable anywhere on its card network (data/cfpb/DECISIONS.md). The text of both documents word for word, under their own headings, in the order printed, with the page after each passage.
 
-Left out here: 58 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files).
+Left out here: 56 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files).
 
 ## Addendum: pricing table
 
@@ -215,3 +216,15 @@ You must pay in U.S. dollars. You must use a check or electronic debit issued by
 #### Merchant Refunds
 
 A merchant refund to your Account will post to your Account as a credit. We don’t control when a merchant sends an Account credit. We’ll choose how to apply the credit to your existing Account balances, including, if we choose, to any existing promotional balances. Note: Merchant Surcharges. Some merchants, including merchants outside the U.S., may charge you a fee to use your Card for a Purchase. The fee will be either a percentage of the amount of your Purchase, or a flat fee, and will be added to the amount of your Purchase. Usually, a merchant will tell you about this fee before you use your Card, but not always. We don’t control these fees, and can’t prevent them. (page 6)
+
+### YOUR BILLING RIGHTS
+
+**After we finish our investigation, one of two things will happen:**
+
+• If we made a mistake: You will not have to pay the amount in question or any interest or other fees related to that amount. • If we do not believe there was a mistake: You will have to pay the amount in question, along with applicable interest and fees. We will send you a statement of the amount you owe and the date payment is due. We may then report you as delinquent if you do not pay the amount we think you owe. If you receive our explanation but still believe your bill is wrong, you must write to us within 10 days telling us that you still refuse to pay. If you do so, we cannot report you as delinquent without also reporting that you are questioning your bill. We must tell you the name of anyone to whom we reported you as delinquent, and we must let those organizations know when the matter has been settled between us. (page 9)
+
+If we do not follow all of the rules above, you do not have to pay the first $50 of the amount you question even if your bill is correct. Your Rights if You’re Dissatisfied with Your Credit Card Purchases If you are dissatisfied with the goods or services that you have purchased with your credit card, and you have tried in good faith to correct the problem with the merchant, you may have the right not to pay the remaining amount due on the purchase. (page 10)
+
+**To use this right, all of the following must be true:**
+
+1. The purchase must have been made in your home state or within 100 miles of your current mailing address, and the purchase price must have been more than $50. (Note: Neither of these is necessary if your purchase was based on an advertisement we mailed to you, or if we own the company that sold you the goods or services.) 2. You must have used your credit card for the purchase. Purchases made with cash advances from an ATM or with a check that accesses your credit card account do not qualify. 3. You must not yet have fully paid for the purchase. If all of the criteria above are met and you are still dissatisfied with the purchase, contact us in writing at: Citibank, N.A. P.O. Box 6781 Sioux Falls, SD 57117-6781 While we investigate, the same rules apply to the disputed amount as discussed above. After we finish our investigation, we will tell you our decision. At that point, if we think you owe an amount and you do not pay, we may report you as delinquent. For Further Information: Call the Customer Service number shown on the billing statement or on the back of your Card if you need more information. (page 10)

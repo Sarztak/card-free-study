@@ -30,7 +30,7 @@ import argparse, collections, csv, glob, os, re, sys
 import pymupdf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cfpb_sections import clean, grid
+from cfpb_sections import clean, grid, group_raised, raised
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "cfpb")
 C1, DB = "CAPITAL_ONE_NATIONAL_ASSOCIATION", "DISCOVER_BANK"
@@ -77,7 +77,30 @@ def page_lines(page, clip=None):
     out = []
     for b in page.get_text("rawdict")["blocks"]:
         for l in b.get("lines", []):
-            chars = [(c["c"], c["bbox"], strong(s), s["size"]) for s in l["spans"] for c in s["chars"]]
+            chars = [(c["c"], c["bbox"], strong(s), s["size"], c["origin"][1]) for s in l["spans"] for c in s["chars"]]
+            # a space covered by the next letter is not there: 'C O F' stored as 'C', ' ', 'O', ' ', 'F' with the
+            # letters printed over the spaces ('COF Customer Agreement 472')
+            # (and a space of no width is not there either: in those PDFs the second space has none). There the
+            # letter after the first space has no width, its box given to the space: it takes the space's box back
+            # Decided character by character: some lines store characters with no width, all at one point, for the
+            # whole line or part of it ('Ne' + 'w Jersey', 'APR's (APRs)'); there the spaces are real.
+            wide = lambda c: c[1][2] - c[1][0] > 0.1
+            for i in range(1, len(chars)):
+                c, p_ = chars[i], chars[i - 1]
+                if c[0].strip() and not wide(c) and p_[0] == " " and wide(p_) and i >= 2 and wide(chars[i - 2]):
+                    chars[i] = (c[0], (p_[1][0], c[1][1], p_[1][2], c[1][3])) + c[2:]
+
+            def gone(i):
+                c = chars[i]
+                if c[0] != " ":
+                    return False
+                prev = next((chars[j] for j in range(i - 1, -1, -1) if chars[j][0].strip()), None)
+                nxt = next((chars[j] for j in range(i + 1, len(chars)) if chars[j][0].strip()), None)
+                if not (prev and nxt and wide(prev) and wide(nxt)):
+                    return False  # in a stretch without widths the space is real
+                # a space with no width, or one the next letter starts within its first quarter ('C O F')
+                return not wide(c) or nxt[1][0] <= c[1][0] + 0.25 * (c[1][2] - c[1][0])
+            chars = [c for i, c in enumerate(chars) if not gone(i)]
             if clip:
                 chars = [c for c in chars if clip[0] <= (c[1][0] + c[1][2]) / 2 <= clip[2]
                          and clip[1] <= (c[1][1] + c[1][3]) / 2 <= clip[3]]
@@ -87,7 +110,11 @@ def page_lines(page, clip=None):
                 continue
             text, pieces, prev = "", [], None
             last = ""  # the last visible character
-            for ch, bb, bold, size in chars:
+            for ch, bb, bold, size, up in group_raised(chars):
+                if up:  # raised text: an exponent or a footnote mark
+                    r = raised(ch, at_start=not text.strip())
+                    pieces.append((r, bold)); text += r; prev = (ch, bb)
+                    continue
                 if ch in "\u2009\u200a":  # thin spaces inside a word ("A\u2009P\u2009R")
                     continue
                 # Discover prints a bullet as '•' followed by one or two invisible marks (\x07) that the clean-up
@@ -108,7 +135,17 @@ def page_lines(page, clip=None):
             sizes = [c[3] for c in chars if c[0].strip()]
             bbox = (min(c[1][0] for c in chars), l["bbox"][1], max(c[1][2] for c in chars), l["bbox"][3]) if clip else l["bbox"]
             out.append((*bbox, text.strip(), [(t, b) for t, b in pieces if t], max(sizes) if sizes else 0))
-    return out
+    # two pieces of one printed line stored as separate lines, on the same baseline and touching ('de' + 'clared
+    # incapacity;'): joined, no space
+    out.sort(key=lambda l: (round(l[3], 0), l[0]))
+    merged = []
+    for l in out:
+        m = merged[-1] if merged else None
+        if m and abs(m[3] - l[3]) < 1 and abs(m[1] - l[1]) < 1.5 and 0 <= l[0] - m[2] < 0.5 and l[4] and m[4]:
+            merged[-1] = (m[0], min(m[1], l[1]), l[2], max(m[3], l[3]), m[4] + l[4], m[5] + l[5], max(m[6], l[6]))
+        else:
+            merged.append(l)
+    return merged
 
 
 def all_bold(l):
@@ -208,7 +245,7 @@ def pricing_page(page, pno, out, foot_y, cop=()):
         if all_bold(l) and re.sub(r"[^A-Za-z]", "", t).isupper() and abs((x0 + x1) / 2 - w / 2) < 80:
             group, head = clean(t), None
             continue
-        fn = re.match(r"^(\d)(?=[A-Z])", t)
+        fn = re.match(r"^\((\d)\) ", t)  # a footnote: its raised number read as '(1) '
         if fn and size and pieces:
             head = "Footnote " + fn.group(1)
             out.add(pno, "Notes", (group + " > " if group else "") + head, "", "", t)

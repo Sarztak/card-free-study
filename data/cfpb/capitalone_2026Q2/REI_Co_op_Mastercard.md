@@ -9,12 +9,12 @@
 | Pages | 6 |
 | Title as printed | Credit Card Agreement for R E I (REI) Co-op Mastercard® Cards in Capital One, N.A. |
 | Agreement title as printed | Capital One Customer Agreement |
-| Form codes | BR417372 M-135146 |
-| Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / © 2022 Capital One Capital One is a federally registered service mark. All rights reserved. / C O F Customer Agreement 449 |
+| Form codes | BR417372 M-135146 COF Customer Agreement 449 |
+| Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / © 2022 Capital One Capital One is a federally registered service mark. All rights reserved. |
 
 A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 
-Left out here: 39 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_2026_Q2.csv).
+Left out here: 38 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_2026_Q2.csv).
 
 ## Pricing (page 1)
 
@@ -108,11 +108,15 @@ We may accept and process payments without losing any of our rights. We may dela
 
 #### How We Apply Your Payments
 
-Your Account may have Credit Plans with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Credit Plan balances with different A P R's (APRs), here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 4)
+Your Account may have Credit Plans with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Credit Plan balances with different A PR's (APRs), here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 4)
 
 #### Credit Balances
 
 We may reject and return any payment that creates or adds to a credit balance on your Account. Any credit balance we allow will not be available until we confirm that your payment has cleared. We may reduce the amount of any credit balance by any new charges. You may write to the address provided on your Statement or call Customer Service to request a refund of any available credit balance. (page 4)
+
+#### Access Checks
+
+We may provide you with Access Checks. If we do, we will tell you at the time if we consider them purchases, Cash Advances or Special Transfers. Only the person we designate may use Access Checks. You may not use them to pay any amount you owe us or any other company in the Capital One organization. We may reject and not pay any Access Check if: (1) your Account is past due, charged off, bankrupt, lost/ stolen or closed; (2) we suspect fraud; (3) your Account is over the revolving credit line; or (4) the check has expired, is damaged or cannot otherwise be processed. Our liability if we do not pay an Access Check will never be more than (1) your actual damages or (2) the amount of the Access Check, whichever is less. Use of an Access Check is not the same as using your Card. When you use an Access Check, you will have fewer rights to dispute merchant transactions than with uses of your Card. Please see the “Billing Rights Summary” on your Statement and your other Truth-in-Lending Disclosures for more information. (page 5)
 
 #### Cash Advance Fee
 

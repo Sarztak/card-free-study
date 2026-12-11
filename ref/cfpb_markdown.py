@@ -78,7 +78,9 @@ def main():
     with open(os.path.join(ROOT, "manifest.csv"), newline="") as f:
         man = {(r["col_code"], r["quarter"], r["issuer"]): r for r in csv.DictReader(f)}
     with open(os.path.join(ROOT, a.name + ".csv"), newline="") as f:
-        files = {r["Code"]: r["File"] for r in csv.DictReader(f)}
+        wide = list(csv.DictReader(f))
+        files = {r["Code"]: r["File"] for r in wide}
+        feet = {r["Code"]: r.get("Printed at the foot of the pages", "") for r in wide}
     quarter = re.search(r"(\d{4})Q(\d)", a.name)
     quarter = "%s_Q%s" % quarter.groups() if quarter else ""
     out = os.path.join(ROOT, a.name)
@@ -100,7 +102,8 @@ def main():
                   "| Filed in | %s |" % quarter.replace("_", " "),
                   "| File | %s |" % files[code],
                   "| Source | %s |" % (m["source_url"] if m else ""),
-                  "| Pages | %s |" % (m["pages"] if m else ""), ""]
+                  "| Pages | %s |" % (m["pages"] if m else ""),
+                  "| Printed at the foot of the pages | %s |" % feet.get(code, ""), ""]
         lines += ["Pages 1-2 and page 3 on: the agreement's text word for word, under its own headings; "
                   "then numbers a script read from pages 1-2. "
                   "", left_out, ""]

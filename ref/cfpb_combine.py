@@ -147,6 +147,14 @@ def main():
 
     # page 3 on: one column per (section, heading, part), in the order printed; the label uses the wording most
     # agreements print
+    # foot-of-page text ('Copyright ©2024 JPMorgan Chase & Co. ...') is not a passage: its own column
+    foot = {}
+    for r in secs:
+        if r["section"] == "(footer)":
+            foot.setdefault(r["file"], [])
+            if r["text"] not in foot[r["file"]]:
+                foot[r["file"]].append(r["text"])
+    secs = [r for r in secs if r["section"] != "(footer)"]
     text_cols, labels, vals = [], {}, {}
     pos, seq = {}, {}  # each column's place in each agreement's reading order (0 = first, 1 = last)
     for r in secs:
@@ -194,7 +202,8 @@ def main():
 
     wide, long_rows = [], []
     for r in sorted(ids, key=lambda r: r["col_code"]):
-        row = {"Code": r["col_code"], "Product": r["product"] or "(no name in the filings)", "File": r["file"]}
+        row = {"Code": r["col_code"], "Product": r["product"] or "(no name in the filings)", "File": r["file"],
+               "Printed at the foot of the pages": " / ".join(foot.get(r["file"], []))}
         for key in t_cols:
             v = t_vals.get((r["file"], key))
             lab = "Table p1-2: " + " > ".join(x for x in key if x)
@@ -219,7 +228,7 @@ def main():
                               "Item": label[key].split(": ", 1)[1], "Value": text,
                               "Words in the agreement": text if v else "", "Page": pages})
         wide.append(row)
-    head = ["Code", "Product", "File"] + ["Table p1-2: " + " > ".join(x for x in k if x) for k in t_cols] + \
+    head = ["Code", "Product", "File", "Printed at the foot of the pages"] + ["Table p1-2: " + " > ".join(x for x in k if x) for k in t_cols] + \
         ["Number from p1-2: " + lab for _, lab in TABLE] + [label[k] for k in text_cols]
     with open(os.path.join(ROOT, a.out + ".csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=head, quoting=csv.QUOTE_ALL); w.writeheader(); w.writerows(wide)

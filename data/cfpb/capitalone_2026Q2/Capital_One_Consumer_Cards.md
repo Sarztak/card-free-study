@@ -14,7 +14,7 @@
 
 A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 
-Left out here: 38 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_2026_Q2.csv).
+Left out here: 37 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_2026_Q2.csv).
 
 ## Pricing (page 1)
 
@@ -127,6 +127,10 @@ We may accept and process payments without losing any of our rights. We may dela
 #### How We Apply Your Payments
 
 Your Account may have Segments with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Segment balances with different APRs, here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 5)
+
+#### Items with Restrictive Words, Conditions, or Instructions
+
+You must mail all Items bearing restrictive words, conditions, limitations, or special instructions to: Capital One PO (PO) Box 1330 Charlotte, North Carolina 28201-1330 This includes Items marked “Paid in Full” or similar language. This also includes all accompanying communications. If you make such a payment or send any accompanying communications to any other address, we may reject it and return it to you. We may also accept it and process it without losing any of our rights. (page 5)
 
 #### Credit Balances
 

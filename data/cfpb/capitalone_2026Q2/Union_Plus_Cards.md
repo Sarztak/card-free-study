@@ -9,8 +9,8 @@
 | Pages | 7 |
 | Title as printed | Credit Card Agreement for Union Plus Cards in Capital One, N.A. |
 | Agreement title as printed | Capital One Customer Agreement |
-| Form codes | BR420376 M-136590 |
-| Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / ©2023 Capital One Capital One is a federally registered service mark. All rights reserved. / C O F Customer Agreement 472 |
+| Form codes | BR420376 M-136590 COF Customer Agreement 472 |
+| Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / ©2023 Capital One Capital One is a federally registered service mark. All rights reserved. |
 
 A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 
@@ -126,7 +126,7 @@ We may accept and process payments without losing any of our rights. We may dela
 
 #### How We Apply Your Payments
 
-Your Account may have Segments with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Segment balances with different A P R's (APRs) , here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 5)
+Your Account may have Segments with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Segment balances with different A PR's (APRs) , here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 5)
 
 #### Credit Balances
 

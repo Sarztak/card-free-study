@@ -8,11 +8,12 @@
 | Source | https://files.consumerfinance.gov/a/assets/credit-card-agreements/pdf/Q22026/CITIBANK_N.A./LLB_MC_Addendum_97_0326_vf-256122.pdf | https://files.consumerfinance.gov/a/assets/credit-card-agreements/pdf/Q22026/CITIBANK_N.A./LLBean_Online_CMA_0326_vf2-256122.pdf |
 | Pages | 1 | 8 |
 | Title as printed | Credit Card Disclosures Pricing Information Table | |
-| Form code | 97-0326 | |
+| Form code | 97-0326 | 100-LLB-CB-US 0326 |
+| Printed at the foot of the pages | | © 2026 Citibank, N.A. |
 
 A store co-branded card usable anywhere on its card network (data/cfpb/DECISIONS.md). The text of both documents word for word, under their own headings, in the order printed, with the page after each passage.
 
-Left out here: 57 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files).
+Left out here: 56 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files).
 
 ## Addendum: pricing table
 
@@ -52,9 +53,9 @@ Left out here: 57 passages reviewed as not about money (each listed with its rea
 
 **Prime Rate:** The variable rates shown here are accurate based on a 6.75% Prime Rate as of 12/16/2025. (page 1)
 
-**Footnote 1:** 1We add 12.74%, 18.74%, or 23.74% to the Prime Rate to determine the Purchase/Balance Transfer APR. (page 1)
+**Footnote 1:** (1) We add 12.74%, 18.74%, or 23.74% to the Prime Rate to determine the Purchase/Balance Transfer APR. (page 1)
 
-**Footnote 2:** 2We add 25.74% to the Prime Rate to determine the Cash Advance APR. (page 1)
+**Footnote 2:** (2) We add 25.74% to the Prime Rate to determine the Cash Advance APR. (page 1)
 
 Variable APRs are calculated based on the Prime Rate plus the additional amount shown above. (page 1)
 
@@ -209,3 +210,9 @@ You must pay in U.S. dollars. You must use a check or electronic debit issued by
 #### Merchant Refunds
 
 A merchant refund to your Account will post to your Account as a credit. We don’t control when a merchant sends an Account credit. We’ll choose how to apply the credit to your existing Account balances, including, if we choose, to any existing promotional balances. Note: Merchant Surcharges. Some merchants, including merchants outside the U.S., may charge you a fee to use your Card for a Purchase. The fee will be either a percentage of the amount of your Purchase, or a flat fee, and will be added to the amount of your Purchase. Usually, a merchant will tell you about this fee before you use your Card, but not always. We don’t control these fees, and can’t prevent them. (page 5)
+
+### YOUR BILLING RIGHTS
+
+**To use this right, all of the following must be true:**
+
+1. The purchase must have been made in your home state or within 100 miles of your current mailing address, and the purchase price must have been more than $50. (Note: Neither of these is necessary if your purchase was based on an advertisement we mailed to you, or if we own the company that sold you the goods or services.) 2. You must have used your credit card for the purchase. Purchases made with cash advances from an ATM or with a check that accesses your credit card account do not qualify. 3. You must not yet have fully paid for the purchase. If all of the criteria above are met and you are still dissatisfied with the purchase, contact us in writing at the address for billing inquiries and correspondence shown on the front of your statement. While we investigate, the same rules apply to the disputed amount as discussed above. After we finish our investigation, we will tell you our decision. At that point, if we think you owe an amount and you do not pay, we may report you as delinquent. For Further Information: Call the Account Inquiries number shown on the billing statement or the Customer Service number on the back of your Card if you need more information. (page 8)

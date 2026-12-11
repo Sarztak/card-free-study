@@ -28,7 +28,7 @@ import argparse, collections, csv, glob, os, re, sys
 import pymupdf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cfpb_sections import clean, is_bold, grid
+from cfpb_sections import clean, is_bold, grid, group_raised, raised
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "cfpb")
 ISSUER = "CITIBANK_N.A."
@@ -57,13 +57,17 @@ def page_lines(page):
             chars = []
             for s in l["spans"]:
                 for c in s["chars"]:
-                    chars.append((c["c"], c["bbox"], is_bold(s), s["size"]))
+                    chars.append((c["c"], c["bbox"], is_bold(s), s["size"], c["origin"][1]))
             if not "".join(c[0] for c in chars).strip():
                 continue
             text, pieces, prev = "", [], None
-            for ch, bb, bold, size in chars:
+            for ch, bb, bold, size, up in group_raised(chars):
                 if ch in "  ":
                     continue  # thin spaces inside 'A P R'
+                if up:  # raised text: an exponent or a footnote mark
+                    r = raised(ch, at_start=not text.strip())
+                    pieces.append((r, bold)); text += r; prev = (ch, bb)
+                    continue
                 gap = bb[0] - prev[1][2] if prev else 0
                 sep = " " if prev and ch != " " and prev[0] != " " and gap > size * 0.2 else ""
                 if pieces and pieces[-1][1] == bold:
@@ -72,7 +76,7 @@ def page_lines(page):
                     pieces.append((sep + ch, bold))
                 text += sep + ch
                 prev = (ch, bb)
-            out.append((*l["bbox"], text.strip(), [(t, b) for t, b in pieces if t], max(c[3] for c in chars)))
+            out.append((*l["bbox"], text.strip(), [(t, b) for t, b in pieces if t], max(c[3] for c in chars)))  # noqa
     return out
 
 
@@ -185,6 +189,23 @@ def read_addendum(pdf):
     return out
 
 
+def copyright_lines(lines):
+    """A line opening with '©' and the lines printed directly under it ('© 2026 Citibank, N.A.' / '100-BBY-CB-US
+    0326'): foot-of-page text, wherever it sits."""
+    ls = sorted(lines, key=lambda l: (l[1], l[0]))
+    out = []
+    for i, l in enumerate(ls):
+        if l[4].startswith("©"):
+            block = [l]
+            for m in ls[i + 1:]:
+                if 0 <= m[1] - block[-1][1] <= block[-1][6] * 1.6 and m[0] < block[-1][2] + 60 and m[2] > block[-1][0] - 60:
+                    block.append(m)
+                elif m[1] > block[-1][1] + block[-1][6] * 1.6:
+                    break
+            out += [b for b in block if b not in out]
+    return out
+
+
 def read_agreement(pdf):
     """[page, section, heading, subheading, text]"""
     doc = pymupdf.open(pdf)
@@ -205,7 +226,17 @@ def read_agreement(pdf):
     for pi, page in enumerate(doc):
         pno = pi + 1
         w = page.rect.width
-        for l in sorted(page_lines(page), key=lambda l: (round(l[1]), l[0])):
+        pl = page_lines(page)
+        cop = copyright_lines(pl)
+        for l in sorted(cop, key=lambda l: (round(l[1]), l[0])):
+            out.append([pno, "(footer)", "", "", l[4]])
+        # the agreement's form code, alone at the foot of the last page ('100-BBY-CB-US 0326', 'BLMBA922TCSL-0625')
+        code = [l for l in pl if l[1] > page.rect.height - 60 and re.fullmatch(r"[A-Z0-9]+(?:-[A-Z0-9]+)+(?: \d{4})?", l[4])
+                and re.search(r"\d", l[4])]
+        for l in code:
+            out.append([pno, "(form code)", "", "", l[4]])
+        cop = cop + code
+        for l in sorted([l for l in pl if l not in cop], key=lambda l: (round(l[1]), l[0])):
             x0, y0, x1, y1, t, pieces, size = l
             all_bold = all(b for tx, b in pieces if tx.strip())
             letters = re.sub(r"[^A-Za-z]", "", t)
@@ -343,7 +374,9 @@ def markdown(quarter, name="citi_2026Q2"):
                  "| Source | %s | %s |" % (ma.get("source_url", ""), mc.get("source_url", "")),
                  "| Pages | %s | %s |" % (ma.get("pages", ""), mc.get("pages", "")),
                  "| Title as printed | %s | |" % meta("addendum", "(title)"),
-                 "| Form code | %s | |" % meta("addendum", "(form code)"), "",
+                 "| Form code | %s | %s |" % (meta("addendum", "(form code)"), meta("agreement", "(form code)")),
+                 "| Printed at the foot of the pages | | %s |" % " / ".join(r["text"] for r in rows if r["card"] == card
+                                                                   and r["document"] == "agreement" and r["part"] == "(footer)"), "",
                  "A store co-branded card usable anywhere on its card network (data/cfpb/DECISIONS.md). The text of both "
                  "documents word for word, under their own headings, in the order printed, with the page after each passage.", "",
                  ("Left out here: %d passages reviewed as not about money (each listed with its reason in "
@@ -389,7 +422,7 @@ def markdown(quarter, name="citi_2026Q2"):
                     lines += ["**%s:** %s (page %s)" % (bits[-1], tidy(r["text"]), r["page"]), ""]
         lines += ["## Card agreement", ""]
         cur = [None, None, None]
-        for r in [r for r in mine if r["document"] == "agreement"]:
+        for r in [r for r in mine if r["document"] == "agreement" and r["part"] not in ("(footer)", "(form code)")]:
             sec, hd, sub = r["part"], r["heading"], r["subheading"]
             if sec != cur[0]:
                 lines += ["### " + sec, ""]; cur = [sec, None, None]
