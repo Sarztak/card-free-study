@@ -12,7 +12,7 @@
 
 An American Express network card, usable anywhere the network is taken (data/cfpb/DECISIONS.md). The text word for word, under the documents' own headings, in the order printed, with the page after each passage.
 
-Left out here: 42 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
+Left out here: 43 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
 
 ## Card Member Agreement: Part 1 of 3
 
@@ -127,8 +127,6 @@ You have: a Pay In Full New Balance of $200 and a Pay Over Time and/or Cash Adva
 #### When We Charge Interest on Pay Over Time and Cash Advance Balances (Grace Period)
 
 We charge interest on Pay Over Time balances as described below. For cash advances, we charge interest from the transaction date. You cannot avoid paying interest on cash advances. For charges added automatically to a Pay Over Time balance at the time they post to your account, we charge interest from the transaction date until they are paid. For charges or portions of charges that we automatically move from your Pay In Full balance to your Pay Over Time balance on your Closing Date, we charge interest from the day after they are added to your Pay Over Time balance until they are paid. However, we will not charge interest on charges added automatically to your Pay Over Time balance in a billing period if: • your Pay Over Time Previous Balance for the billing period is zero; or • you paid the Account Total New Balance on your billing statement (if any) or Adjusted Balance (if you have an active plan created through Plan It) for each of the previous two billing periods in full by the Payment Due Date shown on each of those billing statements. For Pay Over Time Select: we charge you interest on purchases added at your request to a Pay Over Time Select balance from the date they are added to a Pay Over Time Select balance until they are paid. (page 3)
-
-Part 1, Part 2, Part 3 and any supplements or amendments make up your Card Member Agreement. You can request a copy of your Card Member Agreement through your online account or by calling the number on the back of your Card. (page 3)
 
 ## Card Member Agreement: Part 2 of 3
 

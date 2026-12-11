@@ -12,7 +12,7 @@
 
 An American Express network card, usable anywhere the network is taken (data/cfpb/DECISIONS.md). The text word for word, under the documents' own headings, in the order printed, with the page after each passage.
 
-Left out here: 56 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
+Left out here: 57 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
 
 ## Cardmember Agreement: Part 1 of 2
 
@@ -125,8 +125,6 @@ $25 if your Account is cancelled, you ask us to re-open it, and we do so. (page 
 **Foreign Transaction**
 
 2.7% of the converted U.S. dollar amount. This fee is a finance charge. See Part 2 for Converting charges made in a foreign currency. (page 2)
-
-Part 1, Part 2 and any supplements or amendments make up your Cardmember Agreement. (page 2)
 
 ## Cardmember Agreement: Part 2 of 2
 

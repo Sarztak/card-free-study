@@ -12,7 +12,7 @@
 
 An American Express network card, usable anywhere the network is taken (data/cfpb/DECISIONS.md). The text word for word, under the documents' own headings, in the order printed, with the page after each passage.
 
-Left out here: 47 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
+Left out here: 48 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
 
 ## Card Member Agreement: Part 1 of 3
 
@@ -161,8 +161,6 @@ Assume that your New Balance is $2,900, interest is $29.57, and you have no acti
 #### When We Charge Interest (Grace Period)
 
 • You are not charged interest on purchases when you are in an Interest Free Period. • Your account enters an Interest Free Period when you pay your New Balance as shown on your statement by the Payment Due Date or your account had no previous balance. • When your account is not in an Interest Free Period, we charge interest on purchases from the date of the transaction. • After you enter an Interest Free Period again, interest may appear on your next billing statement. This reflects interest charged from the beginning of that billing cycle through the date the payment was received. • If you have an active plan created through Plan It, you can enter an Interest Free Period by paying at least the Balance Adjusted for Plans (or Adjusted Balance) by the Payment Due Date. • Balance Transfers and Cash Advances will be charged interest from the date of the transaction and do not have an Interest Free Period. For more details about how we calculate your interest charges, see the How we calculate interest section of this agreement. (page 3)
-
-Part 1, Part 2, Part 3 and any supplements or amendments make up your Card Member Agreement. You can request a copy of your Card Member Agreement through your online account or by calling the number on the back of your Card. (page 3)
 
 ## Card Member Agreement: Part 2 of 3
 

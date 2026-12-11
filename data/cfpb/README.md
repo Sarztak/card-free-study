@@ -13,6 +13,7 @@ Which agreements are read, and which are left out for later: `DECISIONS.md`.
 | `chase_2026Q2_engine.md` | The agreements against the card engine: each setting, what Chase says (quoted), whether it matches the engine's default; then what the engine has no setting for |
 | `citi_2026Q2_engine.md` | The same for Citi's 14 own cards and 8 store co-branded cards |
 | `capitalone_2026Q2_engine.md` | The same for Capital One's 17 and Discover's 2 agreements usable anywhere |
+| `amex_2026Q2_engine.md` | The same for American Express's 27 agreements (the 7 charge cards described, left out of the engine) |
 | `chase_2026Q2_quotes.csv` | Every value with the words it comes from and its page |
 
 An item with no value reads one of:
