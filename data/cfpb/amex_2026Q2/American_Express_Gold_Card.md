@@ -114,7 +114,7 @@ Your cash advance balance may not exceed $6,000. There may also be a limit on th
 
 **Person-to-Person Limit**
 
-Your person-to-person transactions may not exceed $2,000 within any 30-day period. You agree to manage your Account so that the total of your person-to-person transactions in any 30-day period does not exceed the Person-to-Person Limit. We may not approve a person-to-person transaction if it would cause your Account to exceed the applicable Person-to- Person Limit. (page 2)
+Your person-to-person transactions may not exceed $2,000 within any 30-day period. You agree to manage your Account so that the total of your person-to-person transactions in any 30-day period does not exceed the Person-to-Person Limit. We may not approve a person-to-person transaction if it would cause your Account to exceed the applicable Person-to-Person Limit. (page 2)
 
 #### How We Calculate the Amount Due Each Month
 
@@ -136,7 +136,7 @@ Part 1, Part 2, Part 3 and any supplements or amendments make up your Card Membe
 
 **Definitions**
 
-We, us, and our mean the issuer shown on page 1 of Part 1. You and your mean the person who applied for this Account and for whom we opened the Account. We will refer to you as either the Basic or Primary Card Member. You may request Additional Cards (which include Companion Cards, if available) for Additional Card Members. Card means any American Express Card or other device that we issue to access your Account. A charge is any amount added to your Account, such as purchases, cash advances, fees, and interest charges. A purchase is a charge for goods, services, or person-to-person transactions. A cash advance is a charge to get cash or cash equivalents, including travelers cheques, gift cheques, foreign currency, money orders, digital currency, casino gaming chips, race track wagers, and other offline and online betting transactions. A person-to-person transaction is a charge for funds sent to another person or a charge to add funds to your Amex SendTM Account. A plan is a portion of your Account balance that you have selected to pay through a set number of monthly payments using Plan It. The Closing Date appears on each billing statement and is the last day of the billing period covered by the billing statement. (page 5)
+We, us, and our mean the issuer shown on page 1 of Part 1. You and your mean the person who applied for this Account and for whom we opened the Account. We will refer to you as either the Basic or Primary Card Member. You may request Additional Cards (which include Companion Cards, if available) for Additional Card Members. Card means any American Express Card or other device that we issue to access your Account. A charge is any amount added to your Account, such as purchases, cash advances, fees, and interest charges. A purchase is a charge for goods, services, or person-to-person transactions. A cash advance is a charge to get cash or cash equivalents, including travelers cheques, gift cheques, foreign currency, money orders, digital currency, casino gaming chips, race track wagers, and other offline and online betting transactions. A person-to-person transaction is a charge for funds sent to another person or a charge to add funds to your Amex Send (TM) Account. A plan is a portion of your Account balance that you have selected to pay through a set number of monthly payments using Plan It. The Closing Date appears on each billing statement and is the last day of the billing period covered by the billing statement. (page 5)
 
 ### About Account Features
 

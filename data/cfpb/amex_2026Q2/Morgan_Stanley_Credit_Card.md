@@ -146,7 +146,7 @@ We assign a Credit Limit to your Account. We may make part of your Credit Limit 
 
 **Limits on person-to-person transactions**
 
-Your person-to-person transactions may not exceed the $2,000 person-to-person transactions limit within any 30- day period. You agree to manage your Account so that the total of your person-to-person transactions in any 30-day period do not exceed the limit on person-to-person transactions. We may not approve a person-to-person transaction if it would cause your Account to exceed the person-to- person transaction limit or your Credit Limit. (page 5)
+Your person-to-person transactions may not exceed the $2,000 person-to-person transactions limit within any 30-day period. You agree to manage your Account so that the total of your person-to-person transactions in any 30-day period do not exceed the limit on person-to-person transactions. We may not approve a person-to-person transaction if it would cause your Account to exceed the person-to-person transaction limit or your Credit Limit. (page 5)
 
 **About the Plan It feature**
 

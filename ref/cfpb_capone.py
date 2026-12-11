@@ -69,7 +69,7 @@ def strong(span):
     return bool(span["flags"] & 16) or any(w in f for w in ("Bold", "Semibold", "Black", "Heavy", "Demi"))
 
 
-def page_lines(page, clip=None):
+def page_lines(page, clip=None, marks_apart=False):
     """Each line: (x0, y0, x1, y1, text, pieces, size), pieces = [(text, bold)]. The text is rebuilt from the
     characters: a space where the gap between two characters is wider than a fifth of the type size; thin spaces
     dropped. With clip (x0, y0, x1, y1), only the characters inside it: a line the PDF stores across two table boxes
@@ -89,16 +89,18 @@ def page_lines(page, clip=None):
             if not "".join(c[0] for c in chars).strip():
                 continue
             # a space the next letter starts on is not printed ('“ Card”', '1- 844- DFS-' stored; '“Card”',
-            # '1-844-DFS-' printed): the next letter starts within the space's first quarter. A normal space is
-            # only touched at its end by tight letter-spacing ('Account information').
+            # '1-844-DFS-' printed): the next letter starts where the space starts (Discover: 0 % into it). A printed
+            # space kerned under the next letter starts it further in ('away. You', American Express: 17 %)
             chars = [c for i, c in enumerate(chars) if not (
                 c[0] == " " and i + 1 < len(chars) and chars[i + 1][0].strip()
-                and chars[i + 1][1][0] <= c[1][0] + 0.25 * (c[1][2] - c[1][0]))]
+                and chars[i + 1][1][0] <= c[1][0] + 0.05 * (c[1][2] - c[1][0]))]
             text, pieces, prev = "", [], None
             last = ""  # the last visible character
             for ch, bb, bold, size, up in group_raised(chars):
                 if up:  # raised text: an exponent or a footnote mark
                     r = raised(ch, at_start=not text.strip())
+                    if marks_apart and re.fullmatch(r"SM|TM", r):  # American Express: 'Amex Send (TM)'
+                        r = " (%s)" % r
                     pieces.append((r, bold)); text += r; prev = (ch, bb)
                     continue
                 if ch in "\u2009\u200a":  # thin spaces inside a word ("A\u2009P\u2009R")

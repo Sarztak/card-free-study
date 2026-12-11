@@ -45,18 +45,40 @@ def files(quarter):
     return sorted(glob.glob(os.path.join(ROOT, ISSUER, quarter, "*.pdf")))
 
 
-def lines_of(page, clip=None):
-    """page_lines, with pieces of one printed line that the PDF stores apart joined: a bullet and its text ('•' at
-    201, 'you do not pay ...' at 219), on one baseline and close together. Sorted top to bottom."""
-    ls = sorted(page_lines(page, clip), key=lambda l: (round((l[1] + l[3]) / 2), l[0]))
-    out = []
-    for l in ls:
-        m = out[-1] if out else None
-        if m and abs(m[3] - l[3]) < 2 and 0 <= l[0] - m[2] + 1 < 30:
-            out[-1] = (m[0], min(m[1], l[1]), l[2], max(m[3], l[3]), m[4] + " " + l[4],
-                       m[5] + [(" ", m[5][-1][1] if m[5] else False)] + l[5], max(m[6], l[6]))
+def join_lines(texts):
+    """Lines of one passage joined with a space; a word broken at a line end after its hyphen is joined up
+    ('person-to-' / 'person', 'non-' / 'binding', '1-800-778-' / '7879'), but not before 'and' / 'or' ('pre- and')."""
+    out = ""
+    for t in texts:
+        t = t.strip()
+        if not t:
+            continue
+        if re.search(r"[A-Za-z0-9]-$", out) and re.match(r"[A-Za-z0-9]", t) and not re.match(r"(?:and|or)\b", t):
+            out += t
         else:
-            out.append(l)
+            out = (out + " " + t) if out else t
+    return out
+
+
+def lines_of(page, clip=None):
+    """page_lines, with pieces of one printed line that the PDF stores apart joined, in order left to right: a bullet
+    and its text ('•' at 48, 'your Account balance ...' at 66, the text stored first), on one baseline and close
+    together. Raised TM set apart ('Amex Send (TM)'). Sorted top to bottom."""
+    mid = lambda l: (l[1] + l[3]) / 2
+    groups = []
+    for l in sorted(page_lines(page, clip, marks_apart=True), key=lambda l: l[0]):
+        g = next((g for g in groups if abs(mid(g[-1]) - mid(l)) < 3 and 0 <= l[0] - g[-1][2] + 1 < 30), None)
+        if g:
+            g.append(l)
+        else:
+            groups.append([l])
+    out = []
+    for g in groups:
+        m = g[0]
+        for l in g[1:]:
+            m = (m[0], min(m[1], l[1]), l[2], max(m[3], l[3]), m[4] + " " + l[4],
+                 m[5] + [(" ", m[5][-1][1] if m[5] else False)] + l[5], max(m[6], l[6]))
+        out.append(m)
     return sorted(out, key=lambda l: (round(l[1]), l[0]))
 
 
@@ -108,12 +130,12 @@ class Out:
         self.rows = []
 
     def add(self, page, part, heading, sub, text, new=False):
-        text = clean(text)
+        text = clean(text if isinstance(text, str) else join_lines(text))
         if not text:
             return
         key = [part, heading, sub]
         if not new and self.rows and self.rows[-1][1:4] == key:
-            self.rows[-1][4] += " " + text
+            self.rows[-1][4] = clean(join_lines([self.rows[-1][4], text]))
         else:
             self.rows.append([page] + key + [text])
 
@@ -157,6 +179,14 @@ class Reader:
                 continue
             if re.fullmatch(r"Card Member Agreement: Part \d of \d|Supplement to the Card Member Agreement", clean(t)):
                 self.set_part(t)
+                prev = None; i += 1
+                continue
+            nxt = ls[i + 1] if i + 1 < len(ls) else None
+            if all_bold(l) and not re.search(r"[.:]$", t.strip()) and nxt is not None and any(
+                    b.y0 - 1 <= (nxt[1] + nxt[3]) / 2 <= b.y1 + 1 for b in bars) and l[3] <= nxt[1] + 4:
+                # a bold line alone right above a black bar, set no larger than the text: a heading (Charles Schwab
+                # Platinum: 'How Your Reward Program Works' over the card's bar)
+                self.set_h1(t)
                 prev = None; i += 1
                 continue
             if all_bold(l) and l[6] >= body + 0.9:
@@ -204,9 +234,9 @@ class Reader:
                 for k, (sy, st) in enumerate(subs):
                     ny = subs[k + 1][0] if k + 1 < len(subs) else 1e9
                     self.out.add(pno, self.part, self.heading(), name + " > " + clean(st),
-                                 " ".join(l[4] for l in txt if sy - 3 <= l[1] < ny - 3), new=True)
+                                 [l[4] for l in txt if sy - 3 <= l[1] < ny - 3], new=True)
             else:
-                self.out.add(pno, self.part, self.heading(), name, " ".join(l[4] for l in txt), new=True)
+                self.out.add(pno, self.part, self.heading(), name, [l[4] for l in txt], new=True)
 
     def read_page(self, page, pno):
         self.page = page
@@ -284,7 +314,7 @@ def lines_b(page, clip=None):
     """page_lines, top to bottom. Two text columns sit close together here, so only these pieces of one printed line
     stored apart are joined: a lone bullet and the text after it ('●' / 'Cash Advance'); a bold run-in ending in ':'
     and its sentence ('How we calculate interest:' / 'We use the Average Daily Balance ...')."""
-    ls = list(page_lines(page, clip))
+    ls = list(page_lines(page, clip, marks_apart=True))
     mid = lambda l: (l[1] + l[3]) / 2
     starts = [l for l in ls if l[4].strip() in ("●", "•") or (all_bold(l) and l[4].rstrip().endswith(":"))]
     for m in sorted(starts, key=lambda l: l[0], reverse=True):
@@ -358,7 +388,7 @@ class ReaderB(Reader):
                 group = clean(" ".join(l[4] for l in cl[0]))
                 continue
             if len(cells) == 1 or not any(cl[1:]):
-                t = " ".join(l[4] for l in cl[0])
+                t = join_lines([l[4] for l in cl[0]])
                 group = ""
                 if cl[0] and all(all_bold(l) for l in cl[0]):
                     self.set_bar(t)
@@ -386,10 +416,10 @@ class ReaderB(Reader):
                 for k, (sy, st) in enumerate(subs):
                     ny = subs[k + 1][0] if k + 1 < len(subs) else 1e9
                     self.out.add(pno, self.part, self.heading(), (name or group) + " > " + clean(st),
-                                 " ".join(l[4] for l in txt if sy - 3 <= l[1] < ny - 3), new=True)
+                                 [l[4] for l in txt if sy - 3 <= l[1] < ny - 3], new=True)
             else:
                 # a table cell's text as printed: no sub-items inside it
-                self.out.add(pno, self.part, self.heading(), name, " ".join(l[4] for l in txt), new=True)
+                self.out.add(pno, self.part, self.heading(), name, [l[4] for l in txt], new=True)
         self.bar, self.group, self.sub = "", "", ""
         below = [l for l in keep if (l[1] + l[3]) / 2 > bottom + 1]
         self.flow(pno, below, body, [])
@@ -500,7 +530,7 @@ def check(quarter):
         name = os.path.basename(f)
         src = collections.Counter()
         for page in pymupdf.open(f):
-            for l in page_lines(page):
+            for l in page_lines(page, marks_apart=True):
                 if not (PAGE_NO.fullmatch(clean(l[4])) and l[1] > page.rect.height - 80):
                     src.update(words(l[4]))
         out, seen, last = collections.Counter(), set(), None
