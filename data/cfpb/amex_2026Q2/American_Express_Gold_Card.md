@@ -12,15 +12,9 @@
 
 An American Express network card, usable anywhere the network is taken (data/cfpb/DECISIONS.md). The text word for word, under the documents' own headings, in the order printed, with the page after each passage.
 
-Left out here: 2 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
+Left out here: 41 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
 
 ## Card Member Agreement: Part 1 of 3
-
-As of: 06/30/2026 (page 1)
-
-Issuer: American Express National Bank (page 1)
-
-American Express® Gold Card (page 1)
 
 ### Rates and Fees Table
 
@@ -140,27 +134,9 @@ Part 1, Part 2, Part 3 and any supplements or amendments make up your Card Membe
 
 ### About this Agreement
 
-**Your Card Member Agreement**
-
-This document together with Part 1 and Part 3 make up the Card Member Agreement (Agreement) for the Account identified on page 1 of Part 1. Any supplements or amendments are also part of the Agreement. When you use the Account (or you sign or keep the Card), you agree to the terms of the Agreement. If you have not yet used the Account or made a payment on the Account after receiving a billing statement, you can cancel your Card without obligation to pay any fees. (page 5)
-
-**Changing the Agreement**
-
-We may change this Agreement, subject to applicable law. This written Agreement is a final expression of the agreement governing the Account. The written Agreement may not be modified or amended by any alleged oral agreement. (page 5)
-
 **Definitions**
 
 We, us, and our mean the issuer shown on page 1 of Part 1. You and your mean the person who applied for this Account and for whom we opened the Account. We will refer to you as either the Basic or Primary Card Member. You may request Additional Cards (which include Companion Cards, if available) for Additional Card Members. Card means any American Express Card or other device that we issue to access your Account. A charge is any amount added to your Account, such as purchases, cash advances, fees, and interest charges. A purchase is a charge for goods, services, or person-to-person transactions. A cash advance is a charge to get cash or cash equivalents, including travelers cheques, gift cheques, foreign currency, money orders, digital currency, casino gaming chips, race track wagers, and other offline and online betting transactions. A person-to-person transaction is a charge for funds sent to another person or a charge to add funds to your Amex SendTM Account. A plan is a portion of your Account balance that you have selected to pay through a set number of monthly payments using Plan It. The Closing Date appears on each billing statement and is the last day of the billing period covered by the billing statement. (page 5)
-
-### About using your Card
-
-**Using the Card**
-
-You may use the Card to make charges. We decide whether to approve a charge, based on how you spend and pay on this Account and other Accounts you have with us. You agree to use the Card for personal, family, or household purposes only. We also consider your credit history and score and your personal resources that we know about. However, if there is a Spending Limit on page 1 of Part 1 of this Agreement, then your Account has a preset Spending Limit. If at any time your total balance exceeds this Spending Limit, we are more likely to decline to authorize your charges. We may approve charges that cause your total balance to exceed the Spending Limit. If we do, you must still pay us for those charges. We may also decline to authorize charges, even if they do not cause your total balance to exceed the Spending Limit. We may change or remove the Spending Limit at any time. You may arrange for certain merchants and third parties to store your Card number and expiration date, so that, for example: the merchant may charge your Account at regular intervals; or you may make charges using that stored Card information. We may (but are not required to) tell these merchants and third parties if your expiration date or Card number changes or if your Account status is updated, including if your Account is cancelled. If you do not want us to share your updated Account information, please contact us using the number on the back of your Card. Keep your Card safe and don't let anyone else use it. If your Card is lost or stolen or your Account is being used without your permission, contact us right away. You may not use your Account for illegal activities. (page 5)
-
-**Declined transactions**
-
-We may decline to authorize a charge for various reasons, including if we suspect fraud or based on our assessment of your creditworthiness, even if your Account is not in default. We are not responsible for any losses you incur if we do not authorize a charge or if any merchant refuses to accept the Card. (page 5)
 
 ### About Account Features
 
@@ -177,10 +153,6 @@ We may offer you Plan It, which allows you to create a payment plan for qualifyi
 If you have Pay Over Time, we assign a Pay Over Time Limit to your Account, which is shown on page 1 of Part 1 and on each billing statement. The Pay Over Time Limit applies to the total of your Pay Over Time, Cash Advance, and Plan balances. Your Pay Over Time balance cannot exceed your Pay Over Time Limit. If the addition of a charge would cause your Pay Over Time balance to exceed your Pay Over Time Limit, that charge will be added to your Pay In Full balance. When there is a delay in posting cash advances or plans to your Account, the total of your Pay Over Time, Cash Advance, and Plan balances may exceed your Pay Over Time Limit. The Pay Over Time Limit is not a spending limit. We may approve or decline a charge regardless of whether your Card Account balance is greater or less than your Pay Over Time Limit. We may increase or reduce your Pay Over Time Limit at any time. We may do so even if you pay on time and your Account is not in default. We will tell you if we change your Pay Over Time Limit. You must pay in full, by the Payment Due Date, all charges that are not added to a Pay Over Time, Cash Advance, or Plan balance. (page 6)
 
 ### About Payments
-
-**Promise to pay**
-
-You promise to pay all charges added to your Account, including charges that you or your Additional Card Members make, or permit others to make, even if you or they do not present the Card or sign for the transaction. (page 6)
 
 **When you must pay**
 
@@ -227,137 +199,3 @@ For the first day of a billing period, the beginning balance is the ending balan
 **Other methods**
 
 To figure the ADB and interest charges, we may use other formulas or methods that produce equivalent results. Also, we may choose not to charge interest on certain types of charges. (page 7)
-
-### About Covered Borrowers
-
-**Military Lending Act**
-
-Federal law provides important protections to members of the Armed Forces and their dependents relating to extensions of consumer credit. In general, the cost of consumer credit to a member of the Armed Forces and his or her dependent may not exceed an annual percentage rate of 36 percent. This rate must include, as applicable to the credit transaction or account: the costs associated with credit insurance premiums; fees for ancillary products sold in connection with the credit transaction; any application fee charged (other than certain application fees for specified credit transactions or accounts); and any participation fee (other than certain participation fees for a credit card account). To listen to this statement, as well as a description of your payment obligation for this Account, call us at 855-531-0379. If you are a covered borrower under the Military Lending Act, the Arbitration provision of the Claims Resolution section of this Agreement will not apply to you in connection with this Account. However, if you elect arbitration, we will comply with our obligations under the Claims Resolution section of this Agreement. (page 7)
-
-### About Additional Card Members
-
-**Additional Card Members**
-
-We may issue Additional Cards on your Account at your request. Additional Card Members can use your Account subject to the terms of this Agreement and we may report their use of your Account to credit reporting agencies. If an Annual Fee applies to Additional Cards on your Account, it is shown on page 2 of Part 1 of this Agreement. You are responsible for all use of your Account by Additional Card Members and anyone they allow to use your Account and you must pay for all charges made. You also authorize us to give Additional Card Members information about your Account and to discuss it with them. Contact us if you want to cancel an Additional Card Member's ability to use your Account. If an Annual Fee applies for an Additional Card, please refer to the refund policy disclosed in the Closing or suspending your Account sub-section of Part 3 of this Agreement. If a single Annual Fee applies for a group of Additional Cards on your Account, this policy will apply when you cancel the Additional Card on which the fee was assessed. (page 8)
-
-## Card Member Agreement: Part 3 of 3
-
-### Other important information
-
-#### How we may contact you
-
-**Sending you notices**
-
-We send notices by U.S. mail, courier, or electronically using the information in our records. We consider a notice given when we mail it or deliver it electronically. (page 8)
-
-**Servicing and Collections**
-
-If we need to contact you to service your Account or to collect amounts you owe, you authorize us (and our affiliates, agents and contractors, such as debt collection agencies and service providers) to contact you at any phone number or email address you provide, from which you contact us, or at which we believe we can reach you. We may contact you in any way, such as calling, texting, emailing, sending mobile application push notifications or using any other method of communication permitted by law. We may contact you using an automated dialer or prerecorded messages. We may contact you on a mobile, wireless or similar device, even if you are charged for it. (page 8)
-
-**Changing your contact information**
-
-You must notify us immediately if you change your mailing address, email address, or telephone number. If you have more than one Account, you need to notify us separately for each Account. We may update your billing address if we receive information that it has changed or is incorrect. (page 8)
-
-**Disputed charges**
-
-If you dispute a charge with a merchant, we may credit the Account for all or part of the disputed charge. If we do so, you assign and transfer to us all rights and claims (excluding tort claims) against the merchant. You agree that you will not pursue any claim against the merchant for the credited amount and you will cooperate with us if we decide to do so. (page 8)
-
-**Credit reports**
-
-You agree that we will obtain credit reports about you, investigate your ability to pay, and obtain information about you from other sources including information to verify and re-verify your employment and income. And you agree that we will use such information for any purposes (for example, marketing to you or evaluating you for a new Account), subject to applicable law. You agree that we will give information about the Account to credit reporting agencies. We will tell a credit reporting agency if you fail to comply with the terms of this Agreement. This may have a negative impact on your credit report. If you believe information we have given to a credit reporting agency is incorrect, write to us at: American Express Credit Bureau Unit, P.O. Box 981537, El Paso, TX 79998-1537. When you write to us, tell us the specific information you believe is incorrect. (page 8)
-
-**Default**
-
-We may consider your Account to be in default if: • you violate a provision of this Agreement, • you give us false information, • you file for bankruptcy, • you default under another agreement you have with us or an affiliate, or • we believe you are unable or unwilling to pay your debts when due. If we consider your Account in default, or if you become incapacitated or die, we may, to the extent permitted by federal and applicable state law: • suspend your ability to make charges, • cancel or suspend any feature on your Account, • require you to pay more than your Minimum Payment Due immediately, and • require you to pay your Account balance immediately. (page 8)
-
-**Collection costs**
-
-You agree to pay all reasonable costs, including attorneys' fees, that we incur to collect amounts you owe. (page 8)
-
-**Closing or suspending your Account**
-
-We may, at any time and for any reason: cancel your Account, suspend your ability to make charges, or cancel or suspend any feature on your Account. If we do any of these, you must still pay us for all charges under the terms of this Agreement. We may agree to reinstate your Account, reinstate any Additional Cards issued on your Account, and charge you any applicable annual fees and a fee to reinstate the Account. You may close your Account by calling us or writing to us. If an Annual Fee applies, we will refund this fee if you notify us that you are voluntarily closing your Account within 30 days after the Closing Date of the billing statement on which that fee appears. For cancellations after this 30-day period, the Annual Fee is non-refundable. If your billing address is in the Commonwealth of Massachusetts at the time you close your Account, this policy will not apply to you. If your Account is cancelled and we re-open it at your request, we may charge you a $25 fee. (page 8)
-
-**When you pay us by check; permission for electronic debit**
-
-When you pay us by check, you authorize us to use information from your check (such as routing number, account number and check serial number) to make a one-time electronic fund transfer from your bank or other asset account. When we do this, your payment may be withdrawn from your bank or other asset account as soon as the same day we receive your check, and you will not receive that check back from your bank or financial institution. In certain circumstances, we may process your payment as a check transaction. (page 9)
-
-**Converting charges made in a foreign currency**
-
-If you make a charge in a foreign currency, AE Exposure Management Ltd. ("AEEML") will convert it into U.S. dollars on the date we or our agents process it, so that we bill you for the charge in U.S. dollars based upon this conversion. Unless a particular rate is required by law, AEEML will choose a conversion rate that is acceptable to us for that date. The rate AEEML uses is no more than the highest official rate published by a government agency or the highest interbank rate AEEML identifies from customary banking sources on the conversion date or the prior business day. This rate may differ from rates that are in effect on the date of your charge. We will bill charges converted by establishments (such as airlines) at the rates they use. (page 9)
-
-**Privacy Act of 1974**
-
-Some federal agencies may accept the Card under authority of statute. When you make charges at these agencies, we collect certain charge information. That information may be put to routine uses such as processing, billing, and collections. It may also be aggregated for reporting, analysis and marketing use. Other routine uses by agencies may be published in the Federal Register. (page 9)
-
-**Insurance products**
-
-We or our affiliates may tell you about insurance and non-insurance products, services or features that may have a fee. One of our affiliates may act on behalf of a provider of these products. The affiliate may be compensated for this. The insurance products are not offered or sold by us or on our behalf. Our affiliates may get additional compensation when AMEX Assurance Company or another affiliate is the insurer or reinsurer. Compensation may influence what products and providers we or our affiliates tell you about. We may share information about you with our affiliates so they can identify products that may interest you. We may be compensated for this information. (page 9)
-
-**Changing benefits**
-
-We have the right to add, modify or remove any benefit, feature or service included with or related to your Account at our discretion. (page 9)
-
-**Assigning the Agreement**
-
-We may sell, transfer or assign this Agreement and your Account. We may do so at any time without notifying you. You may not sell, assign or transfer your Account or any of your obligations under this Agreement. (page 9)
-
-**We do not waive our rights**
-
-We may choose to delay enforcing or to not exercise rights under this Agreement. If we do this, we do not waive our rights to exercise or enforce them on any other occasion. (page 9)
-
-**Governing law**
-
-Utah law and federal law govern this Agreement and your Account without regard to internal principles of conflicts of law. We entered into this Agreement with you in Utah, where we are located and hold your Account. Maryland residents: If your Account has a Maryland billing address, we elect to offer your Account pursuant to Title 12, Subtitle 9 of the Maryland Commercial Law Article to the extent, if any, that Maryland law applies to your Account. (page 9)
-
-**Notice to Oregon Residents**
-
-Service charges not in excess of those permitted by law will be charged on the outstanding balances from month to month. You may pay more than the Minimum Payment Due, up to your entire outstanding balance, at any time. (page 9)
-
-**Notice for residents of Washington State**
-
-In accordance with the Revised Code of Washington Statutes, Section 63.14.167, you are not responsible for payment of interest charges that result solely from a merchant's failure to transmit to us within seven working days a credit for goods or services accepted for return or forgiven if you have notified us of the merchant's delay in posting such credit, or our failure to post such credit to your Account within three working days of our receipt of the credit. (page 9)
-
-### Claims Resolution
-
-Most customer concerns can be resolved by calling our Customer Service Department at the number listed on the back of your Card. In the event Customer Service is unable to resolve a complaint to your satisfaction, this section explains how claims can be resolved through mediation, arbitration or litigation. It includes an arbitration provision. You may reject the arbitration provision by sending us written notice within 45 days after your first Card purchase. See Your Right to Reject Arbitration below. For this section, you and us includes any corporate parents, subsidiaries, affiliates or related persons or entities. Claim means any current or future claim, dispute or controversy relating to your Account(s), this Agreement, or any agreement or relationship you have or had with us, except for the validity, enforceability or scope of the Arbitration provision. Claim includes but is not limited to: (1) initial claims, counterclaims, crossclaims and third-party claims; (2) claims based upon contract, tort, fraud, statute, regulation, common law and equity; (3) claims by or against any third party using or providing any product, service or benefit in connection with any account; and (4) claims that arise from or relate to (a) any account created under any of the agreements, or any balances on any such account, (b) advertisements, promotions or statements related to any accounts, goods or services financed under any accounts or terms of financing, (c) benefits and services related to Card Membership (including fee-based or free benefit programs, enrollment services and rewards programs) and (d) your application for any account. You may not sell, assign or transfer a claim. (page 9)
-
-**Sending a Claim Notice**
-
-Before beginning a lawsuit, mediation or arbitration, you and we agree to send a written notice (a claim notice) to each party against whom a claim is asserted, in order to provide an opportunity to resolve the claim informally or through mediation. Go to americanexpress.com/claim for a sample claim notice. The claim notice must describe the claim and state the specific relief demanded. Notice to you may be provided by your billing statement or sent to your billing address. Notice to us must include your name, address and Account number and be sent to American Express ADR c/o CT Corporation System, 28 Liberty Street, New York, New York 10005. If the claim proceeds to arbitration, the amount of any relief demanded in a claim notice will not be disclosed to the arbitrator until after the arbitrator rules. (page 9)
-
-**Mediation**
-
-In mediation, a neutral mediator helps parties resolve a claim. The mediator does not decide the claim but helps parties reach agreement. Before beginning mediation, you or we must first send a claim notice. Within 30 days after sending or receiving a claim notice, you or we may submit the claim to JAMS (1-800-352-5267, jamsadr.com) or the American Arbitration Association ("AAA") (1-800-778- 7879, adr.org) for mediation. We will pay the fees of the mediator. All mediation-related communications are confidential, inadmissible in court and not subject to discovery. All applicable statutes of limitation will be tolled from the date you or we send the claim notice until termination of the mediation. Either you or we may terminate the mediation at any time. The submission or failure to submit a claim to mediation will not affect your or our right to elect arbitration. (page 10)
-
-**Arbitration**
-
-You or we may elect to resolve any claim by individual arbitration. Claims are decided by a neutral arbitrator. If arbitration is chosen by any party, neither you nor we will have the right to litigate that claim in court or have a jury trial on that claim. Further, you and we will not have the right to participate in a representative capacity or as a member of any class pertaining to any claim subject to arbitration. Arbitration procedures are generally simpler than the rules that apply in court, and discovery is more limited. The arbitrator's authority is limited to claims between you and us alone. Claims may not be joined or consolidated unless you and we agree in writing. An arbitration award and any judgment confirming it will apply only to the specific case and cannot be used in any other case except to enforce the award. The arbitrator's decisions are as enforceable as any court order and are subject to very limited review by a court. Except as set forth below, the arbitrator's decision will be final and binding. Other rights you or we would have in court may also not be available in arbitration. (page 10)
-
-**Initiating Arbitration**
-
-Before beginning arbitration, you or we must first send a claim notice. Claims will be referred to either JAMS or AAA, as selected by the party electing arbitration. Claims will be resolved pursuant to this Arbitration provision and the selected organization's rules in effect when the claim is filed, except where those rules conflict with this Agreement. If we choose the organization, you may select the other within 30 days after receiving notice of our selection. Contact JAMS or AAA to begin an arbitration or for other information. Claims also may be referred to another arbitration organization if you and we agree in writing or to an arbitrator appointed pursuant to section 5 of the Federal Arbitration Act, 9 U.S.C. sec. 1-16 (FAA). We will not elect arbitration for any claim you file in small claims court, so long as the claim is individual and pending only in that court. You or we may otherwise elect to arbitrate any claim at any time unless it has been filed in court and trial has begun or final judgment has been entered. Either you or we may delay enforcing or not exercise rights under this Arbitration provision, including the right to arbitrate a claim, without waiving the right to exercise or enforce those rights. (page 10)
-
-**Limitations on Arbitration**
-
-If either party elects to resolve a claim by arbitration, that claim will be arbitrated on an individual basis. There will be no right or authority for any claims to be arbitrated on a class action basis or on bases involving claims brought in a purported representative capacity on behalf of the general public, other Card Members, or other persons similarly situated. Notwithstanding any other provision and without waiving the right to appeal such decision, if any portion of these Limitations on Arbitration is deemed invalid or unenforceable, then the entire Arbitration provision (other than this sentence) will not apply. (page 10)
-
-**Arbitration Procedures**
-
-This Arbitration provision is governed by the FAA. The arbitrator will apply applicable substantive law, statutes of limitations and privileges. The arbitrator will not apply any federal or state rules of civil procedure or evidence in matters relating to evidence or discovery. Subject to the Limitations on Arbitration, the arbitrator may otherwise award any relief available in court. You and we agree that the arbitration will be confidential. You and we agree that we will not disclose the content of the arbitration proceeding or its outcome to anyone, but you or we may notify any government authority of the claim as permitted or required by law. If your claim is for $10,000 or less, you may choose whether the arbitration will be conducted solely on the basis of documents, through a telephonic hearing, or by an in-person hearing. At any party's request, the arbitrator will provide a brief written explanation of the award. The arbitrator's award will be final and binding, subject to each party's right to appeal as stated in this section and/or to challenge or appeal an arbitration award pursuant to the FAA. To initiate an appeal, a party must notify the arbitration organization and all parties in writing within 35 days after the arbitrator's award is issued. The arbitration organization will appoint a three-arbitrator panel to decide anew, by majority vote based on written submissions, any aspect of the decision objected to. The appeal will otherwise proceed pursuant to the arbitration organization's appellate rules. Judgment upon any award may be entered in any court having jurisdiction. At your election, arbitration hearings will take place in the federal judicial district of your residence. (page 10)
-
-**Arbitration Fees and Costs**
-
-You will be responsible for paying your share of any arbitration fees (including filing, administrative, hearing or other fees), but only up to the amount of the filing fees you would have incurred if you had brought a claim in court. We will be responsible for any additional arbitration fees. At your written request, we will consider in good faith making a temporary advance of your share of any arbitration fees, or paying for the reasonable fees of an expert appointed by the arbitrator for good cause. (page 10)
-
-**Additional Arbitration Awards**
-
-If the arbitrator rules in your favor for an amount greater than any final offer we made before the final hearing in arbitration, the arbitrator's award will include: (1) any money to which you are entitled, but in no case less than $5,000; and (2) any reasonable attorneys' fees, costs and expert and other witness fees. (page 10)
-
-**Your Right to Reject Arbitration**
-
-You may reject this Arbitration provision by sending a written rejection notice to us at: American Express, P.O. Box 981556, El Paso, TX 79998. Go to americanexpress.com/reject for a sample rejection notice. Your rejection notice must be mailed within 45 days after your first Card purchase. Your rejection notice must state that you reject the Arbitration provision and include your name, address, Account number and personal signature. No one else may sign the rejection notice. If your rejection notice complies with these requirements, this Arbitration provision and any other arbitration provisions in the Card Member Agreements for any other currently open American Express Accounts you have will not apply to you, except for Corporate Card Accounts and any claims subject to pending litigation or arbitration at the time you send your rejection notice. Rejection of this Arbitration provision will not affect your other rights or responsibilities under this Claims Resolution section or the Agreement. Rejecting this Arbitration provision will not affect your ability to use your Card or any other benefit, product or service you may have with your Account. (page 10)
-
-**Continuation**
-
-This section will survive termination of your Account, voluntary payment of your Account balance, any legal proceeding to collect a debt, any bankruptcy and any sale of your Account (in the case of a sale, its terms will apply to the buyer of your Account). If any portion of this Claims Resolution section, except as otherwise provided in the Limitations on Arbitration subsection, is deemed invalid or unenforceable, it will not invalidate the remaining portions of this Claims Resolution section. (page 11)
