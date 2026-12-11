@@ -86,9 +86,17 @@ def page_lines(page, clip=None):
             if not "".join(c[0] for c in chars).strip():
                 continue
             text, pieces, prev = "", [], None
+            last = ""  # the last visible character
             for ch, bb, bold, size in chars:
-                if ch in "  ":
+                if ch in "\u2009\u200a":  # thin spaces inside a word ("A\u2009P\u2009R")
                     continue
+                # Discover prints a bullet as '•' followed by one or two invisible marks (\x07) that the clean-up
+                # would read as more bullets ('• • •'); a mark right after a bullet is dropped (a mark alone, as in
+                # '“\x07Card”', is the bullet and stays)
+                if ch == "\u0007" and last in ("•", "\u0007"):
+                    continue
+                if ch.strip():
+                    last = ch
                 gap = bb[0] - prev[1][2] if prev else 0
                 sep = " " if prev and ch != " " and prev[0] != " " and gap > size * 0.2 else ""
                 if pieces and pieces[-1][1] == bold:
@@ -281,8 +289,10 @@ def read_capone(pdf):
                 prev_head_y = y0
                 continue
             prev_head_y = None
-            m = re.match(r"^•\s*([“\"][^”\"]{1,60}[”\"])\s*(.*)$", t)  # a Glossary entry: '•"Account" means ...'
-            if st["heading"] == "Glossary" and m:
+            # a Glossary entry: a bold quoted term opening a line, with or without a bullet before it
+            # ('•"Account" means ...'; Kohl's Rewards Visa: '"Account" means ...')
+            m = re.match(r"^(?:•\s*)?([“\"][^”\"]{1,60}[”\"])\s*(.*)$", t)
+            if st["heading"] == "Glossary" and m and any(b for tx, b in pieces[:2] if tx.strip()):
                 st["sub"] = clean(m.group(1))
                 out.add(pno, "Customer Agreement", st["heading"], st["sub"], "", t)
                 continue
