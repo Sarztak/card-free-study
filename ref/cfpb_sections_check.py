@@ -17,19 +17,23 @@ ap.add_argument("--quarter", default="2026_Q2")
 ap.add_argument("--issuer", default="JPMORGAN_CHASE_BANK_NATIONAL_ASSOCIATION")
 ap.add_argument("-v", action="store_true")
 ap.add_argument("--tables", action="store_true", help="pages 1-2 (the rates and fees table) instead of page 3 on")
+ap.add_argument("--pricing", action="store_true", help="separate pricing tables (Citi), every page")
 a = ap.parse_args()
-name = "table_text" if a.tables else "sections"
+name = "pricing_text" if a.pricing else "table_text" if a.tables else "sections"
 rows = list(csv.DictReader(open(os.path.join(ROOT, "%s_%s_%s.csv" % (name, a.issuer, a.quarter)), newline="")))
 for r in rows:  # pages 1-2: 'part' is the table part, 'heading' may hold 'Group > Label'
     if a.tables:
         r["section"], r["part"] = r["part"], ""
+    if a.pricing:  # part = section; the table's column names count once, like the agreement text's
+        r["section"], r["part"] = r["part"], r["column"]
 first = {r["file"]: int(r["first_rules_page"]) for r in csv.DictReader(open(os.path.join(ROOT, "rules", "versions.csv")))
          if r["issuer"] == a.issuer and r["quarter"] == a.quarter}
 bad = 0
 for f in sorted({r["file"] for r in rows}):
     doc = pymupdf.open(os.path.join(ROOT, a.issuer, a.quarter, f))
     src = collections.Counter()
-    for p in (range(0, first[f] - 1) if a.tables else range(first[f] - 1, len(doc))):
+    pages = range(len(doc)) if a.pricing else range(0, first[f] - 1) if a.tables else range(first[f] - 1, len(doc))
+    for p in pages:
         ws = doc[p].get_text("words")
         per_line = collections.Counter((w[5], w[6]) for w in ws)
         carry = ""  # a word broken at a line end by a soft hyphen joins the next word, as the reader joins it
@@ -43,7 +47,7 @@ for f in sorted({r["file"] for r in rows}):
                 src.update(words(carry + w[4])); carry = ""
     out = collections.Counter()
     mine = [r for r in rows if r["file"] == f]
-    for s in {r["section"] for r in mine}:
+    for s in {r["section"] for r in mine if not r["section"].startswith("(")}:
         out.update(words(s.replace("Rates and Fees Table > ", "").replace("Under the table", "")))
     if a.tables:
         out.update(words("CARDMEMBER AGREEMENT RATES AND FEES TABLE"))

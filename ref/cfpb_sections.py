@@ -26,7 +26,7 @@ import argparse, csv, os, re, sys
 import pymupdf
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "cfpb")
-FOOTER = re.compile(r"^(\d{1,2}|[A-Z]{3}\d{5}|CFB\d+)$")
+FOOTER = re.compile(r"^(\d{1,2}|[A-Z]{3}\d{5}|CFB\d+|\d{3}[A-Z]?(/\d{3}[A-Z]?)* v\d+|v\d+)$")  # page numbers, form codes ('COL00072', '089 v28')
 
 
 def is_bold(span):
@@ -579,6 +579,206 @@ def main_tables():
     print("%d items from %d agreements -> %s" % (len(rows), len({r["file"] for r in rows}), os.path.relpath(out)))
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Separate pricing tables (Citi: "Fact Sheet / Pricing Information Table"), as printed
+# ---------------------------------------------------------------------------------------------------------------
+def black_boxes(page):
+    """Filled dark rectangles: the title bars ('Interest Rates and Interest Charges', 'Fees') and the header box of a
+    table's first column ('Details About Your Interest Rates')."""
+    out = []
+    for g in page.get_drawings():
+        f = g.get("fill")
+        if f and max(f) < 0.3 and g["rect"].width > 20 and g["rect"].height > 8:
+            out.append(g["rect"])
+    return out
+
+
+def cell_lines(page, y0, y1, cells):
+    """Each cell's lines in the PDF's order, each line a list of (text, bold) spans."""
+    out = [[] for _ in cells]
+    for b in page.get_text("dict")["blocks"]:
+        for l in b.get("lines", []):
+            parts = [[] for _ in cells]
+            for sp in l["spans"]:
+                cx, cy = (sp["bbox"][0] + sp["bbox"][2]) / 2, (sp["bbox"][1] + sp["bbox"][3]) / 2
+                if not (y0 <= cy <= y1) or margin_mark(page, sp["bbox"][0], sp["text"]):
+                    continue
+                for k, (x0, x1) in enumerate(cells):
+                    if x0 <= cx <= x1:
+                        parts[k].append((sp["text"], is_bold(sp) and bool(sp["text"].strip())))
+            for k in range(len(cells)):
+                if "".join(t for t, _ in parts[k]).strip():
+                    out[k].append((l["bbox"][1], l["bbox"][0], parts[k]))
+    return [[spans for _, _, spans in sorted(c, key=lambda x: (round(x[0]), x[1]))] for c in out]
+
+
+def line_text(spans):
+    return "".join(t for t, _ in spans)
+
+
+def bullet_lead(spans):
+    """'• Balance Transfer: Either ...' -> ('Balance Transfer', 'Either ...'): a bullet followed by a bold lead-in
+    and a colon (the colon bold or not, the rest bold or not); else None."""
+    t = clean(line_text(spans).replace("\u0007", "•"))
+    if not t.startswith("•"):
+        return None
+    body = t.lstrip("• ").strip()
+    bold = clean("".join(txt for txt, b in spans if b).replace("\u0007", "").replace("•", "")).strip()
+    m = re.match(r"^([^:]{2,60}):\s*(.*)$", body)
+    # the words before the colon must be bold: 'Late Payment' (bold) ': Up to $41'
+    if m and bold and (bold.startswith(m.group(1).strip()) or m.group(1).strip().startswith(bold.rstrip(":").strip())):
+        return m.group(1).strip(), m.group(2).strip()
+    return None
+
+
+def read_pricing_table(pdf):
+    """[part, heading, column, text, page] for a separate pricing table.
+
+    Title bars (filled dark, full width) start a part. In the ruled tables, a row whose first box is dark is a header
+    row: its first box titles the part, its other boxes name the columns. A row of one box is a line across the table.
+    A box of bullets with bold lead-ins ('• Balance Transfer: ...') gives one item per bullet, under the row's label.
+    Under the tables: a paragraph starts at a bold lead-in ending in ':' or '.' ('Note:', 'Protections.'); a line all
+    in bold is a heading for the paragraphs after it."""
+    doc = pymupdf.open(pdf)
+    out = []
+    form_codes = []
+    state = {"part": "", "columns": None, "group": ""}
+
+    def add(part, heading, col, text, pno):
+        text = clean(text)
+        if not text:
+            return
+        if out and out[-1][:3] == [part, heading, col]:
+            out[-1][3] += " " + text
+        else:
+            out.append([part, heading, col, text, pno])
+
+    for pi in range(len(doc)):
+        page, pno = doc[pi], pi + 1
+        w = page.rect.width
+        boxes = black_boxes(page)
+        bars = [b for b in boxes if b.width > w * 0.6]
+        rows = grid(page)
+        events = [(b.y0, 0, ("bar", b)) for b in bars] + [(r[0], 1, ("row", r)) for r in rows]
+        in_rows = lambda x, y: any(r[0] <= y <= r[1] and r[2][0][0] <= x <= r[2][-1][1] for r in rows)
+        in_bar = lambda x, y: any(b.x0 <= x <= b.x1 and b.y0 <= y <= b.y1 for b in bars)
+        free = []
+        for b in page.get_text("dict")["blocks"]:
+            for l in b.get("lines", []):
+                spans = [(s["text"], is_bold(s) and bool(s["text"].strip())) for s in l["spans"]]
+                t = line_text(spans).strip()
+                x0, y0, x1, y1 = l["bbox"]
+                # the table's form code and version ('089 v28', '408S v27', '520/521 v31'): kept as an item
+                if re.fullmatch(r"\d{3}[A-Z]?(/\d{3}[A-Z]?)* v\d+", t):
+                    form_codes.append((t, pno))
+                    continue
+                if not t or FOOTER.match(t) or margin_mark(page, x0, t):
+                    continue
+                if in_rows((x0 + x1) / 2, (y0 + y1) / 2) or in_bar((x0 + x1) / 2, (y0 + y1) / 2):
+                    continue
+                free.append((y0, x0, y1, spans))
+        # free lines that sit above the first table on the page and above every bar are the document title
+        events += [(f[0], 2, ("line", f)) for f in free]
+        for _, _, (kind, obj) in sorted(events, key=lambda e: (e[0], e[1])):
+            if kind == "bar":
+                txt = clean(page.get_textbox(obj))
+                state.update(part=txt, columns=None, group="")
+                continue
+            if kind == "row":
+                y0, y1, cells = obj
+                cl = cell_lines(page, y0, y1, cells)
+                texts = [clean(" ".join(line_text(l) for l in c)) for c in cl]
+                first = cells[0]
+                dark = any(b.x0 - 1 <= (first[0] + first[1]) / 2 <= b.x1 + 1 and b.y0 - 1 <= (y0 + y1) / 2 <= b.y1 + 1
+                           for b in boxes if b not in bars)
+                if dark:  # header row
+                    state.update(part=texts[0], columns=texts, group="")
+                    continue
+                if len(cells) == 1:
+                    add(state["part"], "(line across the table)", "", texts[0], pno)
+                    continue
+                label = heading_name(texts[0]) if texts[0] else (out[-1][1].split(" > ")[0] if out else "(continued)")
+                cols = state["columns"] if state["columns"] and len(state["columns"]) == len(cells) else [""] * len(cells)
+                for k in range(1, len(cells)):
+                    leads = [bullet_lead(l) for l in cl[k]]
+                    if len(cells) == 2 and any(leads):
+                        h = None
+                        for l, ld in zip(cl[k], leads):
+                            if ld:
+                                h = label + " > " + heading_name(ld[0])
+                                add(state["part"], h, cols[k], ld[1], pno)
+                            else:
+                                add(state["part"], h or label, cols[k], line_text(l), pno)
+                    else:
+                        add(state["part"], label, cols[k], texts[k], pno)
+                continue
+            # a free line
+            y0, x0, y1, spans = obj
+            t = clean(line_text(spans))
+            whole_bold = all(b for txt, b in spans if txt.strip())
+            bold_prefix = ""
+            for txt, b in spans:
+                if b:
+                    bold_prefix += txt
+                else:
+                    break
+            lead = bold_prefix.strip()
+            if not out or (out[-1][0] == "(document title)" and len(out) == 1):
+                # before any table: the document's title ('Fact Sheet' / 'Pricing Information Table')
+                add("(document title)", "(document title)", "", t, pno)
+                continue
+            if whole_bold and len(t) < 120 and not re.search(r"[.:]$", t):
+                state["group"] = heading_name(t)
+                state["part"] = "Under the tables"
+                state["heading"] = state["group"]
+                continue
+            if lead and re.search(r"[.:]$", lead) and len(lead) < 60 and not whole_bold:
+                state["part"] = "Under the tables"
+                h = heading_name(lead.rstrip(".:"))
+                state["heading"] = (state["group"] + " > " + h) if state["group"] else h
+                add(state["part"], state["heading"], "", t[len(clean(bold_prefix)):].strip() if t.startswith(clean(bold_prefix)) else t, pno)
+                continue
+            if state["part"] != "Under the tables" and (rows or bars) and y0 > max([r[1] for r in rows] + [0]):
+                state["part"], state["heading"] = "Under the tables", "(text)"
+            if state["part"] == "Under the tables":
+                # a paragraph after a gap starts a new item when it has no lead-in
+                prev = state.get("prev_y1")
+                if prev is not None and y0 - prev > 6 and state.get("heading") and not state["heading"].startswith("("):
+                    if not state["group"]:
+                        state["heading"] = "(text)"
+                add(state["part"], state.get("heading") or "(text)", "", t, pno)
+            else:
+                # above the tables: the document's title ('Fact Sheet' / 'Pricing Information Table')
+                add("(document title)", "(document title)", "", t, pno)
+            state["prev_y1"] = y1
+            continue
+    for t, pno in form_codes:
+        add("(form code)", "(form code)", "", t, pno)
+    return out
+
+
+def main_pricing():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quarter", default="2026_Q2")
+    ap.add_argument("--issuer", default="CITIBANK_N.A.")
+    ap.add_argument("--match", default="Pricing_and_Information_Table", help="file names to read")
+    ap.add_argument("--only")
+    a = ap.parse_args(sys.argv[2:])
+    with open(os.path.join(ROOT, "manifest.csv"), newline="") as f:
+        files = sorted(r["file"] for r in csv.DictReader(f) if r["issuer"] == a.issuer and r["quarter"] == a.quarter
+                       and a.match in r["file"] and (not a.only or r["file"] == a.only))
+    rows = []
+    for fname in files:
+        for p, h, c, t, pg in read_pricing_table(os.path.join(ROOT, a.issuer, a.quarter, fname)):
+            rows.append(dict(file=fname, page=pg, part=p, heading=h, column=c, text=t))
+    out = os.path.join(ROOT, "pricing_text_%s_%s.csv" % (a.issuer, a.quarter))
+    with open(out, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]), quoting=csv.QUOTE_ALL)
+        w.writeheader(); w.writerows(rows)
+    print("%d items from %d files -> %s" % (len(rows), len(files), os.path.relpath(out)))
+
+
 if __name__ == "__main__":
     # 'tables' as the first argument: pages 1-2 instead of page 3 on
-    main_tables() if sys.argv[1:2] == ["tables"] else main()
+    # 'tables': pages 1-2 of a combined agreement; 'pricing': a separate pricing table (Citi); else page 3 on
+    {"tables": main_tables, "pricing": main_pricing}.get(sys.argv[1] if len(sys.argv) > 1 else "", main)()

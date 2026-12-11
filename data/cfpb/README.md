@@ -49,3 +49,18 @@ An item with no value reads one of:
 - "Credit Limit" (COL00040, 079, 086, 093, 095, 099) instead of "Credit Access Line" (the other 18), with different wording; the same six have an "Over-the-Credit-Limit Fee" row.
 - "Promotional Financing" (Disney vacation packages): COL00040, 062 only.
 - COL00094 and 098: the interest-free period text lacks three bullets the others have (trailing interest; transfers, checks and cash advances have no interest-free period; not paying them loses it), and repeats "You can regain..." instead.
+
+## Citi (2026 Q2): Pricing and Information Tables
+
+Citi files each card as two PDFs, a Cardmember Agreement and a "Pricing and Information Table" (its rates and fees table), with the same filing number. Store cards (Best Buy, Home Depot, Macy's, ...) and addenda are left out for now. Read so far: the pricing tables of Citi's 14 own cards (the agreements come next).
+
+| File | What's in it |
+|---|---|
+| `citi_2026Q2/<Product>_Pricing.md` | One file per product: the table's text word for word under its own headings, page after each passage |
+| `citi_2026Q2_pricing.csv` | A row per product, the same 36 columns for each (title and form code, then 31 items as printed) |
+| `citi_2026Q2_pricing_quotes.csv` | Every value with its printed label and page |
+| `pricing_text_CITIBANK_N.A._2026_Q2.csv` | What the reader read: part, heading, column, text, page |
+
+Made with `.venv/bin/python -I ref/cfpb_sections.py pricing` (reader), `python3 -I ref/cfpb_pricing_out.py` (outputs), checked with `.venv/bin/python -I ref/cfpb_sections_check.py --pricing --issuer CITIBANK_N.A.` (every word on every page in the output: 14 of 14, none missing or extra).
+
+How the table is read: the black title bars ("Interest Rates and Interest Charges", "Fees") start a part; in the ruled tables, a row whose first box is black is a header row naming the columns ("Details About Your Interest Rates | Daily Periodic Rate | For Variable Rates: U.S. Prime Rate Plus"); a box of bullets with bold lead-ins gives one item per bullet ("Transaction Fees > Balance Transfer"); under the tables, a paragraph starts at a bold lead-in ending in ":" or ".". The title above the tables ("Fact Sheet / Pricing Information Table") and the form code at the foot ("089 v28") are kept as their own items. Labels are compared without case ("When It Applies" / "When it Applies"); the printed label is in the quotes file.
