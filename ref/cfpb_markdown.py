@@ -97,15 +97,10 @@ def main():
                   "| Pages | %s |" % (m["pages"] if m else ""), ""]
         lines += ["Pages 1-2 and page 3 on: the agreement's text word for word, under its own headings; "
                   "then numbers a script read from pages 1-2. "
-                  "Items other Chase agreements have and this one doesn't are listed at the end.", "", LEFT_OUT, ""]
+                  "", LEFT_OUT, ""]
         lines += ["## Rates and fees table (pages 1-2)", "",
                   "Every box of the table and every note and footnote under it, word for word.", ""]
-        def label(r):
-            bits = r["Item"].split(" > ")
-            if bits[-1] == "(section introduction)":
-                return bits[0] + " (section)"
-            return bits[1] if r["Part"].startswith("Agreement") and len(bits) == 3 else bits[-1]
-        absent = [label(r) for r in items if r["Value"].startswith(NONE)]
+        # an item only another agreement prints (the combined table's columns are every agreement's items) is left out
         items = [r for r in items if not r["Value"].startswith(NONE)]
         # each group's items together, groups in the order they first appear
         table = [r for r in items if r["Part"].startswith("Rates")]
@@ -143,9 +138,6 @@ def main():
                 cur_head = head
             page = " (page %s)" % r["Page"] if r["Page"] else ""
             lines += [("*%s:* " % part if part else "") + tidy(r["Value"]) + page, ""]
-        if absent:
-            lines += ["## Not in this agreement", "", "Other Chase agreements have these; this one doesn't: " +
-                      "; ".join(dict.fromkeys(absent)) + ".", ""]
         fname = "%s_%s.md" % (code, re.sub(r"[^A-Za-z0-9]+", "_", product).strip("_"))
         with open(os.path.join(out, fname), "w", encoding="utf-8") as f:
             f.write("\n".join(lines))
