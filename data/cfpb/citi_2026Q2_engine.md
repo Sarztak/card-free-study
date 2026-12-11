@@ -71,7 +71,7 @@ Where every card says the same, it says "all 14". Cards are named where they dif
    - Citi Flex Pay: eligible purchases moved into a plan. Interest "from the start of the Billing Period following the Billing Period when you created the Citi Flex Pay".
    - Citi Flex Loan: "Funds provided to you by check or by direct deposit", repaid in the plan, interest from the day posted, no grace.
    - Charged either an APR or a Plan Fee: "A monthly fee of up to 1.72% of each Transaction moved to a Citi Flex Plan".
-   - Monthly payment: with an APR, an amortized amount ("Bx (IPAPR/12) / (1-(1+IPAPR/12)-N)"); with a Plan Fee, "dividing the initial Citi Flex Plan balance by the selected repayment period", plus the fee.
+   - Monthly payment: with an APR, an amortized amount ("B x (IPAPR/12) / (1-(1+IPAPR/12)-N)"); with a Plan Fee, "dividing the initial Citi Flex Plan balance by the selected repayment period", plus the fee.
    - Left out of the Adjusted New Balance (the 1% and the grace amount); its payment added to the minimum.
    - Paid early by the rule above the minimum when its APR is the highest.
    - Cancelled after three unpaid minimums: "add the balance of any canceled Citi Flex Plan to the Purchase balance, retaining the Citi Flex Plan APR".
