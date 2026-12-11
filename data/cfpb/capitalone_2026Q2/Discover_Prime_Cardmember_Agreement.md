@@ -80,7 +80,7 @@ We will use a method called “daily balance (including current transactions).�
 
 #### Footnote 2
 
-2The Cash Advance APR is equal to the Prime Rate plus a margin of 21.74%. ©2026 Discover, a division of Capital One, N.A., Member FDIC (page 1)
+2The Cash Advance APR is equal to the Prime Rate plus a margin of 21.74%. (page 1)
 
 ## Agreement
 

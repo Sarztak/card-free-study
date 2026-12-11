@@ -10,7 +10,7 @@
 | Title as printed | Credit Card Agreement for Consumer No Preset Spending Limit Cards in Capital One, N.A. |
 | Agreement title as printed | Capital One Customer Agreement |
 | Form codes | BR424013 M-138539 COF Customer Agreement 480 |
-| Printed at the foot of the pages |  |
+| Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / ©2024 Capital One Capital One is a federally registered service mark. All rights reserved. |
 
 A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 
@@ -68,7 +68,7 @@ The daily periodic rate for your Pay Over Time Purchase APR is between 0.05340% 
 
 **How Do You Calculate The Interest Charge?**
 
-We use a method called Average Daily Balance (excluding new purchases). Under this method, we first calculate your daily Pay Over Time balance; 1) take the beginning Pay Over Time balance and add the periodic interest charge on the previous day’s Pay Over Time balance, then 2) subtract any payments and credits applied to the Pay Over Time balance as of that day. The result is the daily balance. However, new purchase amounts are not added to the daily balances. Next, to find your Average Daily Balance: add the daily Pay Over Time balances together, and divide the sum by the number of days in the billing cycle. Also, transactions subject to a grace period are not added to the daily balance. Next, to find your Average Daily Balance: 1) add the daily Pay Over Time balances together, and 2) divide the sum by the number of days in the billing cycle. At the end of each billing cycle, we determine your Interest Charge as follows: 1) multiply your Average Daily Balance by the Pay Over Time Purchase daily periodic rate (Pay Over Time Purchase APR divided by 365) and 2) multiply the result by the number of days in the billing period. NOTE: Due to rounding, this calculation may vary from the interest charge actually assessed. ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. (page 1)
+We use a method called Average Daily Balance (excluding new purchases). Under this method, we first calculate your daily Pay Over Time balance; 1) take the beginning Pay Over Time balance and add the periodic interest charge on the previous day’s Pay Over Time balance, then 2) subtract any payments and credits applied to the Pay Over Time balance as of that day. The result is the daily balance. However, new purchase amounts are not added to the daily balances. Next, to find your Average Daily Balance: add the daily Pay Over Time balances together, and divide the sum by the number of days in the billing cycle. Also, transactions subject to a grace period are not added to the daily balance. Next, to find your Average Daily Balance: 1) add the daily Pay Over Time balances together, and 2) divide the sum by the number of days in the billing cycle. At the end of each billing cycle, we determine your Interest Charge as follows: 1) multiply your Average Daily Balance by the Pay Over Time Purchase daily periodic rate (Pay Over Time Purchase APR divided by 365) and 2) multiply the result by the number of days in the billing period. NOTE: Due to rounding, this calculation may vary from the interest charge actually assessed. (page 1)
 
 ## Agreement
 
@@ -258,7 +258,7 @@ This Agreement will be binding on, and benefit, any of your and our successors a
 
 **“Fees”**
 
-• “Fees” means charges imposed on your Account not based on the Annual Percentage Rates. ©2024 Capital One Capital One is a federally registered service mark. All rights reserved. (page 7)
+• “Fees” means charges imposed on your Account not based on the Annual Percentage Rates. (page 7)
 
 **“Interest Charges”**
 

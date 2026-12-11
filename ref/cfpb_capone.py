@@ -140,9 +140,9 @@ def dark_boxes(page, limit=0.9):
             and g["rect"].width > 20 and g["rect"].height > 6]
 
 
-def pricing_page(page, pno, out, foot_y):
+def pricing_page(page, pno, out, foot_y, cop=()):
     """A first page of pricing: a ruled table, with a title above and notes below."""
-    lines = [l for l in page_lines(page) if l[1] < foot_y]
+    lines = [l for l in page_lines(page) if l[1] < foot_y and l not in cop]
     boxes = dark_boxes(page)
     # the table starts at its first title bar; anything ruled above it is not the table (Discover's logo sits in a
     # small ruled frame, with the page title inside it)
@@ -213,17 +213,34 @@ def pricing_page(page, pno, out, foot_y):
         out.add(pno, "Notes", (group + " > " if group else "") + (head or "(text)"), "", "", t)
 
 
+def copyright_lines(page):
+    """The copyright block: a line opening with '©' and the lines printed directly under it ('©2026 Capital One.
+    Capital One is a federally registered service mark. ...'; '© 2014 Capital One' / '... service mark.' / 'All
+    rights reserved.'), wherever on the page it sits."""
+    ls = sorted(page_lines(page), key=lambda l: (l[1], l[0]))
+    out = []
+    for i, l in enumerate(ls):
+        if l[4].startswith("©"):
+            block = [l]
+            for m in ls[i + 1:]:
+                if 0 <= m[1] - block[-1][1] <= block[-1][6] * 1.6 and m[0] < block[-1][2] and m[2] > block[-1][0] - 60:
+                    block.append(m)
+                elif m[1] > block[-1][1] + block[-1][6] * 1.6:
+                    break
+            out += [b for b in block if b not in out]
+    return out
+
+
 def foot_items(page, pno, out, issuer):
-    """The foot of the page: copyright, form codes, page number (left out). Returns the y above which text runs."""
+    """The foot of the page: copyright block, form codes, page number (left out). Returns (the y above which the
+    page's text runs, the copyright lines, wherever they sit)."""
     ls = page_lines(page)
     h = page.rect.height
+    cop = copyright_lines(page)
     body = collections.Counter(round(l[6]) for l in ls).most_common(1)[0][0] if ls else 10
     foot = [l for l in ls if l[1] > h - 60 and (l[6] < body - 0.5 or re.fullmatch(r"[-–\s]*\d+[-–\s]*", l[4]))]
-    # a foot line is small type at the bottom, or a page number; read the block they form, from its top
-    if not foot:
-        return h
-    top = min(l[1] for l in foot)
-    for l in sorted([l for l in ls if l[1] >= top - 1], key=lambda l: (round(l[1]), l[0])):
+    top = min(l[1] for l in foot) if foot else h
+    for l in sorted(cop + [l for l in ls if l[1] >= top - 1 and l not in cop], key=lambda l: (round(l[1]), l[0])):
         t = l[4]
         if re.fullmatch(r"[-–\s]*\d+[-–\s]*", t):
             continue  # page number
@@ -231,7 +248,7 @@ def foot_items(page, pno, out, issuer):
             out.add(pno, "(form code)", "", "", "", t)
         else:
             out.add(pno, "(footer)", "", "", "", t)
-    return top - 1
+    return top - 1, cop
 
 
 def read_capone(pdf):
@@ -240,11 +257,11 @@ def read_capone(pdf):
     st = {"heading": "", "sub": "", "title": False}
     for pi, page in enumerate(doc):
         pno = pi + 1
-        foot_y = foot_items(page, pno, out, C1)
+        foot_y, cop = foot_items(page, pno, out, C1)
         if pno == 1:
-            pricing_page(page, pno, out, foot_y)
+            pricing_page(page, pno, out, foot_y, cop)
             continue
-        ls = [l for l in page_lines(page) if l[1] < foot_y]
+        ls = [l for l in page_lines(page) if l[1] < foot_y and l not in cop]
         if not ls:
             continue
         body = collections.Counter(round(l[6]) for l in ls).most_common(1)[0][0]
@@ -279,11 +296,11 @@ def read_discover(pdf):
     st = {"section": "", "heading": "", "sub": ""}
     for pi, page in enumerate(doc):
         pno = pi + 1
-        foot_y = foot_items(page, pno, out, DB)
+        foot_y, cop = foot_items(page, pno, out, DB)
         if pno == 1:
-            pricing_page(page, pno, out, foot_y)
+            pricing_page(page, pno, out, foot_y, cop)
             continue
-        ls = [l for l in page_lines(page) if l[1] < foot_y]
+        ls = [l for l in page_lines(page) if l[1] < foot_y and l not in cop]
         if not ls:
             continue
         w = page.rect.width

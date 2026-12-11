@@ -10,7 +10,7 @@
 | Title as printed | Credit Card Agreement for Teamster Privilege Cards in Capital One, N.A. |
 | Agreement title as printed | Capital One Customer Agreement |
 | Form codes | BR420376 M-136590 COF Customer Agreement 472 |
-| Printed at the foot of the pages |  |
+| Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / ©2023 Capital One Capital One is a federally registered service mark. All rights reserved. |
 
 A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 
@@ -80,7 +80,7 @@ The daily periodic rate for your Non-Introductory Purchase APR is between 0.0394
 
 **How Do You Calculate the Interest Charge?**
 
-We use a method called Average Daily Balance (including new transactions). Under this method, we first calculate your daily balance; for each segment, 1) take the beginning balance and add in new transactions and the periodic interest charge on the previous day’s balance, then 2) subtract any payments and credits for that segment as of that day. The result is the daily balance for each segment. However, if you paid your previous month’s balance in full (or if your balance was zero or a credit amount), new transactions which post to your purchase or special purchase segments are not added to the daily balances. Also, transactions subject to a grace period are not added to the daily balances. Next, to find your Average Daily Balance: 1) add the daily balances together for each segment, and 2) divide the sum by the number of days in the billing cycle. At the end of each billing cycle, we determine your Interest Charge as follows: 1) multiply your Average Daily Balance by the daily periodic rate (APR divided by 365) for that segment, and 2) multiply the result by the number of days in the billing period. NOTE: Due to rounding or a minimum interest charge, this calculation may vary from the interest charge actually assessed. ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. (page 1)
+We use a method called Average Daily Balance (including new transactions). Under this method, we first calculate your daily balance; for each segment, 1) take the beginning balance and add in new transactions and the periodic interest charge on the previous day’s balance, then 2) subtract any payments and credits for that segment as of that day. The result is the daily balance for each segment. However, if you paid your previous month’s balance in full (or if your balance was zero or a credit amount), new transactions which post to your purchase or special purchase segments are not added to the daily balances. Also, transactions subject to a grace period are not added to the daily balances. Next, to find your Average Daily Balance: 1) add the daily balances together for each segment, and 2) divide the sum by the number of days in the billing cycle. At the end of each billing cycle, we determine your Interest Charge as follows: 1) multiply your Average Daily Balance by the daily periodic rate (APR divided by 365) for that segment, and 2) multiply the result by the number of days in the billing period. NOTE: Due to rounding or a minimum interest charge, this calculation may vary from the interest charge actually assessed. (page 1)
 
 ## Agreement
 
@@ -290,7 +290,7 @@ This Agreement will be binding on, and benefit, any of your and our successors a
 
 **“Item”**
 
-• “Item” means a check, draft, money order or other negotiable instrument you use to pay your Account. This includes any image of these instruments. This does not include an Access Check. ©2023 Capital One Capital One is a federally registered service mark. All rights reserved. (page 7)
+• “Item” means a check, draft, money order or other negotiable instrument you use to pay your Account. This includes any image of these instruments. This does not include an Access Check. (page 7)
 
 **“Payment Card Network”**
 

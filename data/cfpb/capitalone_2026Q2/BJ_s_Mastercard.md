@@ -10,7 +10,7 @@
 | Title as printed | Credit Card Agreement for B J’s (BJ’s) One Mastercard® and BJ’s One+ Mastercard® in Capital One, N.A. |
 | Agreement title as printed | Capital One Customer Agreement |
 | Form codes | BR418244 M-135469 COF Customer Agreement 466 |
-| Printed at the foot of the pages |  |
+| Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / © 2022 Capital One Capital One is a federally registered service mark. All rights reserved. |
 
 A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 
@@ -82,7 +82,7 @@ The daily periodic rate for your Purchase APR is 0.05477% and 0.07805%; Balance 
 
 **How Do You Calculate The Interest Charge?**
 
-We use a method called Average Daily Balance (including new transactions). Under this method, we first calculate your daily balance; for each Credit Plan, we 1) take the beginning balance and add in new transactions and the periodic interest charge on the previous day’s balance, then 2) subtract any payments and credits for that Credit Plan as of that day. The result is the daily balance for each Credit Plan. However, if you paid your previous month’s nonpromotional purchases balance in full (or if your balance was zero or a credit amount), new transactions which post to your purchase or special purchase Credit Plans are not added to the daily balances. Also, transactions subject to a grace period are not added to the daily balances. Next, to find your Average Daily Balance we 1) add the daily balances together for each Credit Plan, and 2) divide the sum by the number of days in the Billing Cycle. At the end of each Billing Cycle, we determine your Interest Charge as follows: 1) multiply your Average Daily Balance by the daily periodic rate (APR divided by 365) for each Credit Plan and 2) multiply the result by the number of days in the billing period. We add the Interest Charges for all Credit Plans together. The result is your total Interest Charge for the Billing Cycle. NOTE: Due to rounding or a minimum interest charge, this calculation may vary from the interest charge actually assessed. ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. (page 1)
+We use a method called Average Daily Balance (including new transactions). Under this method, we first calculate your daily balance; for each Credit Plan, we 1) take the beginning balance and add in new transactions and the periodic interest charge on the previous day’s balance, then 2) subtract any payments and credits for that Credit Plan as of that day. The result is the daily balance for each Credit Plan. However, if you paid your previous month’s nonpromotional purchases balance in full (or if your balance was zero or a credit amount), new transactions which post to your purchase or special purchase Credit Plans are not added to the daily balances. Also, transactions subject to a grace period are not added to the daily balances. Next, to find your Average Daily Balance we 1) add the daily balances together for each Credit Plan, and 2) divide the sum by the number of days in the Billing Cycle. At the end of each Billing Cycle, we determine your Interest Charge as follows: 1) multiply your Average Daily Balance by the daily periodic rate (APR divided by 365) for each Credit Plan and 2) multiply the result by the number of days in the billing period. We add the Interest Charges for all Credit Plans together. The result is your total Interest Charge for the Billing Cycle. NOTE: Due to rounding or a minimum interest charge, this calculation may vary from the interest charge actually assessed. (page 1)
 
 ## Agreement
 
@@ -270,7 +270,7 @@ If you make a transaction in a foreign currency, the Payment Card Network will c
 
 **“Card”**
 
-• “Card” means any Capital One credit card associated with your Account. This includes all renewals and substitutions. It also means any other access device for your Account we give you that allows you to obtain credit, including any Account number. © 2022 Capital One Capital One is a federally registered service mark. All rights reserved. (page 6)
+• “Card” means any Capital One credit card associated with your Account. This includes all renewals and substitutions. It also means any other access device for your Account we give you that allows you to obtain credit, including any Account number. (page 6)
 
 **“Cash Advance”**
 
