@@ -11,12 +11,13 @@ Usage:
   python3 -I ref/cfpb_fetch.py                          # Chase, latest quarter (issuer page)
   python3 -I ref/cfpb_fetch.py --quarter 2025_Q4        # Chase, one archived quarter (bulk zip)
   python3 -I ref/cfpb_fetch.py --list-quarters
-  python3 -I ref/cfpb_fetch.py --issuer-slug citibank-na --zip-match CITIBANK
+  python3 -I ref/cfpb_fetch.py --issuer-slug citibank-na --zip-match '^CITIBANK, N.A.$'
+  python3 -I ref/cfpb_fetch.py --quarter 2026_Q2 --dry-run      # list what a bulk zip holds, download nothing
 
 Output: data/cfpb/<ISSUER>/<quarter>/*.pdf and *.txt (pdftotext -layout),
 plus data/cfpb/manifest.csv (one row per agreement file).
 """
-import argparse, csv, hashlib, os, re, struct, subprocess, sys, time, zlib
+import argparse, csv, hashlib, html as html_lib, os, re, struct, subprocess, sys, time, zlib
 
 BASE = "https://www.consumerfinance.gov/credit-cards/agreements/"
 BULK = "https://files.consumerfinance.gov/a/assets/bulk_agreements/{q}.zip"
@@ -46,8 +47,18 @@ def list_quarters():
 
 # ---- latest quarter via issuer page -------------------------------------------------
 def issuer_page_links(slug):
-    html = get(BASE + "issuer/%s/" % slug).decode("utf-8", "replace")
-    links = sorted(set(re.findall(r'href="(https://files\.consumerfinance\.gov/[^"]+\.pdf)"', html)))
+    """Every agreement on the issuer's page. The page lists 40 at a time ('?page=2', ...): read pages until one adds
+    nothing new."""
+    links, page = set(), 1
+    while True:
+        html = get(BASE + "issuer/%s/?page=%d" % (slug, page)).decode("utf-8", "replace")
+        # links come HTML-escaped ('AT&amp;T'): unescape them
+        found = {html_lib.unescape(u) for u in re.findall(r'href="(https://files\.consumerfinance\.gov/[^"]+\.pdf)"', html)}
+        if not found - links:
+            break
+        links |= found
+        page += 1
+    links = sorted(links)
     out = []
     for u in links:
         m = re.search(r"/pdf/Q(\d)(\d{4})/([^/]+)/([^/]+\.pdf)$", u)
@@ -151,6 +162,10 @@ def parse_name(orig):
     """'COL00072 Hyatt Visa Signature Agreement.pdf-255614.pdf' -> ('COL00072', 'Hyatt Visa Signature Agreement', '255614')"""
     m = re.match(r"^([A-Z]{2,4}\d{3,})[\s._-]*(.*?)(?:\.pdf)?-(\d+)\.pdf$", orig, re.I)
     if not m:
+        # no code (e.g. Citi: 'AAdvantage_Globe_Cardmember_Agreement-577097.pdf'): the name is the product
+        m2 = re.match(r"^(.*?)(?:\.pdf)?-(\d+)(?:_\w+)?\.pdf$", orig, re.I)
+        if m2:
+            return "", re.sub(r"[\s_]+", " ", m2.group(1)).strip(" .-"), m2.group(2)
         return "", "", ""
     hint = re.sub(r"\s+", " ", m.group(2).replace("_", " ")).strip(" .-")
     if hint.lower() == "pdf":  # 'COL00035.pdf-271318.pdf': no product name in the file name
@@ -189,6 +204,7 @@ def main():
                          "Chase filed as CHASE BANK USA, N.A. before moving to JPMORGAN CHASE BANK, N.A.")
     ap.add_argument("--quarter", action="append", help="e.g. 2025_Q4; repeatable; 'all' for every quarter")
     ap.add_argument("--list-quarters", action="store_true")
+    ap.add_argument("--dry-run", action="store_true", help="with --quarter: list the matching files, download nothing")
     a = ap.parse_args()
 
     if a.list_quarters:
@@ -212,11 +228,17 @@ def main():
             url = BULK.format(q=q)
             rz = RemoteZip(url)
             rx = re.compile(a.zip_match, re.I)
-            mine = [e for e in rz.entries if "/" in e[0] and rx.search(e[0].split("/")[0])
+            # the issuer's folder is the one just above the file: 'ISSUER/file.pdf' in older zips,
+            # 'Q22026/ISSUER/file.pdf' from 2025 Q4 on (a quarter folder on top)
+            mine = [e for e in rz.entries if "/" in e[0] and rx.search(e[0].split("/")[-2])
                     and e[0].lower().endswith(".pdf")]
             print("%s: %d entries in zip, %d match %r" % (q, len(rz.entries), len(mine), a.zip_match))
+            if a.dry_run:
+                for e in mine:
+                    print("   ", e[0])
+                continue
             for e in mine:
-                folder, orig = e[0].split("/")[0], e[0].split("/")[-1]
+                folder, orig = e[0].split("/")[-2], e[0].split("/")[-1]
                 issuer = norm_issuer(folder)
                 fname = safe_name(orig)
                 if (issuer, q, fname) in rows:
