@@ -69,18 +69,50 @@ def strong(span):
     return bool(span["flags"] & 16) or any(w in f for w in ("Bold", "Semibold", "Black", "Heavy", "Demi"))
 
 
-def page_lines(page, clip=None, marks_apart=False):
+def blank_ones(spans):
+    """Wells Fargo Private Bank Visa Infinite: its text and heading fonts store the digit 1 as a blank as wide as a
+    digit ('$ ,000' stored, '$1,000' printed; ' 2.74% -' / '2 .74%' for '12.74% -' / '21.74%'; 'Procedure   (b)' for
+    'Procedure 11(b)'). Such a blank is read as 1 when a digit (or a 1 just read) is right before it, or when the
+    next character that is not an ordinary space is a digit, another such blank or one of $ % . , : - ( ). A letter
+    right before it leaves it alone (the same fonts store the Vietnamese 'ý' that way: 'qu  khách', 'k ,')."""
+    cs = [[c["c"], c, s] for s in spans for c in s["chars"]]
+    wide = lambda k: cs[k][0] == " " and ("Times" in cs[k][2]["font"] or "Type3" in cs[k][2]["font"]) \
+        and cs[k][1]["bbox"][2] - cs[k][1]["bbox"][0] > 0.42 * cs[k][2]["size"]
+    for k in range(len(cs)):
+        if not wide(k) or (k and cs[k - 1][0].isalpha()):
+            continue
+        if k and cs[k - 1][0].isdigit():
+            cs[k][0] = "1"
+            continue
+        j = k + 1
+        while j < len(cs) and cs[j][0] == " " and not wide(j):
+            j += 1
+        if j < len(cs) and (cs[j][0].isdigit() or wide(j) or cs[j][0] in "$%.,:-()"):
+            cs[k][0] = "1"
+    return [c[0] for c in cs]
+
+
+def page_lines(page, clip=None, marks_apart=False, fi_ligature=False, one_blank=False):
     """Each line: (x0, y0, x1, y1, text, pieces, size), pieces = [(text, bold)]. The text is rebuilt from the
     characters: a space where the gap between two characters is wider than a fifth of the type size; thin spaces
     dropped. With clip (x0, y0, x1, y1), only the characters inside it: a line the PDF stores across two table boxes
     ('APR for Cash Advances Non-introductory rates ...') is split at the box's edge. The printed letters are read, not
     the hidden text some PDFs attach for screen readers."""
-    out = []
+    out, spaced = [], set()
     # the printed letters, not the hidden text some Capital One PDFs attach for screen readers ('NC' printed,
     # 'North Carolina' hidden; 'APRs' printed, "A P R's (APRs)" hidden)
     for b in page.get_text("rawdict", flags=pymupdf.TEXTFLAGS_RAWDICT | pymupdf.TEXT_IGNORE_ACTUALTEXT)["blocks"]:
         for l in b.get("lines", []):
-            chars = [(c["c"], c["bbox"], strong(s), s["size"], c["origin"][1]) for s in l["spans"] for c in s["chars"]]
+            # fi_ligature (Wells Fargo): the heading font stores its 'fi' ligature as 'f' ('specifc' stored,
+            # 'specific' printed); an 'f' wider than 0.45 of the type size in that font is read as 'fi'
+            if one_blank:
+                for ch, c in zip(blank_ones(l["spans"]), [c for s in l["spans"] for c in s["chars"]]):
+                    c["c"] = ch
+            # (where the ligature is stored as 'f' + 'i', the 'i' is there already)
+            chars = [("fi" if fi_ligature and c["c"] == "f" and "Type3" in s["font"]
+                      and c["bbox"][2] - c["bbox"][0] > 0.45 * s["size"]
+                      and (k + 1 >= len(s["chars"]) or s["chars"][k + 1]["c"] != "i") else c["c"],
+                      c["bbox"], strong(s), s["size"], c["origin"][1]) for s in l["spans"] for k, c in enumerate(s["chars"])]
             if clip:
                 chars = [c for c in chars if clip[0] <= (c[1][0] + c[1][2]) / 2 <= clip[2]
                          and clip[1] <= (c[1][1] + c[1][3]) / 2 <= clip[3]]
@@ -123,14 +155,21 @@ def page_lines(page, clip=None, marks_apart=False):
             sizes = [c[3] for c in chars if c[0].strip()]
             bbox = (min(c[1][0] for c in chars), l["bbox"][1], max(c[1][2] for c in chars), l["bbox"][3]) if clip else l["bbox"]
             out.append((*bbox, text.strip(), [(t, b) for t, b in pieces if t], max(sizes) if sizes else 0))
+            if text != text.rstrip():
+                spaced.add(out[-1][:5])
     # two pieces of one printed line stored as separate lines, on the same baseline and touching ('de' + 'clared
-    # incapacity;'): joined, no space
+    # incapacity;'): joined, no space; a space if the first piece ends with one (Wells Fargo: '9. Interpreter ' +
+    # 'Certification ')
     out.sort(key=lambda l: (round(l[3], 0), l[0]))
     merged = []
     for l in out:
         m = merged[-1] if merged else None
         if m and abs(m[3] - l[3]) < 1 and abs(m[1] - l[1]) < 1.5 and 0 <= l[0] - m[2] < 0.5 and l[4] and m[4]:
-            merged[-1] = (m[0], min(m[1], l[1]), l[2], max(m[3], l[3]), m[4] + l[4], m[5] + l[5], max(m[6], l[6]))
+            sep = " " if m[:5] in spaced else ""
+            merged[-1] = (m[0], min(m[1], l[1]), l[2], max(m[3], l[3]), m[4] + sep + l[4],
+                          m[5] + ([(" ", m[5][-1][1])] if sep and m[5] else []) + l[5], max(m[6], l[6]))
+            if l[:5] in spaced:
+                spaced.add(merged[-1][:5])
         else:
             merged.append(l)
     return merged

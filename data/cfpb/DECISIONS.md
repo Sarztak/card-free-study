@@ -2,6 +2,18 @@
 
 What was decided about which agreements to read, newest first. Each entry: the decision, what it covers, and when to come back to it.
 
+## 11 Dec 2026: Wells Fargo: the 13 English cards usable anywhere read; the store card, the Spanish versions and a 2022 copy left out
+
+**Files** (2026 Q2, from the bulk zip): Wells Fargo Bank, N.A., 28 agreements (14 in English, 14 Spanish versions, "Tarjeta ..."); Wells Fargo & Company, the "Wells Fargo Active Cash Card" agreement filed twice (identical copies, "-357807.pdf" and "-357807_1_0688200000086tCAAQ.pdf").
+
+**Read: 13 English agreements of Wells Fargo Bank**, each a Visa or Mastercard card usable anywhere the network is taken: Active Cash, Autograph, Autograph Journey, Reflect, Attune World Elite, Choice Privileges, Choice Privileges Select, One Key, One Key+, The Private Bank By Invitation, Wells Fargo Advisors By Invitation, Premier Autograph Visa Infinite, Private Bank Visa Infinite.
+
+**Left out for now: store only, 1.** "Wells Fargo Retail Services Private Label": purchases only (an APR for purchases, no cash advances or balance transfers, no card network named). Downloaded, nothing extracted; to be read with the other banks' store-only cards.
+
+**Not read: the 14 Spanish versions**, as for Chase and Bank of America. Downloaded, nothing extracted.
+
+**Not read: Wells Fargo & Company's Active Cash Card agreement** (decided 11 Dec): a web page printed on 12/31/22, filed again in 2026 Q2; Wells Fargo Bank files the current Active Cash agreement (printed 6/30/26), which is read. Downloaded, nothing extracted.
+
 ## 11 Dec 2026: Bank of America: the 21 English agreements read; the 10 Spanish versions not read
 
 **Files** (2026 Q2, from the bulk zip, folder "BANK OF AMERICA, NATIONAL ASSOCIATION"): 31 agreements, 21 in English and 10 Spanish versions of English ones.
