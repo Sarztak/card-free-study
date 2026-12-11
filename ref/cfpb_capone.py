@@ -533,7 +533,7 @@ def markdown(quarter, name="capitalone_2026Q2"):
                  "| Printed at the foot of the pages | %s |" % " / ".join(dict.fromkeys(r["text"] for r in mine if r["part"] == "(footer)")), "",
                  "A card usable anywhere on its payment network (data/cfpb/DECISIONS.md). The text word for word, under "
                  "the document's own headings, in the order printed, with the page after each passage.", "",
-                 ("Left out here: %d passages reviewed as not about money (each listed with its reason in "
+                 ("Left out here: %d passages, each read: not part of planning, or nothing to set (each listed with its reason in "
                   "data/cfpb/rules/dropped_passages.csv; the full text is in capone_text_%s.csv)." % (n_left, quarter)) if n_left else
                  "Left out here: nothing. No passage of this card has been reviewed for leaving out yet.", ""]
         intro = [r for r in mine if r["part"] == "(introduction)" and text_key(r["text"]) not in REVIEWED_TEXT]

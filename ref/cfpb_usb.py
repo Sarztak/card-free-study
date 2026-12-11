@@ -345,7 +345,7 @@ def markdown(quarter, name="usb_2026Q2"):
                  "One agreement for a group of Visa or Mastercard cards, usable anywhere the network is taken "
                  "(data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order "
                  "printed, with the page after each passage.", "",
-                 ("Left out here: %d passages reviewed as not about money (each listed with its reason in "
+                 ("Left out here: %d passages, each read: not part of planning, or nothing to set (each listed with its reason in "
                   "data/cfpb/rules/dropped_passages.csv; the full text is in usb_text_%s.csv)." % (n_left, quarter))
                  if n_left else
                  "Left out here: nothing. No passage of this agreement has been reviewed for leaving out yet.", ""]

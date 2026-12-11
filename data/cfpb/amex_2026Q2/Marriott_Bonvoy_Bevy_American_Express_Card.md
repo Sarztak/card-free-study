@@ -12,7 +12,7 @@
 
 An American Express network card, usable anywhere the network is taken (data/cfpb/DECISIONS.md). The text word for word, under the documents' own headings, in the order printed, with the page after each passage.
 
-Left out here: 48 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
+Left out here: 48 passages, each read: not part of planning, or nothing to set (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
 
 ## Card Member Agreement: Part 1 of 3
 

@@ -11,7 +11,7 @@
 
 One agreement for a group of Visa or Mastercard cards, usable anywhere the network is taken (data/cfpb/DECISIONS.md). The text word for word, under the document's own headings, in the order printed, with the page after each passage.
 
-Left out here: 2 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in usb_text_2026_Q2.csv).
+Left out here: 2 passages, each read: not part of planning, or nothing to set (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in usb_text_2026_Q2.csv).
 
 ## Introduction
 

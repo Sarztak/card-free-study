@@ -12,7 +12,7 @@
 
 The text of both documents word for word, under their own headings, in the order printed, with the page after each passage.
 
-Left out here: 71 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files).
+Left out here: 71 passages, each read: not part of planning, or nothing to set (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files).
 
 ## Pricing and Information Table
 

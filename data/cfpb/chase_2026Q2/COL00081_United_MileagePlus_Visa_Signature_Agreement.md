@@ -10,7 +10,7 @@
 | Printed at the foot of the pages | Copyright ©2024 JPMorgan Chase & Co. All rights reserved. |
 
 Pages 1-2 and page 3 on: the agreement's text word for word, under its own headings; then numbers a script read from pages 1-2. 
-Left out here: 56 passages reviewed as unable to set or change how balances, interest, fees, the minimum, payments, dates or rates work, matched by their exact text; each is listed with its reason in data/cfpb/rules/dropped_passages.csv, and the full text is in the quotes table.
+Left out here: 56 passages, each read: not part of planning, or nothing to set; matched by their exact text; each is listed with its reason in data/cfpb/rules/dropped_passages.csv, and the full text is in the quotes table.
 
 ## Rates and fees table (pages 1-2)
 

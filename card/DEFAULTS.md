@@ -107,9 +107,22 @@ Not consumer law: bank regulator policy, the [Uniform Retail Credit Classificati
 - **Returned payments and their fees:** a payment that comes back unpaid (Chase's Return Payment fee, up to $40; a returned payment is also one of Chase's penalty rate triggers). How the engine should undo a payment is to be decided.
 - **Military Lending Act:** a 36 % cap on the rate for service members and their dependents; a possible setting.
 - **Variable rates:** Chase's APRs follow the Prime Rate, a new rate applying from the first day of the billing cycle in which Prime changed; the engine's rates are fixed.
-- **Available credit after a payment:** Chase may take up to 15 days to restore it.
+- **Available credit after a payment, and holds:** Chase may take up to 15 days to restore it; Bank of America may hold it "for a period of time". A merchant's temporary authorization can be larger than the purchase and lower the available credit for several days (Wells Fargo). Neither changes what is owed.
 
-**Not modelled, decided 10 Dec:** what happens after default (closing the card, demanding the whole balance, collection costs), and changes to the agreement's terms during the card's life (the law requires notice for significant changes, 12 CFR 1026.9(c)).
+**Not modelled, decided 10 Dec:** what the bank may do after a breach (the agreements call it "default": a missed minimum, going over the limit, a returned payment; the bank may then close the card, demand the whole balance, add collection costs and cancel plans), and changes to the agreement's terms during the card's life (the law requires notice for significant changes, 12 CFR 1026.9(c)).
+
+**Not part of planning, decided 11 Dec** (from reading every left-out passage of the Chase, Citi, Capital One, Discover, American Express, Bank of America and Wells Fargo agreements; each such passage's reason in `data/cfpb/rules/dropped_passages.csv` names its topic):
+- **Closing the account,** by the person or the bank. The balance is still owed on the same terms, and later postings are still charged; the payoff runs the same as on an open card that is no longer used. (Amex refunds the annual fee on closing within 30 days of its statement, and may charge $25 to reopen.)
+- **Disputes, errors and unauthorized charges** (12 CFR 1026.13): while a dispute is open the amount stays on the balance with interest running, is not required in the minimum and uses up the limit; it then comes off with its interest, or is owed with a new due date.
+- **Rewards,** including reward credits and how they count (earning, forfeiting, statement credits, the fee to reinstate lost points).
+- **Overdraft protection:** advances from the card to cover a checking account at the same bank.
+- **Secured card deposits:** the deposit sets the limit and is used against the balance only on a breach or on closing.
+- **The exchange rate:** the engine gets amounts in dollars; the foreign transaction fee is kept.
+- **Eligibility** (who may get a plan, a transfer or an offer): a transaction that is entered is assumed allowed; the credit limit is still checked.
+- **Check handling:** stop payments (Amex: $29), postdated checks, checks the bank refuses. Which balance a check goes into, its fee and its interest are terms of the card (Amex's older agreements, Wells Fargo's SUPERCHECKS).
+- **Additional cards:** the current settings handle them, because their transactions land on the same account. On some cards (Amex) each additional card has a fee, so the account's annual fee may be higher.
+- **Legal liability:** joint holders, death, sale of the account, damages for unlawful use.
+- **Optional payment-service fees** (an expedited payment taken by an agent; 12 CFR 1026.10(e) allows a fee only for that). The usual ways to pay are free and credited the day they arrive by the cut-off.
 
 ## Level 2: grace period (decided 6 Dec)
 **Law** ([12 CFR 1026.54](https://www.consumerfinance.gov/rules-policy/regulations/1026/54/) and its commentary): no card has to offer a grace period. If one does: the statement goes out at least 21 days before it ends (1026.5(b)(2)(ii)(A)(2)); when it is lost, no interest for days in billing cycles before the most recent one (54(a)(1)(i)), and none on any part of the statement repaid by the due date (54(a)(1)(ii)); the official example charges interest only on the part left unpaid, and on new purchases from their date (comment 54(a)(1)-6).

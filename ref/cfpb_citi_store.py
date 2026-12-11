@@ -379,7 +379,7 @@ def markdown(quarter, name="citi_2026Q2"):
                                                                    and r["document"] == "agreement" and r["part"] == "(footer)"), "",
                  "A store co-branded card usable anywhere on its card network (data/cfpb/DECISIONS.md). The text of both "
                  "documents word for word, under their own headings, in the order printed, with the page after each passage.", "",
-                 ("Left out here: %d passages reviewed as not about money (each listed with its reason in "
+                 ("Left out here: %d passages, each read: not part of planning, or nothing to set (each listed with its reason in "
                   "data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files)." % n_left) if n_left else
                  "Left out here: nothing. No passage of this card has been reviewed for leaving out yet.", "",
                  "## Addendum: pricing table", ""]

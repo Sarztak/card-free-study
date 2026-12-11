@@ -14,7 +14,7 @@
 
 A Visa or Mastercard card, usable anywhere the network is taken (data/cfpb/DECISIONS.md). A web page printed to PDF: the text word for word, under the document's own headings, in the order printed, with the page after each passage; the 'back to the top' links left out.
 
-Left out here: 81 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in wf_text_2026_Q2.csv).
+Left out here: 81 passages, each read: not part of planning, or nothing to set (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in wf_text_2026_Q2.csv).
 
 ## Part 1: Using Your Account
 

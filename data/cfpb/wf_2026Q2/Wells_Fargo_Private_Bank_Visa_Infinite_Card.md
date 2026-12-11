@@ -14,7 +14,7 @@
 
 A Visa or Mastercard card, usable anywhere the network is taken (data/cfpb/DECISIONS.md). A web page printed to PDF: the text word for word, under the document's own headings, in the order printed, with the page after each passage; the 'back to the top' links left out.
 
-Left out here: 81 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in wf_text_2026_Q2.csv).
+Left out here: 80 passages, each read: not part of planning, or nothing to set (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in wf_text_2026_Q2.csv).
 
 ## Part 1: Using Your Account
 
@@ -51,6 +51,10 @@ We may either allow the transaction without increasing your Credit Limit or deny
 ### 1. How can you get Cash Advances?
 
 ◦ Cash Advances from ATMs You may have limits on how much and how frequently you can use your Credit Card for Cash Advances from ATMs. If you have a Cash Advance limit, it will be on your monthly statement. The ATM owner may also restrict how you can use it. Your Cash Advance amount will include any fees that the ATM owner charges you. (page 5)
+
+### 2. How can you use SUPERCHECKS™ on your Account?
+
+You can access your Account with SUPERCHECKS similar to how you write a check on a deposit account. SUPERCHECKS will post as a Balance Transfer. They will include transaction fees and interest. The following restrictions apply to SUPERCHECKS: ◦ Payment on Other Wells Fargo Accounts: You cannot use SUPERCHECKS to pay on any Wells Fargo account. ◦ Allowed User: Only the person whose name is printed on the check can use them. ◦ Allowed Currency: You can only write them in U.S. dollars. ◦ Certified: SUPERCHECKS cannot be certified. ◦ Payment Disputes: If you use SUPERCHECKS to pay a merchant for property or services and a dispute between you and the merchant arises, you cannot file a claim against us as a result. We can put conditions on using SUPERCHECKS checks. We can also choose whether to reject, decline, and return unpaid any SUPERCHECKS checks or advances. (page 5)
 
 ### 8. How does an international transaction in foreign currency convert to U.S. dollars?
 

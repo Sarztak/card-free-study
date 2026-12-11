@@ -64,6 +64,8 @@ All variable: "Prime Rate means the highest U.S. Prime Rate published in the rat
 
 The same minimum, payments and interest as section 1, with one difference in the penalty: "If the penalty APR applies to a balance, it will apply to charges added to that balance 15 or more days after we send you notice." Their late fee is capped at "the Minimum Payment Due" (not the prior statement's). Prime is read "on the Closing Date of the billing period"; "The variable penalty APR will not exceed 29.99%."
 
+They also set terms for convenience checks (not in the 18 current agreements): "If you use a convenience check, we will apply the: ● cash advance APR if you make it payable to cash, to you, or to a bank, brokerage or similar asset account, or to a mortgage or insurance provider. ● purchase APR if you make it payable to a merchant. ● balance transfer APR if you use it to transfer a balance from another creditor." The fee: "This fee is 3% of the transaction, with a minimum of $5." "We will add the fee to the same balance that we add the convenience check transaction to." Interest: "If you use a convenience check and we honor it, we will charge interest beginning as of the date we receive the check. You cannot avoid paying interest on convenience check transactions." The stop-payment fee ("We will charge $29 each time you ask us to stop payment on a convenience check") is check handling, not part of planning (card/DEFAULTS.md).
+
 ## 3. What the engine has no setting for
 
 1. **The minimum as a largest-of-three**: interest plus 1% of the balance (without interest, penalty fees, the amount over the limit and plans), 2% of the balance, or $40; penalty fees, past due and plan payments added after. Discover Prime has the same shape with other numbers.
@@ -76,6 +78,7 @@ The same minimum, payments and interest as section 1, with one difference in the
 8. **Foreign transaction fee** (as Chase and Citi): 2.7%.
 9. **A cash advance limit**: "We may make part of your Credit Limit available for cash advances (Cash Advance Limit)."
 10. **A person-to-person limit**: "Your person-to-person transactions may not exceed $2,000 within any 30-day period." Person-to-person transactions are purchases ("A purchase is a charge for goods, services, or person-to-person transactions."), so only the limit is new.
+11. **Convenience checks** (the two older agreements, section 2): a check goes into the cash advance, purchase or transfer balance by its payee, with its own fee (3%, at least $5) into the same balance, and interest from the day the check is received, with no grace even when it counts as a purchase.
 
 ## 4. The charge cards (left out of the engine for now)
 
@@ -94,7 +97,7 @@ The engine would need the same split as Capital One's No Preset card (a part pai
 
 **New options:** the minimum as a largest-of-three with penalty fees added after (shared with Discover Prime); a fraction of the amount over the limit in the minimum; the daily rate rounded to a ten-thousandth of a percent; refunds to the related balance.
 
-**New settings:** penalty on new transactions after one late payment (shared with Chase and Citi); Plan It as a fixed-installment plan with a monthly fee (shared); variable rates; foreign transaction fee; cash advance limit.
+**New settings:** penalty on new transactions after one late payment (shared with Chase and Citi); Plan It as a fixed-installment plan with a monthly fee (shared); variable rates; foreign transaction fee; cash advance limit; convenience checks (the older agreements): a fee of their own, and no grace as purchases.
 
 **Unknown:** the payment cut-off time; whether a paid late fee is still added to the minimum ("penalty fees shown on the billing statement"); equal rates ("in any order we choose").
 

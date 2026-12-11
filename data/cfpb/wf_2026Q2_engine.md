@@ -22,6 +22,7 @@ The agreement text is the same across the 13 cards except: the network named (Vi
 | When interest starts | the day of the transaction | "For most transactions: We charge interest beginning on the date you make the transaction on your Account. ◦ For fees: We charge interest beginning on the Billing Cycle’s first day after the previous Billing Cycle in which the fee posted to your Account." | Transactions match; **fees differ**: no interest in the cycle a fee posts (as Chase) |
 | Late fee in the balance | from the day charged | "This beginning balance includes any unpaid fees from the previous Billing Cycle and any late fees that we charged you during the current Billing Cycle." | **Differs**: a late fee charged during a cycle counts from that cycle's first day |
 | Where a transfer goes | its own balance | "Purchases and Balance Transfers: We add these amounts to the Purchase balance on the transaction date that your statement shows." | Same rate, so the same interest; transfers stay without grace |
+| SUPERCHECKS | — | "SUPERCHECKS will post as a Balance Transfer. They will include transaction fees and interest." | Matches: a check is a balance transfer, with the transfer fee and rate |
 
 ### The minimum
 

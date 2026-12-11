@@ -12,7 +12,7 @@
 
 An American Express network card, usable anywhere the network is taken (data/cfpb/DECISIONS.md). The text word for word, under the documents' own headings, in the order printed, with the page after each passage.
 
-Left out here: 57 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
+Left out here: 56 passages, each read: not part of planning, or nothing to set (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in amex_text_2026_Q2.csv).
 
 ## Cardmember Agreement: Part 1 of 2
 
@@ -207,3 +207,9 @@ To figure the ADB and interest charges, we may use other formulas or methods tha
 **Determining the Prime Rate**
 
 We use the Prime Rate from the rates section of The Wall Street Journal. The Prime Rate for each billing period is the Prime Rate published in The Wall Street Journal on the Closing Date of the billing period. The Wall Street Journal may not publish the Prime Rate on that day. If it does not, we will use the Prime Rate from the previous day it was published. If The Wall Street Journal is no longer published, we may use the Prime Rate from any other newspaper of general circulation in New York, New York. Or we may choose to use a similar published rate. If the Prime Rate increases, variable APRs (and corresponding DPRs) will increase. In that case, you may pay more interest and may have a higher Minimum Payment Due. When the Prime Rate changes, the resulting changes to variable APRs take effect as of the first day of the billing period. (page 7)
+
+#### Other important information
+
+**Convenience checks**
+
+Convenience checks (including balance transfer checks) are checks that we may send you to access your Account. The following terms will apply to use of those checks unless otherwise disclosed with the check. If you use a convenience check, we may decline it. If we decline it, you may have to pay returned check fees or other penalties to whomever you wrote the check. If you use a convenience check and we honor it, we will charge interest beginning as of the date we receive the check. You cannot avoid paying interest on convenience check transactions. We will charge a fee for each convenience check transaction. This fee is 3% of the transaction, with a minimum of $5. This fee is a finance charge. We will add the fee to the same balance that we add the convenience check transaction to. We will charge $29 each time you ask us to stop payment on a convenience check. A convenience check is not a card. You may not use convenience checks to pay this or any other account with us or our affiliates. If you use a convenience check, we will apply the: ● cash advance APR if you make it payable to cash, to you, or to a bank, brokerage or similar asset account, or to a mortgage or insurance provider. ● purchase APR if you make it payable to a merchant. ● balance transfer APR if you use it to transfer a balance from another creditor. ● penalty APR if it applies to your Account. (page 8)

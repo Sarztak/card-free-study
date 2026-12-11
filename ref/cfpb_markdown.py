@@ -10,9 +10,9 @@ import argparse, csv, hashlib, os, re
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "cfpb")
 
-# Left out of the Markdown: passages reviewed one by one and found unable to set or change how balances, interest, fees,
-# the minimum, payments, dates or rates work (rights, procedures, disputes, legal terms, how to use the card), or about
-# what happens after delinquency (not modelled). They are matched by their text, not by their heading: a passage is left
+# Left out of the Markdown: passages read one by one and found either not part of planning (a topic the model leaves out,
+# named in the reason: the bank's remedies after a breach, disputes, rewards and so on; see card/DEFAULTS.md) or with
+# nothing to set (no money rule, or one the engine already follows). They are matched by their text, not by their heading: a passage is left
 # out only if its exact words (spaces aside) were reviewed. A new or changed passage is kept and marked for review.
 # Each reviewed passage and its reason: data/cfpb/rules/dropped_passages.csv. The full text stays in <name>_quotes.csv.
 REVIEWED = os.path.join(ROOT, "rules", "dropped_passages.csv")
@@ -91,8 +91,8 @@ def main():
     for code, items in by_code.items():
         n_left = sum(dropped(r) for r in items)
         items = [r for r in items if not dropped(r)]
-        left_out = ("Left out here: %d passages reviewed as unable to set or change how balances, interest, fees, the "
-                    "minimum, payments, dates or rates work, matched by their exact text; each is listed with its reason in "
+        left_out = ("Left out here: %d passages, each read: not part of planning, or nothing to set; matched by their "
+                    "exact text; each is listed with its reason in "
                     "data/cfpb/rules/dropped_passages.csv, and the full text is in the quotes table." % n_left)
         product = items[0]["Product"]
         m = next((v for (c, q, _), v in man.items() if c == code and q == quarter and v["file"] == files[code]), None)
