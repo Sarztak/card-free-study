@@ -14,7 +14,9 @@ What was decided about which agreements to read, newest first. Each entry: the d
 - Capital One's own cards, 5: Consumer Cards; Consumer No Preset Spending Limit Cards; Consumer Secured Cards; Visa Signature and World Mastercard Cards; Discover by Capital One.
 - Union and affinity cards, 2: Teamster Privilege; Union Plus.
 - Store and brand co-branded network cards, 10: BJ's Mastercard; Bass Pro Shops CLUB; Cabela's CLUB; Kohl's Rewards Visa; REI Co-op Mastercard; T-Mobile Visa; Key Rewards Visa, Pottery Barn Key Rewards Visa, West Elm Key Rewards Visa, Williams Sonoma Key Rewards Visa (these four are the same text word for word: one card program filed under four names).
-- Discover Bank, 2: Prime; Near Prime.
+- Discover Bank, 2: Prime; Near Prime. (Their file names say "Updates", but they are full agreements, about 4,300 words each, starting with the pricing schedule.)
+
+Read 11 Dec 2026: `capitalone_2026Q2/<Card>.md`, `capone_text_2026_Q2.csv`. The No Preset Spending Limit agreement has no balance transfer terms; it is still a network card with cash advances, so it is in.
 
 **Left out for now: store only, 3.** Kohl's (its one mention of a cash advance is a stock phrase in the promise to pay; no cash advance fee or rate, no network); Menards BIG; Neiman Marcus / Bergdorf Goodman. Downloaded, nothing extracted.
 

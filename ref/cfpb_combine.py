@@ -176,11 +176,11 @@ def main():
     label = {}
     for key, ls in labels.items():
         _, head, part = max(set(ls), key=ls.count)
-        sec = min({l[0] for l in ls}, key=len)  # the shorter title where the layouts word it differently
+        sec = min(sorted({l[0] for l in ls}), key=len)  # the shorter title where the layouts word it differently
         label[key] = "Text p3+: " + " > ".join(x for x in (sec, head, part) if x)
     # a section whose printed title is longer than the column's (the layouts word it differently) keeps its printed
     # title at the start of its introduction, so no printed words are lost
-    short = {key[0]: min({l[0] for l in ls}, key=len) for key, ls in labels.items()}
+    short = {key[0]: min(sorted({l[0] for l in ls}), key=len) for key, ls in labels.items()}
     titled = set()
     for r in secs:
         sk = section_key(r["section"])

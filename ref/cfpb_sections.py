@@ -40,9 +40,11 @@ def clean(t):
     t = re.sub(r"\s+", " ", t).strip()
     t = re.sub(r"\s*—\s*", "—", t)  # 'Calculation— Daily' (a line break after the dash)
     t = re.sub(r"•(?=\S)", "• ", t)  # a bullet and its text are separate pieces in the PDF
-    # letter-spaced capitals in some PDFs: 'W e', 'T he', 'D escription', 'A ny' (never 'I think', 'A new')
-    t = re.sub(r"\b([B-HJ-Z]) (?=[a-z])", r"\1", t)
-    return re.sub(r"\bA ny\b", "Any", t)
+    # letter-spaced words in some PDFs: 'W e', 'T he', 'W hile', 'W ithin', 'D escription', 'A ny'. Only these are
+    # joined: a capital standing alone is often a letter in its own right ('Regulation Z require', 'Where B is the
+    # Citi Flex Plan balance', 'I think'), which an open-ended rule wrongly joined ('Zrequire', 'Bis')
+    return re.sub(r"\b(W) (e|hile|ithin|hen|here|hat|ith)\b|\b(T) (he|his|hese|hey|hen|here|hat)\b|\b(D) (escription)\b|\b(A) (ny)\b",
+                  lambda m: "".join(g for g in m.groups() if g), t)
 
 
 def heading_name(t):
