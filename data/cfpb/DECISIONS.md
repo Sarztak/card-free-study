@@ -2,6 +2,16 @@
 
 What was decided about which agreements to read, newest first. Each entry: the decision, what it covers, and when to come back to it.
 
+## 11 Dec 2026: American Express: all 27 agreements read
+
+**Files** (2026 Q2, from the bulk zip, folder "AMERICAN EXPRESS NATIONAL BANK"): 27 agreements.
+
+**All read: every one is an American Express network card**, usable anywhere the network is taken, so the principle used for Citi and Capital One leaves none out. That includes the charge cards (Platinum, Gold, Green, Centurion, and the Platinum cards of Charles Schwab, Goldman Sachs and Morgan Stanley), which have Pay Over Time instead of a purchase APR. There is no store-only card.
+
+**Two filed older agreements:** Blue from American Express ("As of: 12/31/2021") and the Morgan Stanley Credit Card ("As of: 09/30/2021") are older two-part agreements in a different layout, read as filed.
+
+**Text under a black bar:** in the Centurion Card agreement, the line "Account Re-opening: $25 if your Account is cancelled, you ask us to re-open it, and we do so." is printed in black under the black bar "Cash Advance and P2P Limits", so it cannot be seen on the page. It is kept in `amex_text_2026_Q2.csv`, marked "(hidden under a bar)", and not shown in the card's Markdown.
+
 ## 11 Dec 2026: Capital One and Discover: cards usable anywhere are read; store-only cards left out for now
 
 **Principle** (as for Citi). A card usable anywhere on a payment network is read; a card usable only at a store is left out for now and read later.
