@@ -138,7 +138,7 @@ We may reject and return any payment that creates or adds to a credit balance on
 
 • “Balance Transfer” means a Transfer posted to the Other Purchases and Transfers Segment of your (page 6)
 
-Account unless otherwise described in your Truth-in- Lending Disclosures. (page 7)
+Account unless otherwise described in your Truth-in-Lending Disclosures. (page 7)
 
 **“Billing Cycle”**
 

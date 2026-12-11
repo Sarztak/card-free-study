@@ -163,7 +163,7 @@ class Out:
             return
         key = [part, heading, sub, column]
         if self.rows and self.rows[-1][1:5] == key:
-            self.rows[-1][5] += " " + text
+            self.rows[-1][5] = clean(self.rows[-1][5] + " " + text)  # joined, then cleaned: a hyphen at a line end joins up
         else:
             self.rows.append([page] + key + [text])
 

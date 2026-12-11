@@ -148,7 +148,7 @@ We may reject and return any payment that creates or adds to a credit balance on
 
 **“Cash Advance”**
 
-• “Cash Advance” means a loan in cash, or transactions that a payment network, a merchant, or we consider to be cash equivalents. Examples of transactions that are considered cash equivalents include, but are not limited to, use of your Account for wire transfers, travelers’ checks, money orders, foreign currency, digital currency, cryptocurrency, online gambling, lottery tickets, gaming chips, wagers, debt servicing payments, person-to- person money transfers, bill payments, transferring funds to an account or virtual wallet, or use of any third party service or application to make payments. We post Cash Advances to the Cash Advance Segment of your Account and not to your purchase Segment. (page 6)
+• “Cash Advance” means a loan in cash, or transactions that a payment network, a merchant, or we consider to be cash equivalents. Examples of transactions that are considered cash equivalents include, but are not limited to, use of your Account for wire transfers, travelers’ checks, money orders, foreign currency, digital currency, cryptocurrency, online gambling, lottery tickets, gaming chips, wagers, debt servicing payments, person-to-person money transfers, bill payments, transferring funds to an account or virtual wallet, or use of any third party service or application to make payments. We post Cash Advances to the Cash Advance Segment of your Account and not to your purchase Segment. (page 6)
 
 **“Fees”**
 

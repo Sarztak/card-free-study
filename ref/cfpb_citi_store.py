@@ -108,7 +108,7 @@ def read_addendum(pdf):
         if not text:
             return
         if out and out[-1][1:4] == [part, heading, col]:
-            out[-1][4] += " " + text
+            out[-1][4] = clean(out[-1][4] + " " + text)  # joined, then cleaned: a hyphen at a line end joins up
         else:
             out.append([pno, part, heading, col, text])
 
@@ -218,7 +218,7 @@ def read_agreement(pdf):
             return
         key = [st["section"], st["heading"], st["sub"]]
         if out and out[-1][1:4] == key:
-            out[-1][4] += " " + text
+            out[-1][4] = clean(out[-1][4] + " " + text)  # joined, then cleaned: a hyphen at a line end joins up
         else:
             out.append([pno] + key + [text])
 
