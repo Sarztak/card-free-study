@@ -92,4 +92,14 @@ All 27 agreements (`DECISIONS.md`), read with `.venv/bin/python -I ref/cfpb_amex
 - 2 older agreements, Blue from American Express and the Morgan Stanley Credit Card ("Cardmember Agreement: Part 1 of 2"): Part 1 in ruled tables (a text cell may hold two columns, read left then right); Part 2 and the Supplement in rows between rules drawn from the left margin, the row's label at the left, its text in one or two columns read left then right, a bold line alone in the text a sub-item; Claims Resolution in three columns read one after another.
 Page furniture: "Page x of y" left out; form IDs ("ID CLITE014", "Version 1122744", "CMAEUAOT0000025") kept as form codes; "This page intentionally left blank." kept as a page note. Check: every word of all 27 in the output, none missing or extra.
 
+
+## Bank of America (2026 Q2)
+
+The 21 English agreements (`DECISIONS.md`), read with `.venv/bin/python -I ref/cfpb_boa.py` (`--check`, `--markdown`); one file per card in `boa_2026Q2/`, what was read in `boa_text_2026_Q2.csv`. One layout:
+- page 1, a cover: the title ("Example of Credit Card Agreement for BankAmericard® Credit Card accounts") and a note on the issuer and the card network's trademarks
+- pages 2-3, "PRICING INFORMATION", a ruled table under a black bar: a bold label and its text; an indented note in the label's box ("These APRs will vary with the market ...") read before the text beside it; indented sub-labels each paired with the amount on its line ("Balance Transfer % of Transaction" | "5%"), carried over the page; "Account Fees" heads only its own box (its "Annual" fee, or nothing: then kept as a label with no text). Under the table, notes by their bold run-ins
+- from page 4 (page 5 in the secured cards, after the deposit account's security agreement), the "CREDIT CARD AGREEMENT" in two columns, left then right. Headings: bold capitals set large ("YOUR CONTRACT WITH US"); bold capitals at text size ("FOREIGN TRANSACTIONS", one or two lines); a bold line in mixed case with no stop, underlined or followed by plain text ("Keep This Document For Future Use", "Process Arbitrator Appointment"). Sub-items by a bold run-in ending in ":" that opens a paragraph, also over two lines ("Average Balance Method (including new Balance Transfers and new Cash Advances):"). List numbers stored apart from their items are joined to them
+- page numbers left out; the copyright line kept as printed at the foot
+Check: every word of all 21 in the output, none missing or extra.
+
 Shared clean-up fixed 11 Dec 2026: the rule joining letter-spaced words ("W e" -> "We") joined any capital standing alone with the next word ("Where B is" -> "Bis", "Regulation Z require" -> "Zrequire"). It now joins only the letter-spaced words seen ("W e", "T he", "W hile", "W ithin", "D escription", "A ny"). Rebuilt: Citi's own-card agreements (the Flex Plan formula, 14 cards: "B x", "B is", "D is", "N is" restored); nothing else changed.

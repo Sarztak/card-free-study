@@ -2,6 +2,14 @@
 
 What was decided about which agreements to read, newest first. Each entry: the decision, what it covers, and when to come back to it.
 
+## 11 Dec 2026: Bank of America: the 21 English agreements read; the 10 Spanish versions not read
+
+**Files** (2026 Q2, from the bulk zip, folder "BANK OF AMERICA, NATIONAL ASSOCIATION"): 31 agreements, 21 in English and 10 Spanish versions of English ones.
+
+**Read: all 21 English agreements.** Every one is a Visa or Mastercard card, usable anywhere the network is taken (each cover page names its network: "Visa and Visa Signature are registered trademarks ...", "Mastercard and World Mastercard ..."), so none is left out; there is no store-only card. Four are secured cards (BankAmericard Secured; Customized Cash, Travel and Unlimited Cash Rewards Secured), with a security agreement for the deposit account before the credit card agreement.
+
+**Not read: the 10 Spanish versions** (BankAmericard, BankAmericard Secured, Customized Cash Rewards and Secured, Premium Rewards, Premium Rewards Elite, Travel Rewards Secured and Travel Rewards, Unlimited Cash Rewards and Secured), as for Chase's Spanish agreements. Downloaded, nothing extracted.
+
 ## 11 Dec 2026: American Express: all 27 agreements read
 
 **Files** (2026 Q2, from the bulk zip, folder "AMERICAN EXPRESS NATIONAL BANK"): 27 agreements.
