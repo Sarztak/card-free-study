@@ -16,6 +16,7 @@ Which agreements are read, and which are left out for later: `DECISIONS.md`.
 | `amex_2026Q2_engine.md` | The same for American Express's 27 agreements (the 7 charge cards described, left out of the engine) |
 | `boa_2026Q2_engine.md` | The same for Bank of America's 21 English agreements |
 | `wf_2026Q2_engine.md` | The same for Wells Fargo's 13 English agreements |
+| `usb_2026Q2_engine.md` | The same for U.S. Bank's 6 agreements (three U.S. Bank, three Elan Financial Services) |
 | `chase_2026Q2_quotes.csv` | Every value with the words it comes from and its page |
 
 An item with no value reads one of:
