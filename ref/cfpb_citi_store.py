@@ -227,6 +227,9 @@ def read_agreement(pdf):
                 continue
             lead = pieces[0][0] if pieces and pieces[0][1] else ""
             rest = t[len(lead):].strip() if t.startswith(lead) else ""
+            if lead and not lead.strip().endswith(".") and rest.startswith(". "):
+                # the full stop after a bold heading may be in regular weight ('Deferred Interest Promotion' + '. Under')
+                lead, rest = lead.strip() + ".", rest[1:].strip()
             if starts and lead and rest:
                 m = re.match(r"^(.{1,80}?)\s*[—–]\s*$", lead.strip())  # a definition: 'Late Payment —'
                 if m and st["section"].upper().startswith("DEFINITIONS"):

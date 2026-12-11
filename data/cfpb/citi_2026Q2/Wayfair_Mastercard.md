@@ -171,7 +171,11 @@ Except as indicated below, you won’t pay any interest on Purchases if you pay 
 
 ### PROMOTIONS
 
-From time to time we may offer you promotional terms relating to certain Transactions. These offers will be governed by the terms of the promotional offer and this Agreement. Your promotional terms will end when the promotional period expires. Promotional offers may include Deferred Interest Promotions and Major Purchase Plans. Deferred Interest Promotion. Under a Deferred Interest Promotion, no interest charges will be imposed on your Purchase if you pay off that Purchase in full before the end of the promotional period. If you do not pay the Deferred Interest Promotion Purchase in full before the end of the promotional period, we will impose interest on that Purchase from the date the Purchase was made. Interest charges on a Deferred Interest Promotion Purchase are based upon the APR for regular Purchases. (page 3)
+From time to time we may offer you promotional terms relating to certain Transactions. These offers will be governed by the terms of the promotional offer and this Agreement. Your promotional terms will end when the promotional period expires. Promotional offers may include Deferred Interest Promotions and Major Purchase Plans. (page 3)
+
+#### Deferred Interest Promotion
+
+Under a Deferred Interest Promotion, no interest charges will be imposed on your Purchase if you pay off that Purchase in full before the end of the promotional period. If you do not pay the Deferred Interest Promotion Purchase in full before the end of the promotional period, we will impose interest on that Purchase from the date the Purchase was made. Interest charges on a Deferred Interest Promotion Purchase are based upon the APR for regular Purchases. (page 3)
 
 #### Major Purchase Plan
 
