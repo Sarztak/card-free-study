@@ -94,7 +94,7 @@ class Reader:
     def __init__(self):
         self.out = Out()
         self.part, self.h = "", ["", "", ""]  # headings: large capitals, capitals, mixed case
-        self.sub = ""
+        self.sub, self.list_only = "", False
         self.group, self.label = "", ""  # the pricing table's open label group and last label
 
     def heading(self):
@@ -102,7 +102,7 @@ class Reader:
 
     def set_h(self, level, t):
         self.h = self.h[:level] + [clean(t)] + [""] * (2 - level)
-        self.sub = ""
+        self.sub, self.list_only = "", False
 
     def add(self, pno, text, sub=None, new=False):
         self.out.add(pno, self.part, self.heading(), self.sub if sub is None else sub, text, new=new)
@@ -203,6 +203,7 @@ class Reader:
                 # Cash Advances): We calculate ...'): one sub-item
                 ld = lead_in(nxt)
                 self.sub = clean(join_lines([l[4], ld[0]]))
+                self.list_only = not ld[1]
                 self.add(pno, ld[1], new=True)
                 prev = nxt; i += 2
                 continue
@@ -218,12 +219,18 @@ class Reader:
                 self.set_h(2, join_lines([b[4] for b in block]))
                 prev = None; i += 1
                 continue
+            edge = min(m[0] for m in ls if (m[0] < page.rect.width / 2 - 10) == (l[0] < page.rect.width / 2 - 10))
+            if self.list_only and l[0] < edge + 4 and not re.match(r"(?:[•●]|\d{1,2}\.|[a-z]\.)\s", t):
+                # a run-in that is a whole sentence ending in ':' ('The reasons we may amend this Agreement include
+                # the following:') covers only the list after it, its items and their lines indented; the first
+                # line back at the column's edge ('"We", "us", and "our" mean ...') is under the heading again
+                self.sub, self.list_only = "", False
             ld = lead_in(l) if para else None
             if ld and ld[1]:
-                self.sub = clean(ld[0])
+                self.sub, self.list_only = clean(ld[0]), False
                 self.add(pno, ld[1], new=True)
             elif ld:
-                self.sub = clean(ld[0])
+                self.sub, self.list_only = clean(ld[0]), True
             else:
                 self.add(pno, l[4])
             prev = l; i += 1
