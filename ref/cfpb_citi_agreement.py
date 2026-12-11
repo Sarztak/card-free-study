@@ -26,17 +26,20 @@ from cfpb_sections import clean, is_bold
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "cfpb")
 ISSUER = "CITIBANK_N.A."
 BLUE, WHITE = 0x0c5cab, 0xffffff
-FORM = re.compile(r"^\d{3}[A-Z]?(/\d{3}[A-Z]?)* v\d+$")
+FORM = re.compile(r"^\d{3}[A-Za-z]?(/\d{3}[A-Za-z]?)* v\d+$")
 
 
 def lines_of(page):
-    """(x0, y0, x1, y1, text, bold, size, colour) for every line with text."""
+    """(x0, y0, x1, y1, text, bold, size, colour) for every line with text. In four cards the PDF stores the small
+    bullet '◦' as 'æ' (three times each, always opening a line, where the other cards print '◦'): read as '◦'."""
     out = []
     for b in page.get_text("dict")["blocks"]:
         for l in b.get("lines", []):
             sp = [s for s in l["spans"] if s["text"].strip()]
             if sp:
-                out.append((*l["bbox"], "".join(s["text"] for s in l["spans"]).strip(),
+                text = "".join(s["text"] for s in l["spans"]).strip()
+                text = re.sub(r"^æ\s*", "◦ ", text)
+                out.append((*l["bbox"], text,
                             all(is_bold(s) for s in sp), max(s["size"] for s in sp), sp[0]["color"]))
     return out
 
@@ -108,21 +111,31 @@ def read(pdf):
             elif FORM.match(l[4]) and l[6] < 7:
                 add(pno, "", l[4], "(form code)", "", "")
         body = [l for l in ls if l[7] != WHITE and not (FORM.match(l[4]) and l[6] < 7) and not furniture(l, page)]
+        # an empty bullet: '•' alone, with no text on its line (a list mark with no item after it)
+        body = [l for l in body if not (l[4] in ("•", "\u2022") and not any(
+            m is not l and abs(m[1] - l[1]) < 3 for m in body))]
         if pno == 1:
-            # the guide: a blue number, a blue title, a description
-            items, cur = [], None
-            # a number and its title sit on one line, a fraction of a point apart: read by line, then left to right
-            for l in sorted(body, key=lambda l: (round(l[1] / 4), l[0])):
-                if l[7] == BLUE and l[4].isdigit():
-                    cur = [l[4], "", ""]; items.append(cur)
-                elif l[7] == BLUE and l[5] and cur is not None and not cur[2]:
-                    cur[1] += " " + l[4]
-                elif cur is not None:
-                    cur[2] += " " + l[4]
+            # the guide: numbered entries, each a blue number, a blue title and a description under the title. The
+            # numbers drift up to a line away from their titles, so they are paired in order (the first number with
+            # the first title, ...), and a description is the text between its title and the next title
+            nums = sorted([l for l in body if l[7] == BLUE and l[4].isdigit()], key=lambda l: l[1])
+            titles = []
+            for l in sorted([l for l in body if l[7] == BLUE and not l[4].isdigit()], key=lambda l: l[1]):
+                between = [m for m in body if m[7] != BLUE and titles and titles[-1][1] < m[1] < l[1]]
+                if titles and not between:
+                    titles[-1] = (titles[-1][0] + " " + l[4], l[1])  # a title on two lines
                 else:
+                    titles.append((l[4], l[1]))
+            if len(titles) != len(nums):
+                print("  guide of %s: %d numbers, %d titles: not paired, check" % (os.path.basename(pdf), len(nums), len(titles)))
+            first = min([t[1] for t in titles] + [n[1] for n in nums] + [page.rect.height])
+            for l in sorted(body, key=lambda l: (l[1], l[0])):
+                if l[7] != BLUE and l[1] < first - 2:
                     add(pno, "", l[4], "Card Agreement Guide", "(introduction)", "")
-            for n, title, desc in items:
-                add(pno, "", desc, "Card Agreement Guide", "%s %s" % (n, clean(title)), "")
+            for i, (n, (title, ty)) in enumerate(zip(nums, titles)):
+                nxt = titles[i + 1][1] if i + 1 < len(titles) else page.rect.height
+                desc = " ".join(l[4] for l in sorted(body, key=lambda l: (l[1], l[0])) if l[7] != BLUE and ty < l[1] < nxt)
+                add(pno, "", desc, "Card Agreement Guide", "%s %s" % (n[4], clean(title)), "")
             continue
         table = fees_table(page, body)
         events = []
@@ -151,10 +164,10 @@ def read(pdf):
                         st["section"] = "%s %s" % (st["num"], title)
                     st["heading"], st["sub"], st["section_page"] = "", "", pno
                 continue
-            if bold and size >= 10.6:
+            if size >= 10.6 and len(t) < 120:  # a heading: printed larger than the body (9 pt)
                 st["heading"], st["sub"] = clean(t), ""
                 continue
-            if bold and 9.4 <= size < 10.6:
+            if 9.4 <= size < 10.6:  # a sub-heading: printed at 10 pt (its colon may be in regular weight)
                 st["sub"] = clean(t)
                 continue
             add(pno, "", t)

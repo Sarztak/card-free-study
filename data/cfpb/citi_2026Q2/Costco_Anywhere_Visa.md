@@ -12,7 +12,7 @@
 
 The text of both documents word for word, under their own headings, in the order printed, with the page after each passage.
 
-Left out here: 71 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files).
+Left out here: 70 passages reviewed as not about money (each listed with its reason in data/cfpb/rules/dropped_passages.csv; the full text is in the CSV files).
 
 ## Pricing and Information Table
 
@@ -73,6 +73,12 @@ Variable rate APRs will not exceed 29.99% (page 2)
 Variable APRs are calculated based on the Prime Rate plus the additional amount shown in the Details About Your Interest Rates table. However, these APRs will not exceed 29.99%. This means if a calculated APR exceeds 29.99%, then that APR will be 29.99%. If the calculated APR is equal to or below 29.99%, then that APR will be that calculated amount. (page 2)
 
 ## Cardmember Agreement
+
+### Card Agreement Guide
+
+#### 4 FEES & FOREIGN CURRENCY CONVERSION
+
+Describes the fees that can be applied to your Account, including late fees and returned payment fees. (page 1)
 
 ### 1 DEFINITIONS
 
