@@ -22,11 +22,11 @@ Left out here: 39 passages reviewed as not about money (each listed with its rea
 
 #### Annual Percentage Rate (APR) for Purchases
 
-Non-introductory rates between 18.49% to 28.49%. This APR will vary with the market based on the Prime Rate. (page 1)
+Non-introductory rates between 18.49% - 28.49%. This APR will vary with the market based on the Prime Rate. (page 1)
 
 #### APR for Balance Transfers
 
-Non-introductory rates between 18.49% to 28.49%. This APR will vary with the market based on the Prime Rate. (page 1)
+Non-introductory rates between 18.49% - 28.49%. This APR will vary with the market based on the Prime Rate. (page 1)
 
 #### APR for Cash Advances
 

@@ -108,7 +108,7 @@ We may accept and process payments without losing any of our rights. We may dela
 
 #### How We Apply Your Payments
 
-Your Account may have Credit Plans with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Credit Plan balances with different A P R' s, here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 4)
+Your Account may have Credit Plans with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Credit Plan balances with different APRs, here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 4)
 
 #### Credit Balances
 

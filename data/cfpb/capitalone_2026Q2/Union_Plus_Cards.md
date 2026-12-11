@@ -22,11 +22,11 @@ Left out here: 38 passages reviewed as not about money (each listed with its rea
 
 #### Annual Percentage Rate (APR) for Purchases
 
-Non-introductory rates between 14.40% to 26.74%. This APR will vary with the market based on the Prime Rate. (page 1)
+Non-introductory rates between 14.40% - 26.74%. This APR will vary with the market based on the Prime Rate. (page 1)
 
 #### APR for Transfers
 
-Non-introductory rates between 14.40% to 26.74%. This APR will vary with the market based on the Prime Rate. (page 1)
+Non-introductory rates between 14.40% - 26.74%. This APR will vary with the market based on the Prime Rate. (page 1)
 
 #### APR for Cash Advances
 
@@ -126,7 +126,7 @@ We may accept and process payments without losing any of our rights. We may dela
 
 #### How We Apply Your Payments
 
-Your Account may have Segments with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Segment balances with different A PR's (APRs) , here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 5)
+Your Account may have Segments with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Segment balances with different APRs, here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 5)
 
 #### Credit Balances
 

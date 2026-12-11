@@ -73,34 +73,14 @@ def page_lines(page, clip=None):
     """Each line: (x0, y0, x1, y1, text, pieces, size), pieces = [(text, bold)]. The text is rebuilt from the
     characters: a space where the gap between two characters is wider than a fifth of the type size; thin spaces
     dropped. With clip (x0, y0, x1, y1), only the characters inside it: a line the PDF stores across two table boxes
-    ('APR for Cash Advances Non-introductory rates ...') is split at the box's edge."""
+    ('APR for Cash Advances Non-introductory rates ...') is split at the box's edge. The printed letters are read, not
+    the hidden text some PDFs attach for screen readers."""
     out = []
-    for b in page.get_text("rawdict")["blocks"]:
+    # the printed letters, not the hidden text some Capital One PDFs attach for screen readers ('NC' printed,
+    # 'North Carolina' hidden; 'APRs' printed, "A P R's (APRs)" hidden)
+    for b in page.get_text("rawdict", flags=pymupdf.TEXTFLAGS_RAWDICT | pymupdf.TEXT_IGNORE_ACTUALTEXT)["blocks"]:
         for l in b.get("lines", []):
             chars = [(c["c"], c["bbox"], strong(s), s["size"], c["origin"][1]) for s in l["spans"] for c in s["chars"]]
-            # a space covered by the next letter is not there: 'C O F' stored as 'C', ' ', 'O', ' ', 'F' with the
-            # letters printed over the spaces ('COF Customer Agreement 472')
-            # (and a space of no width is not there either: in those PDFs the second space has none). There the
-            # letter after the first space has no width, its box given to the space: it takes the space's box back
-            # Decided character by character: some lines store characters with no width, all at one point, for the
-            # whole line or part of it ('Ne' + 'w Jersey', 'APR's (APRs)'); there the spaces are real.
-            wide = lambda c: c[1][2] - c[1][0] > 0.1
-            for i in range(1, len(chars)):
-                c, p_ = chars[i], chars[i - 1]
-                if c[0].strip() and not wide(c) and p_[0] == " " and wide(p_) and i >= 2 and wide(chars[i - 2]):
-                    chars[i] = (c[0], (p_[1][0], c[1][1], p_[1][2], c[1][3])) + c[2:]
-
-            def gone(i):
-                c = chars[i]
-                if c[0] != " ":
-                    return False
-                prev = next((chars[j] for j in range(i - 1, -1, -1) if chars[j][0].strip()), None)
-                nxt = next((chars[j] for j in range(i + 1, len(chars)) if chars[j][0].strip()), None)
-                if not (prev and nxt and wide(prev) and wide(nxt)):
-                    return False  # in a stretch without widths the space is real
-                # a space with no width, or one the next letter starts within its first quarter ('C O F')
-                return not wide(c) or nxt[1][0] <= c[1][0] + 0.25 * (c[1][2] - c[1][0])
-            chars = [c for i, c in enumerate(chars) if not gone(i)]
             if clip:
                 chars = [c for c in chars if clip[0] <= (c[1][0] + c[1][2]) / 2 <= clip[2]
                          and clip[1] <= (c[1][1] + c[1][3]) / 2 <= clip[3]]
@@ -108,6 +88,12 @@ def page_lines(page, clip=None):
                     continue
             if not "".join(c[0] for c in chars).strip():
                 continue
+            # a space the next letter starts on is not printed ('“ Card”', '1- 844- DFS-' stored; '“Card”',
+            # '1-844-DFS-' printed): the next letter starts within the space's first quarter. A normal space is
+            # only touched at its end by tight letter-spacing ('Account information').
+            chars = [c for i, c in enumerate(chars) if not (
+                c[0] == " " and i + 1 < len(chars) and chars[i + 1][0].strip()
+                and chars[i + 1][1][0] <= c[1][0] + 0.25 * (c[1][2] - c[1][0]))]
             text, pieces, prev = "", [], None
             last = ""  # the last visible character
             for ch, bb, bold, size, up in group_raised(chars):

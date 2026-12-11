@@ -7,7 +7,7 @@
 | File | Credit-Card-Agreement-for-BJs-Mastercard-Cards-in-Capital-One-N.A.-360159.pdf |
 | Source | https://files.consumerfinance.gov/a/assets/credit-card-agreements/pdf/Q22026/CAPITAL_ONE_NATIONAL_ASSOCIATION/Credit-Card-Agreement-for-BJs-Mastercard-Cards-in-Capital-One-N.A.-360159.pdf |
 | Pages | 6 |
-| Title as printed | Credit Card Agreement for B J’s (BJ’s) One Mastercard® and BJ’s One+ Mastercard® in Capital One, N.A. |
+| Title as printed | Credit Card Agreement for BJ’s One Mastercard® and BJ’s One+ Mastercard® in Capital One, N.A. |
 | Agreement title as printed | Capital One Customer Agreement |
 | Form codes | BR418244 M-135469 COF Customer Agreement 466 |
 | Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / © 2022 Capital One Capital One is a federally registered service mark. All rights reserved. |
@@ -68,7 +68,7 @@ We use a method called “average daily balance (including new transactions).”
 
 **How Do You Calculate My Variable Rates?**
 
-Your variable rates may change when the Prime Rate changes. We calculate variable rates by adding a percentage to the Prime Rate published in The Wall Street Journal on the 25th day of December, March, June and September. If the Journal is not published on that day, then see the immediately preceding edition. Variable rates will be updated quarterly and will take effect on the first day of your Billing Cycles which end in February, May, August, and November: Purchase APR: Prime plus 13.24% to 21.74%; Balance Transfer APR: Prime plus 13.24% to 21.74%; Cash Advance APR: Prime plus 21.74%. Any increase in the Prime Rate may increase your Interest Charges and your Minimum Payment. (page 1)
+Your variable rates may change when the Prime Rate changes. We calculate variable rates by adding a percentage to the Prime Rate published in The Wall Street Journal on the 25th day of December, March, June and September. If the Journal is not published on that day, then see the immediately preceding edition. Variable rates will be updated quarterly and will take effect on the first day of your Billing Cycles which end in February, May, August, and November: Purchase APR: Prime plus 13.24% - 21.74%; Balance Transfer APR: Prime plus 13.24% - 21.74%; Cash Advance APR: Prime plus 21.74%. Any increase in the Prime Rate may increase your Interest Charges and your Minimum Payment. (page 1)
 
 **What Are The Daily Periodic Rates Used To Calculate My Interest?**
 

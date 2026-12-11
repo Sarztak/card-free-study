@@ -26,7 +26,7 @@ Left out here: 38 passages reviewed as not about money (each listed with its rea
 
 #### APR for Other Purchases and Transfers
 
-19.49% to 30.49%. This APR will vary with the market based on the Prime Rate. (page 1)
+19.49% - 30.49%. This APR will vary with the market based on the Prime Rate. (page 1)
 
 #### APR for Cash Advances
 

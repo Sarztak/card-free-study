@@ -7,7 +7,7 @@
 | File | Credit-Card-Agreement-for-REI-Co-op-Mastercard-Card-in-Capital-One-N.A.-322429.pdf |
 | Source | https://files.consumerfinance.gov/a/assets/credit-card-agreements/pdf/Q22026/CAPITAL_ONE_NATIONAL_ASSOCIATION/Credit-Card-Agreement-for-REI-Co-op-Mastercard-Card-in-Capital-One-N.A.-322429.pdf |
 | Pages | 6 |
-| Title as printed | Credit Card Agreement for R E I (REI) Co-op Mastercard® Cards in Capital One, N.A. |
+| Title as printed | Credit Card Agreement for REI Co-op Mastercard® Cards in Capital One, N.A. |
 | Agreement title as printed | Capital One Customer Agreement |
 | Form codes | BR417372 M-135146 COF Customer Agreement 449 |
 | Printed at the foot of the pages | ©2026 Capital One. Capital One is a federally registered service mark. All rights reserved. Products and services offered by Capital One, N.A. Capital One supports information privacy protection: see our website at www.capitalone.com. / © 2022 Capital One Capital One is a federally registered service mark. All rights reserved. |
@@ -22,11 +22,11 @@ Left out here: 39 passages reviewed as not about money (each listed with its rea
 
 #### Annual Percentage Rate (APR) for Purchases
 
-17.49% to 28.49%. This APR will vary with the market based on the Prime Rate. (page 1)
+17.49% - 28.49%. This APR will vary with the market based on the Prime Rate. (page 1)
 
 #### APR for Balance Transfers
 
-17.49% to 28.49%. This APR will vary with the market based on the Prime Rate. (page 1)
+17.49% - 28.49%. This APR will vary with the market based on the Prime Rate. (page 1)
 
 #### APR for Cash Advances
 
@@ -68,7 +68,7 @@ We use a method called “average daily balance (including new transactions).”
 
 **How Do You Calculate My Variable Rates?**
 
-Your variable rates may change when the Prime Rate changes. We calculate variable rates by adding a percentage to the Prime Rate published in The Wall Street Journal on the 25th day of December, March, June and September. If the Journal is not published on that day, then see the immediately preceding edition. Variable rates will be updated quarterly and will take effect on the first day of your Billing Cycles which end in February, May, August, and November: Purchase APR: Prime plus 10.74% to 21.74%; Balance Transfer APR: Prime plus 10.74% to 21.74%; Cash Advance APR: Prime plus 21.74%. Any increase in the Prime Rate may increase your Interest Charges and your Minimum Payment. (page 1)
+Your variable rates may change when the Prime Rate changes. We calculate variable rates by adding a percentage to the Prime Rate published in The Wall Street Journal on the 25th day of December, March, June and September. If the Journal is not published on that day, then see the immediately preceding edition. Variable rates will be updated quarterly and will take effect on the first day of your Billing Cycles which end in February, May, August, and November: Purchase APR: Prime plus 10.74% - 21.74%; Balance Transfer APR: Prime plus 10.74% - 21.74%; Cash Advance APR: Prime plus 21.74%. Any increase in the Prime Rate may increase your Interest Charges and your Minimum Payment. (page 1)
 
 **What Are The Daily Periodic Rates Used To Calculate My Interest?**
 
@@ -108,7 +108,7 @@ We may accept and process payments without losing any of our rights. We may dela
 
 #### How We Apply Your Payments
 
-Your Account may have Credit Plans with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Credit Plan balances with different A PR's (APRs), here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 4)
+Your Account may have Credit Plans with different Annual Percentage Rates (APR). For example, purchases may have a lower APR than Cash Advances. If your Account has Credit Plan balances with different APRs, here is how we apply payments in a Billing Cycle: (1) We generally apply credits and payments up to your minimum payment first to the balance with the lowest APR, and then to balances with higher APRs. (2) We apply any part of your payment exceeding your minimum payment to the balance with the highest APR, and then to balances with lower APRs. (page 4)
 
 #### Credit Balances
 
