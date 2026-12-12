@@ -60,12 +60,24 @@ def boldish(l):
     return bool(pieces) and all(b for t, b in pieces)
 
 
-def cell_text(ls, x1):
-    """A table box's lines joined; a word the web page broke at the box's edge, with no hyphen, joined up."""
+VOCAB = set()  # the words of the product's three documents, for words broken in its table's text
+
+
+def cell_text(ls, x1, text=False):
+    """A table box's lines joined; a word the web page broke at the box's edge, with no hyphen, joined up. In a label
+    ('Annual Percentage Rate (APR) Pu' / 'rchases'): a line filling the box, the next starting in lower case. In the
+    text beside it, where whole words also wrap there ('... if' / 'you pay'), only when the two pieces make a word
+    found elsewhere in the product's documents and the first piece is not one of its words ('the Pl' / 'an' ->
+    'Plan'; 'chec' / 'ks'; 'Tran' / 'saction'); 'can' / 'not' stays apart."""
     out = ""
     for k, l in enumerate(ls):
         t = l[4].strip()
-        if k and re.search(r"[A-Za-z]$", out) and re.match(r"[a-z]", t) and ls[k - 1][2] > x1 - 12:
+        a = re.search(r"([A-Za-z]+)$", out)
+        b = re.match(r"([a-z]+)", t)
+        broken = k and a and b and ls[k - 1][2] > x1 - 12
+        if broken and text:
+            broken = (a.group(1) + b.group(1)).lower() in VOCAB and a.group(1).lower() not in VOCAB
+        if broken:
             out += t
         else:
             out = join_lines([out, t]) if out else t
@@ -81,8 +93,15 @@ class Out:
         if not text:
             return
         key = [part, heading, sub]
-        if not new and self.rows and self.rows[-1][1:4] == key:
-            self.rows[-1][4] = clean(join_lines([self.rows[-1][4], text]))
+        # the passage before, past the page head and foot recorded between (a sentence running onto the next page
+        # is one passage, its pages '4-5')
+        last = next((r for r in reversed(self.rows) if not r[1].startswith("(")), None) \
+            if not part.startswith("(") else (self.rows[-1] if self.rows else None)
+        if not new and last is not None and last[1:4] == key:
+            last[4] = clean(join_lines([last[4], text]))
+            first = str(last[0]).split("-")[0]
+            if str(page) != first:
+                last[0] = "%s-%s" % (first, page)
         else:
             self.rows.append([page] + key + [text])
 
@@ -120,7 +139,7 @@ class Reader:
             if not any(cl):
                 continue
             label = clean(cell_text(cl[0], cells[0][1]))
-            val = [l[4] for c in cl[1:] for l in c]
+            val = [cell_text(c, cells[k + 1][1], text=True) for k, c in enumerate(cl[1:]) if c]
             if label and not val:
                 self.group = label.rstrip(":")  # 'Transaction Fees:', 'Additional Check Related Fees'
                 continue
@@ -219,6 +238,12 @@ class Reader:
 
 
 def read(quarter, stem):
+    VOCAB.clear()
+    for f in files(quarter, stem):
+        for page in pymupdf.open(f):
+            for l in page_lines(page):
+                # words inside a line only: a line's first or last word may be a broken piece ('Pl', 'an')
+                VOCAB.update(w.lower() for w in re.findall(r"[A-Za-z]+", l[4])[1:-1])
     out = Out()
     for f in files(quarter, stem):
         d = pymupdf.open(f)
@@ -359,7 +384,8 @@ def markdown(quarter, name="barclays_2026Q2"):
                         continue
                     lines += [("**%s**" if i == 0 else "***%s***") % b, ""]
                 cur[2] = sub
-            lines += ["%s (page %s of %s)" % (r["text"], r["page"], re.sub(r"_\d+-\d+\.pdf$", "", r["file"])), ""]
+            lines += ["%s (%s %s of %s)" % (r["text"], "pages" if "-" in r["page"] else "page", r["page"],
+                                             re.sub(r"_\d+-\d+\.pdf$", "", r["file"])), ""]
         fname = re.sub(r"[^A-Za-z0-9]+", "_", card).strip("_") + ".md"
         with open(os.path.join(out, fname), "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines))
