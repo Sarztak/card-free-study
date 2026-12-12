@@ -122,7 +122,7 @@ Not consumer law: bank regulator policy, the [Uniform Retail Credit Classificati
 - **Check handling:** stop payments (Amex: $29), postdated checks, checks the bank refuses. Which balance a check goes into, its fee and its interest are terms of the card (Amex's older agreements, Wells Fargo's SUPERCHECKS).
 - **Additional cards:** the current settings handle them, because their transactions land on the same account. On some cards (Amex) each additional card has a fee, so the account's annual fee may be higher.
 - **Legal liability:** joint holders, death, sale of the account, damages for unlawful use.
-- **Optional payment-service fees** (an expedited payment taken by an agent; 12 CFR 1026.10(e) allows a fee only for that). The usual ways to pay are free and credited the day they arrive by the cut-off.
+- **Optional services the person asks for:** an expedited payment taken by an agent (12 CFR 1026.10(e) allows a fee only for that; the usual ways to pay are free and credited the day they arrive by the cut-off), copies of statements, cards sent by express (Barclays: "our reasonable charges for such services").
 
 ## Level 2: grace period (decided 6 Dec)
 **Law** ([12 CFR 1026.54](https://www.consumerfinance.gov/rules-policy/regulations/1026/54/) and its commentary): no card has to offer a grace period. If one does: the statement goes out at least 21 days before it ends (1026.5(b)(2)(ii)(A)(2)); when it is lost, no interest for days in billing cycles before the most recent one (54(a)(1)(i)), and none on any part of the statement repaid by the due date (54(a)(1)(ii)); the official example charges interest only on the part left unpaid, and on new purchases from their date (comment 54(a)(1)-6).
