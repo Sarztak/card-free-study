@@ -161,6 +161,12 @@ class Reader:
             # a bold line standing alone: no bold line right before or after it (a bold paragraph above, after a
             # paragraph's gap, doesn't count: 'Introduction.' under the bold introduction)
             alone = boldish(l) and (gap_before or not boldish(prev)) and (gap_after or not boldish(nxt))
+            # or a short bold line opening a paragraph, a bold sentence under it running much wider from the same
+            # margin ('Credit Information.' over 'You agree that we may request ...'; 'ARBITRATION.' over 'THIS
+            # ARBITRATION PROVISION DOES NOT APPLY ...'; Gap's 'Termination/We May Suspend Or Close Your Account.')
+            if not alone and boldish(l) and (gap_before or not boldish(prev)) and nxt is not None and boldish(nxt) \
+                    and abs(nxt[0] - l[0]) < 3 and nxt[2] > l[2] + 150 and l[2] - l[0] < 300:
+                alone = True
             # short, or longer without a closing stop ('Average Daily Balance (Including New Transactions) Method
             # (For Residents of Iowa at the Time of Account Opening)')
             if alone and para and (len(t) < 70 or (len(t) < 130 and not t.endswith("."))):
